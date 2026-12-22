@@ -203,6 +203,15 @@
   <data name="Settings.SettingsFile" xml:space="preserve"><value>Réglages</value></data>
   <data name="Settings.Models" xml:space="preserve"><value>Modèles d'IA</value></data>
   <data name="Settings.UserRules" xml:space="preserve"><value>Règles personnelles</value></data>
+  <data name="Ai.ContextHint" xml:space="preserve"><value>Le contexte du modèle et la lecture des longs scripts se règlent dans l'écran Paramètres.</value></data>
+  <data name="Settings.LongScripts" xml:space="preserve"><value>Lecture des scripts par l'IA</value></data>
+  <data name="Settings.Context" xml:space="preserve"><value>Contexte du modèle</value></data>
+  <data name="Settings.ContextTokens" xml:space="preserve"><value>{0} tokens</value></data>
+  <data name="Settings.ContextDefault" xml:space="preserve"><value>{0} tokens (par défaut)</value></data>
+  <data name="Settings.ContextReads" xml:space="preserve"><value>L'IA lit environ {0} caractères en une fois, soit à peu près {1} lignes. Un contexte plus grand demande plus de mémoire.</value></data>
+  <data name="Settings.ContextTooBig" xml:space="preserve"><value>Avec ce contexte, {0} demande environ {1} de mémoire, pour {2} utilisables sur cette machine. L'analyse risque d'être beaucoup plus lente ou d'échouer.</value></data>
+  <data name="Settings.SplitLongScripts" xml:space="preserve"><value>Analyser les longs scripts par parties</value></data>
+  <data name="Settings.SplitHint" xml:space="preserve"><value>Un script trop long est lu en plusieurs parties qui se chevauchent, puis les avis sont réunis en un seul. L'analyse de ces scripts dure plus longtemps. Sans cette option, l'IA n'en lit que le début.</value></data>
   <data name="Settings.Version" xml:space="preserve"><value>Version</value></data>
   <data name="Settings.CliNote" xml:space="preserve"><value>La ligne de commande « sdv » utilise la même base : les scans lancés d'un côté apparaissent de l'autre.</value></data>
   <data name="Terminal.Lines" xml:space="preserve"><value>{0} lignes</value></data>

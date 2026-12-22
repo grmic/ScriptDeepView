@@ -141,8 +141,14 @@ public sealed class AiAnalysisEntity
     /// <summary>Constats complémentaires et avis sur les constats statiques, au format JSON.</summary>
     public string? FindingsJson { get; set; }
 
-    /// <summary>Le script a été tronqué avant l'envoi au modèle.</summary>
+    /// <summary>Le modèle n'a lu qu'une partie du script.</summary>
     public bool Truncated { get; set; }
+
+    /// <summary>Contexte du modèle, en jetons ; <c>null</c> = 16 384 (analyses antérieures à la 0.5.1).</summary>
+    public int? ContextLength { get; set; }
+
+    /// <summary>Nombre de parties analysées ; <c>null</c> si le découpage des longs scripts était désactivé.</summary>
+    public int? Parts { get; set; }
 
     public int? PromptTokens { get; set; }
 

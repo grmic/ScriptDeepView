@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using LLama.Native;
+using ScriptDeepView.AI.Analysis;
+using ScriptDeepView.AI.Models;
 
 namespace ScriptDeepView.AI.Embedded;
 
@@ -10,10 +12,10 @@ namespace ScriptDeepView.AI.Embedded;
 public sealed record EngineDevice(string Id, string Description, long MemoryBytes)
 {
     private const int GpuType = 1; // enum ggml_backend_dev_type : 0 = CPU, 1 = GPU dédié, 2 = GPU intégré.
-    private const long WorkingMemoryBytes = 3L * 1024 * 1024 * 1024 / 2;
 
-    /// <summary>Vrai si le modèle (plus 1,5 Gio de contexte et de calcul) tient dans 90 % de la mémoire vidéo.</summary>
-    public bool Fits(long modelBytes) => modelBytes + WorkingMemoryBytes <= (long)(MemoryBytes * 0.9);
+    /// <summary>Vrai si le modèle et sa mémoire de travail (contexte et calcul) tiennent dans 90 % de la mémoire vidéo.</summary>
+    public bool Fits(long modelBytes, int contextLength = ContextBudget.Default, int contextBytesPerToken = ModelCatalog.UnknownContextBytesPerToken) =>
+        modelBytes + ModelCatalog.WorkingMemory(contextLength, contextBytesPerToken) <= (long)(MemoryBytes * 0.9);
 
     /// <summary>
     /// Carte Vulkan dédiée la plus dotée en mémoire, ou <c>null</c>. Un GPU intégré au processeur est ignoré : il partage la mémoire

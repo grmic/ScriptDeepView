@@ -24,6 +24,12 @@ public sealed record AiPreferences(string Provider = "auto", string? Model = nul
 
     public bool Force { get; init; }
 
+    /// <summary>Contexte demandé au modèle, en jetons : un contexte plus grand lit de plus longs scripts, mais demande plus de mémoire.</summary>
+    public int ContextLength { get; init; } = ContextBudget.Default;
+
+    /// <summary>Analyse par parties les scripts trop longs pour le contexte ; sinon, seul leur début est lu.</summary>
+    public bool SplitLongScripts { get; init; } = true;
+
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>Dossier des modèles du moteur intégré ; <c>null</c> = dossier par défaut.</summary>
@@ -41,7 +47,7 @@ public sealed record AiPreparation(AiScanOptions? Options, string? Error, string
 
     /// <summary>Nom du fournisseur retenu, avec le matériel réellement utilisé pour le moteur intégré.</summary>
     public string? ProviderName => Options?.Analyzer.Provider is EmbeddedLlmProvider embedded
-        ? $"{embedded.DisplayName}, {embedded.DescribeDevice(Model)}"
+        ? $"{embedded.DisplayName}, {Options.Device}"
         : Options?.Analyzer.Provider.DisplayName;
 
     /// <summary>Modèle retenu.</summary>
@@ -132,18 +138,24 @@ public static class AiSetup
                 warnings.Add(Strings.Get("Cli.Ai.NoRedactWarning"));
             }
 
-            var analyzerOptions = new AiAnalyzerOptions
+            var context = ContextBudget.Clamp(preferences.ContextLength);
+            if (provider.Id == "lmstudio" && context != ContextBudget.Default)
             {
-                Prompt = new PromptOptions
+                warnings.Add(Strings.Format("Cli.Ai.LmStudioContext", context));
+            }
+
+            var analyzerOptions = AiAnalyzerOptions.ForContext(
+                context,
+                new PromptOptions
                 {
                     RedactSecrets = !preferences.NoRedact,
                     ExtraMask = analyzer.Masker.Mask,
                     RuleTitle = rule => analyzer.Describe(rule)?.Title,
-                },
-            };
+                    SplitLongScripts = preferences.SplitLongScripts,
+                });
             var options = new AiScanOptions(new AiScriptAnalyzer(provider, model, analyzerOptions))
             {
-                Device = (provider as EmbeddedLlmProvider)?.DescribeDevice(model),
+                Device = (provider as EmbeddedLlmProvider)?.DescribeDevice(model, context),
                 MaxFiles = preferences.MaxFiles,
                 OnlyWithFindings = preferences.OnlyWithFindings,
                 Force = preferences.Force,

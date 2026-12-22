@@ -77,6 +77,16 @@ public sealed class TerminalLog
         if (ai)
         {
             parts.Add("--ai");
+            if (s.Ai.ContextLength != AI.Analysis.ContextBudget.Default)
+            {
+                parts.Add("--ai-context");
+                parts.Add(s.Ai.ContextLength.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (!s.Ai.SplitLongScripts)
+            {
+                parts.Add("--ai-no-split");
+            }
         }
 
         return "$ " + string.Join(' ', parts);

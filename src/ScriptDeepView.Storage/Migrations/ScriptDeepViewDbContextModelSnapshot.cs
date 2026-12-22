@@ -26,6 +26,9 @@ namespace ScriptDeepView.Storage.Migrations
                     b.Property<int?>("CompletionTokens")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ContextLength")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -44,6 +47,9 @@ namespace ScriptDeepView.Storage.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("Parts")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("PromptTokens")
                         .HasColumnType("INTEGER");

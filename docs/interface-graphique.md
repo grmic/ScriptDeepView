@@ -95,7 +95,9 @@ Scripts du dernier scan dont le langage n'a pas été reconnu, ou seulement supp
 
 ### Paramètres
 
-Langue de l'interface (langue du système, français ou anglais ; appliquée au prochain démarrage) et emplacements des données : base des scans, fichier de réglages, modèles d'IA, règles personnelles.
+![Écran Paramètres](images/7-parametres.png)
+
+Langue de l'interface (langue du système, français ou anglais ; appliquée au prochain démarrage), lecture des scripts par l'IA (**contexte du modèle** et **analyse des longs scripts par parties**, [détails](ia-locale.md#contexte-et-longs-scripts)) et emplacements des données : base des scans, fichier de réglages, modèles d'IA, règles personnelles.
 
 ## Menu Aide
 

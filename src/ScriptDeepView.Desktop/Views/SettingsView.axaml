@@ -4,6 +4,7 @@
              xmlns:loc="using:ScriptDeepView.Desktop.Localization"
              x:Class="ScriptDeepView.Desktop.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
   <StackPanel MaxWidth="900" HorizontalAlignment="Left">
     <TextBlock Classes="h1" Text="{loc:Tr Settings.Title}" />
     <Border Classes="card">
@@ -11,6 +12,18 @@
         <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Settings.Language}" />
         <ComboBox ItemsSource="{Binding CultureChoices}" SelectedItem="{Binding Culture}" MinWidth="220" />
         <TextBlock Text="{Binding StatusMessage}" Classes="muted" />
+      </StackPanel>
+    </Border>
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Settings.LongScripts}" />
+        <TextBlock Text="{loc:Tr Settings.Context}" />
+        <ComboBox ItemsSource="{Binding ContextChoices}" SelectedItem="{Binding Context}" MinWidth="260" />
+        <TextBlock Text="{Binding ContextText}" Classes="muted" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding ContextWarning}" Classes="error" TextWrapping="Wrap"
+                   IsVisible="{Binding ContextWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <CheckBox Content="{loc:Tr Settings.SplitLongScripts}" IsChecked="{Binding SplitLongScripts}" />
+        <TextBlock Text="{loc:Tr Settings.SplitHint}" Classes="muted" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
     <Border Classes="card">
@@ -29,4 +42,5 @@
     </Border>
     <TextBlock Classes="muted" Text="{loc:Tr Settings.CliNote}" />
   </StackPanel>
+  </ScrollViewer>
 </UserControl>

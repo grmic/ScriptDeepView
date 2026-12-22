@@ -26,7 +26,7 @@ Scans 1───* ScriptFiles 1───* Findings          AiAnalyses (indexée
 | `Scans` | `Id`, `StartedAtUtc`, `CompletedAtUtc`, `Status` (Running/Completed/Cancelled/Failed), `Roots`, `ToolVersion`, `RulesetVersion`, `ArchivesScanned`, `FileCount`, `ReusedCount`, `FindingCount`, `ErrorCount`, `AiProvider`, `AiModel`, `AiAnalyzedCount` |
 | `ScriptFiles` | `Id`, `ScanId`, `Path`, `InArchive`, `SizeBytes`, `LastWriteTimeUtc`, `Sha256`, `Language`, `LanguageVersion`, `LanguageVersionEvidence`, `DetectionConfidence`, `DetectionMethod`, `LineCount`, `Reused` |
 | `Findings` | `Id`, `ScriptFileId`, `RuleId`, `Category`, `Severity`, `Line`, `Column`, `Snippet` |
-| `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated`, `PromptTokens`, `CompletionTokens`, `DurationMs` |
+| `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated` (lu en partie), `ContextLength`, `Parts`, `PromptTokens`, `CompletionTokens`, `DurationMs` |
 | `LanguageCorrections` | `Id`, `Sha256`, `Path`, `Extension`, `Interpreter`, `Language`, `Features`, `Sample` (secrets masqués), `CreatedAtUtc` ([détails](apprentissage-langages.md)) |
 | `FindingAnnotations` | `Id`, `Key`, `Path`, `RuleId`, `Status` (ToReview/Positive/FalsePositive), `Comment`, `UpdatedAtUtc` |
 | `AiBenchmarks` | `Id`, `CreatedAtUtc`, `ScanId`, `Provider`, `Model`, `Device`, `ToolVersion`, `Scripts`, `PromptTokens`, `CompletionTokens`, `GenerationMs`, `TotalMs`, `TokensPerSecond` |

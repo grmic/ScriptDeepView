@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Ai = new AiViewModel(env, dialogs, probe);
         Benchmarks = new BenchmarksViewModel(env);
         Languages = new LanguagesViewModel(env, dialogs);
-        Settings = new SettingsViewModel(env);
+        Settings = new SettingsViewModel(env, probe);
 
         Pages =
         [

@@ -136,7 +136,13 @@ public class ResultsManagementTests
                 FindingCount = 1,
                 Files = [new ScriptFileEntity { Path = "/a.sh", Sha256 = new string('a', 64), Findings = [new FindingEntity { RuleId = "SDV-SH-001", Line = 2, Snippet = "x" }] }],
             });
-            old.AiAnalyses.Add(new AiAnalysisEntity { Sha256 = new string('a', 64), Provider = "embedded", Model = "m", Summary = "Résumé" });
+            // SQL direct : l'entité actuelle a des colonnes que l'ancien schéma n'a pas.
+            await old.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO AiAnalyses (Sha256, Provider, Model, Culture, PromptVersion, CreatedAtUtc, Summary, Truncated)
+                VALUES ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'embedded', 'm', '', '', '2026-12-21 00:00:00', 'Résumé', 1)
+                """,
+                Ct);
             old.LanguageCorrections.Add(new LanguageCorrectionEntity { Sha256 = new string('b', 64), Path = "/b" });
             await old.SaveChangesAsync(Ct);
         }

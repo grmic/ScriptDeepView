@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.Analyzers.Loading;
 using ScriptDeepView.Core.Archives;
 using ScriptDeepView.Core.Discovery;
@@ -29,7 +30,14 @@ public sealed record AiSettings
 
     public int? MaxFiles { get; init; }
 
+    /// <summary>Délai d'une réponse avec le contexte par défaut ; il augmente avec le contexte.</summary>
     public int TimeoutSeconds { get; init; } = 300;
+
+    /// <summary>Contexte du modèle, en jetons.</summary>
+    public int ContextLength { get; init; } = ContextBudget.Default;
+
+    /// <summary>Analyse par parties les scripts trop longs pour le contexte.</summary>
+    public bool SplitLongScripts { get; init; } = true;
 }
 
 /// <summary>
@@ -103,7 +111,9 @@ public sealed record AppSettings
     {
         MaxFiles = Ai.MaxFiles,
         OnlyWithFindings = Ai.OnlyWithFindings,
-        Timeout = TimeSpan.FromSeconds(Ai.TimeoutSeconds),
+        Timeout = TimeSpan.FromSeconds(Ai.TimeoutSeconds * Math.Max(1, Ai.ContextLength / (double)ContextBudget.Default)),
+        ContextLength = Ai.ContextLength,
+        SplitLongScripts = Ai.SplitLongScripts,
     };
 
     /// <summary>Corrige les valeurs hors limites (fichier modifié à la main ou corrompu).</summary>
@@ -128,6 +138,7 @@ public sealed record AppSettings
             {
                 Provider = Ai?.Provider is "auto" or "embedded" or "ollama" or "lmstudio" ? Ai.Provider : "auto",
                 MaxFiles = Ai?.MaxFiles is { } m ? Math.Max(1, m) : null,
+                ContextLength = ContextBudget.Clamp(Ai?.ContextLength ?? ContextBudget.Default),
                 TimeoutSeconds = Math.Clamp(Ai?.TimeoutSeconds ?? 300, 5, 3600),
                 Model = string.IsNullOrWhiteSpace(Ai?.Model) ? null : Ai.Model.Trim(),
                 Url = string.IsNullOrWhiteSpace(Ai?.Url) ? null : Ai.Url.Trim(),

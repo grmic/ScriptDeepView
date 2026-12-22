@@ -35,6 +35,11 @@
 - Sélection de scripts : analyse avec ou sans IA, export, effacement.
 - Vitesse de l'IA en tokens par seconde, enregistrée et comparée par modèle et par matériel.
 
+## 0.5.1 : longs scripts (terminée)
+
+- Contexte du modèle réglable, avec la longueur lue et la mémoire estimée.
+- Analyse des longs scripts par parties, au choix de l'utilisateur.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.

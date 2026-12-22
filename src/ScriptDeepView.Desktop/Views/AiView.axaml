@@ -35,6 +35,7 @@
             <NumericUpDown Value="{Binding MaxFiles}" Minimum="1" Maximum="100000" FormatString="0" Width="130" PlaceholderText="∞" />
           </WrapPanel>
           <CheckBox Content="{loc:Tr Ai.AllowRemote}" IsChecked="{Binding AllowRemote}" ToolTip.Tip="{loc:Tr Ai.RemoteConfirm}" />
+          <TextBlock Classes="muted" Text="{loc:Tr Ai.ContextHint}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 

@@ -153,7 +153,7 @@ public sealed class AiEnricher
         foreach (var c in list)
         {
             ct.ThrowIfCancellationRequested();
-            if (known.ContainsKey(c.Sha256))
+            if (known.TryGetValue(c.Sha256, out var existing) && !CanReadMore(existing))
             {
                 _done.Add(c.Sha256);
                 continue;
@@ -188,6 +188,12 @@ public sealed class AiEnricher
             }
         }
     }
+
+    /// <summary>Vrai si l'analyse enregistrée n'a lu qu'une partie du script et que les réglages actuels en liraient davantage.</summary>
+    private bool CanReadMore(AiAnalysisEntity a) =>
+        a.Truncated
+        && (_options.Analyzer.ContextLength > (a.ContextLength ?? ContextBudget.Default)
+            || (_options.Analyzer.SplitsLongScripts && a.Parts is null));
 
     /// <summary>Demande à l'IA le langage d'un fichier non reconnu, avec les corrections les plus proches comme exemples.</summary>
     public async Task<LanguageDetection?> IdentifyLanguageAsync(ScriptSource source, LearnedLanguages learned, Action<ScanIssue> report, CancellationToken ct)
@@ -251,6 +257,8 @@ public sealed class AiEnricher
         Risk = outcome.Analysis.Risk,
         FindingsJson = JsonSerializer.Serialize(new AiStoredDetails(outcome.Analysis.Findings, outcome.Analysis.Reviews), JsonOptions),
         Truncated = outcome.Truncated,
+        ContextLength = _options.Analyzer.ContextLength,
+        Parts = outcome.Parts,
         PromptTokens = outcome.Completion.PromptTokens,
         CompletionTokens = outcome.Completion.CompletionTokens,
         DurationMs = (int)Math.Min(int.MaxValue, elapsed.TotalMilliseconds),

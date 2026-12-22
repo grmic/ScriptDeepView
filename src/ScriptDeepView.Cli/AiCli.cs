@@ -46,8 +46,24 @@ internal sealed class AiCliOptions
         DefaultValueFactory = _ => 300,
     };
 
+    public Option<int> Context { get; } = new("--ai-context")
+    {
+        Description = Strings.Get("Cli.Ai.Context"),
+        HelpName = "tokens",
+        DefaultValueFactory = _ => ContextBudget.Default,
+    };
+
+    public Option<bool> NoSplit { get; } = new("--ai-no-split") { Description = Strings.Get("Cli.Ai.NoSplit") };
+
     public AiCliOptions()
     {
+        Context.Validators.Add(r =>
+        {
+            if (r.GetValueOrDefault<int>() is < ContextBudget.Min or > ContextBudget.Max)
+            {
+                r.AddError(Strings.Format("Cli.Error.Context", ContextBudget.Min, ContextBudget.Max));
+            }
+        });
         MaxFiles.Validators.Add(r =>
         {
             if (r.GetValueOrDefault<int?>() is < 1)
@@ -64,7 +80,7 @@ internal sealed class AiCliOptions
         });
     }
 
-    public IEnumerable<Option> All => [Provider, Model, Url, AllowRemote, MaxFiles, OnlyFindings, NoRedact, Force, Timeout];
+    public IEnumerable<Option> All => [Provider, Model, Url, AllowRemote, MaxFiles, OnlyFindings, NoRedact, Force, Timeout, Context, NoSplit];
 
     /// <summary>
     /// Prépare l'analyse IA : fournisseur (« auto » = premier disponible : moteur embarqué avec un modèle, Ollama, LM Studio),
@@ -78,6 +94,8 @@ internal sealed class AiCliOptions
             OnlyWithFindings = parse.GetValue(OnlyFindings),
             NoRedact = parse.GetValue(NoRedact),
             Force = parse.GetValue(Force),
+            ContextLength = parse.GetValue(Context),
+            SplitLongScripts = !parse.GetValue(NoSplit),
             Timeout = TimeSpan.FromSeconds(parse.GetValue(Timeout)),
         };
         var prepared = await AiSetup.PrepareAsync(preferences, analyzer, ct: ct);

@@ -203,6 +203,15 @@
   <data name="Settings.SettingsFile" xml:space="preserve"><value>Settings</value></data>
   <data name="Settings.Models" xml:space="preserve"><value>AI models</value></data>
   <data name="Settings.UserRules" xml:space="preserve"><value>Personal rules</value></data>
+  <data name="Ai.ContextHint" xml:space="preserve"><value>The model context and the reading of long scripts are set in the Settings screen.</value></data>
+  <data name="Settings.LongScripts" xml:space="preserve"><value>How the AI reads scripts</value></data>
+  <data name="Settings.Context" xml:space="preserve"><value>Model context</value></data>
+  <data name="Settings.ContextTokens" xml:space="preserve"><value>{0} tokens</value></data>
+  <data name="Settings.ContextDefault" xml:space="preserve"><value>{0} tokens (default)</value></data>
+  <data name="Settings.ContextReads" xml:space="preserve"><value>The AI reads about {0} characters at once, or roughly {1} lines. A larger context needs more memory.</value></data>
+  <data name="Settings.ContextTooBig" xml:space="preserve"><value>With this context, {0} needs about {1} of memory, with {2} usable on this computer. The analysis may be much slower or fail.</value></data>
+  <data name="Settings.SplitLongScripts" xml:space="preserve"><value>Analyse long scripts in parts</value></data>
+  <data name="Settings.SplitHint" xml:space="preserve"><value>A script that is too long is read in several overlapping parts, then the opinions are merged into one. These scripts take longer to analyse. Without this option, the AI only reads their beginning.</value></data>
   <data name="Settings.Version" xml:space="preserve"><value>Version</value></data>
   <data name="Settings.CliNote" xml:space="preserve"><value>The "sdv" command line uses the same database: scans run from one appear in the other.</value></data>
   <data name="Terminal.Lines" xml:space="preserve"><value>{0} lines</value></data>

@@ -4,6 +4,7 @@ using LLama;
 using LLama.Common;
 using LLama.Native;
 using LLama.Sampling;
+using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.AI.Hardware;
 using ScriptDeepView.AI.Models;
 
@@ -23,6 +24,7 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
     private LLamaWeights? _weights;
     private ModelParams? _params;
     private string? _loadedPath;
+    private int _requestedContext;
 
     private static readonly Lock NativeConfigLock = new();
     private static bool _nativeConfigured;
@@ -96,7 +98,7 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
         : Core.Localization.Strings.Format("Cli.Ai.NoEmbeddedModel", _modelsDirectory);
 
     /// <summary>Matériel qui exécutera ce modèle, tel que le moteur le voit : carte graphique ou processeur.</summary>
-    public string DescribeDevice(string? model = null)
+    public string DescribeDevice(string? model = null, int contextLength = ContextBudget.Default)
     {
         if (UseMetal)
         {
@@ -108,10 +110,13 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             return Core.Localization.Strings.Get("Cli.Ai.Device.Cpu");
         }
 
-        return model is null || gpu.Fits(new FileInfo(ResolveModelPath(model)).Length)
+        return model is null || Fits(gpu, ResolveModelPath(model), contextLength)
             ? Core.Localization.Strings.Format("Cli.Ai.Device.Gpu", gpu.Description, "Vulkan")
             : Core.Localization.Strings.Format("Cli.Ai.Device.TooBig", gpu.Description);
     }
+
+    private static bool Fits(EngineDevice gpu, string path, int contextLength) =>
+        gpu.Fits(new FileInfo(path).Length, contextLength, ModelCatalog.Find(Path.GetFileName(path))?.ContextBytesPerToken ?? ModelCatalog.UnknownContextBytesPerToken);
 
     private static bool GpuDisabled => Environment.GetEnvironmentVariable("SDV_LLAMA_GPU") == "0";
 
@@ -231,14 +236,14 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
 
     private async Task<LLamaWeights> LoadAsync(string path, int contextLength, CancellationToken ct)
     {
-        if (_weights is not null && _loadedPath == path && _params!.ContextSize >= (uint)contextLength)
+        if (_weights is not null && _loadedPath == path && _requestedContext >= contextLength)
         {
             return _weights;
         }
 
         _weights?.Dispose();
         _weights = null;
-        var gpu = !UseMetal && CheckEngine() is null && Gpu.Value is { } device && device.Fits(new FileInfo(path).Length) ? device : null;
+        var gpu = !UseMetal && CheckEngine() is null && Gpu.Value is { } device && Fits(device, path, contextLength) ? device : null;
         _params = new ModelParams(path)
         {
             ContextSize = (uint)contextLength,
@@ -268,7 +273,14 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             throw new LlmException($"Chargement du modèle impossible ({Path.GetFileName(path)}) : {ex.Message}", ex);
         }
 
+        if (_weights.ContextSize > 0 && _params.ContextSize > (uint)_weights.ContextSize)
+        {
+            // Au-delà du contexte prévu à l'entraînement, les réponses se dégradent.
+            _params.ContextSize = (uint)_weights.ContextSize;
+        }
+
         _loadedPath = path;
+        _requestedContext = contextLength;
         return _weights;
     }
 

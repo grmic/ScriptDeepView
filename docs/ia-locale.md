@@ -72,15 +72,37 @@ Le téléchargement vient de Hugging Face (dépôts `lmstudio-community`), en HT
 | `--ai-no-redact` | N'efface pas les secrets avant l'envoi (déconseillé). |
 | `--ai-force` | Réanalyse même les contenus déjà décrits. |
 | `--ai-timeout <s>` | Délai maximal d'une réponse (300 s par défaut). |
+| `--ai-context <tokens>` | Contexte du modèle, de 8192 à 262144 (16384 par défaut) ; voir [Contexte et longs scripts](#contexte-et-longs-scripts). |
+| `--ai-no-split` | N'analyse pas les longs scripts par parties : seul leur début est lu. |
 
 Les journaux techniques de llama.cpp sont coupés ; `SDV_LLAMA_LOG=1` les rétablit (diagnostic).
 
 Un serveur protégé par jeton lit la clé dans la variable `SDV_AI_API_KEY` (jamais en argument : elle serait visible dans la liste des processus).
 
+## Contexte et longs scripts
+
+Le **contexte** est la quantité de texte que le modèle garde en mémoire pendant une analyse, en tokens : consignes, script et réponse. Il se règle dans l'écran **Paramètres** ou avec `--ai-context`.
+
+| Contexte | Script lu en une fois (environ) | Mémoire en plus, Qwen3.5 2B à 9B (estimation) |
+|---|---|---|
+| 8 192 | 9 000 caractères | — |
+| 16 384 (par défaut) | 24 000 caractères | — |
+| 32 768 | 63 000 caractères | 0,5 Go |
+| 65 536 | 142 000 caractères | 1,5 Go |
+| 131 072 | 299 000 caractères | 3,5 Go |
+
+- **Moteur intégré** : si le modèle et le contexte ne tiennent plus dans la mémoire vidéo, le processeur est utilisé. L'écran Paramètres prévient quand la mémoire estimée dépasse celle de la machine.
+- **Ollama** : le contexte est transmis à chaque demande (`num_ctx`).
+- **LM Studio** : le contexte se règle dans LM Studio, au chargement du modèle. Choisissez-y au moins la même valeur.
+
+Un script plus long que cette limite est **analysé par parties** : parties qui se chevauchent d'environ un dixième, numéros de ligne d'origine, au plus 20 parties. Les constats sont réunis sans doublon, le risque retenu est le plus élevé, et une dernière demande au modèle réunit les descriptions en une seule. L'analyse de ces scripts dure plus longtemps. Désactivé (écran **Paramètres** ou `--ai-no-split`), seul le début du script est lu et le rapport le signale.
+
+Une analyse déjà enregistrée qui n'avait lu qu'une partie du script est refaite au scan suivant si les réglages permettent d'en lire davantage.
+
 ## Fonctionnement
 
 1. Après l'analyse statique d'un lot, chaque **contenu nouveau** (hash SHA-256) est envoyé au modèle, un à la fois : un modèle local occupe déjà toute la machine.
-2. Le prompt (localisé : `Ai.Prompt.*` dans `Strings.resx`) contient le nom du fichier (pas son chemin), le langage et sa version, les constats statiques, puis le script, **lignes numérotées**, **secrets masqués**, tronqué au-delà de 24 000 caractères.
+2. Le prompt (localisé : `Ai.Prompt.*` dans `Strings.resx`) contient le nom du fichier (pas son chemin), le langage et sa version, les constats statiques, puis le script, **lignes numérotées**, **secrets masqués**, découpé ou tronqué au-delà de la limite fixée par le [contexte](#contexte-et-longs-scripts).
 3. La réponse est contrainte par un **schéma JSON** (Ollama, LM Studio) ou par une **grammaire GBNF dérivée du même schéma** (moteur intégré : toutes les clés, dans l'ordre, description non vide), puis validée (voir sécurité). Une réponse invalide est redemandée une fois.
 4. Le résultat est enregistré dans la table `AiAnalyses`, indexée par hash + fournisseur + modèle + langue + version du prompt : un contenu déjà décrit n'est **jamais renvoyé au modèle**, même dans un autre dossier ou un autre scan.
 5. Après trois échecs consécutifs (service arrêté, modèle absent), l'IA est désactivée pour le reste du scan ; l'analyse statique continue. Une réponse illisible ne compte pas comme une panne : seul ce script est sauté, et l'IA ne s'arrête qu'après 25 réponses illisibles de suite. Une réponse coupée par la limite de longueur est refermée après son dernier élément complet.
@@ -117,6 +139,6 @@ Tests : `AiSecurityTests`, `AiProviderTests`, `AiAnalysisTests`.
 
 - La qualité dépend du modèle : un 2B décrit correctement un script simple mais rate des subtilités ; un 9B ou plus est conseillé.
 - Sur CPU seul, compter de quelques secondes à plus d'une minute par script.
-- Le moteur intégré utilise Metal (macOS) ou Vulkan (Windows, Linux) : le pilote de la carte graphique suffit. La carte dédiée la plus dotée en mémoire est choisie ; un GPU intégré au processeur est ignoré. Si le modèle plus 1,5 Go ne tient pas dans 90 % de la mémoire vidéo, le processeur est utilisé.
+- Le moteur intégré utilise Metal (macOS) ou Vulkan (Windows, Linux) : le pilote de la carte graphique suffit. La carte dédiée la plus dotée en mémoire est choisie ; un GPU intégré au processeur est ignoré. Si le modèle et sa mémoire de travail (1,5 Go, plus avec un grand contexte) ne tiennent pas dans 90 % de la mémoire vidéo, le processeur est utilisé.
 - Le matériel réellement utilisé s'affiche dans l'écran « IA locale », dans `sdv ai status` et au début de chaque scan. `SDV_LLAMA_GPU=0` impose le processeur (à définir avant de lancer le programme).
 - `sdv ai analyze` ne relit pas les entrées d'archives : relancez un scan avec `--ai --archives`.
