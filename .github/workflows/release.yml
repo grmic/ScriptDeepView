@@ -1,0 +1,125 @@
+name: Release
+
+# À chaque release publiée (préversion comprise), compile sdv et l'application de bureau pour
+# Windows, macOS Apple Silicon et Linux, puis joint les fichiers à la page de la release.
+on:
+  release:
+    types: [published]
+  # Vérifie la fabrication des exécutables quand elle change, sans rien publier.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - build/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Exécutables (${{ matrix.rid }})
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          # macos-latest = Apple Silicon (arm64)
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      AVALONIA_TELEMETRY_OPTOUT: 1
+      RID: ${{ matrix.rid }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Version (celle du tag, sinon celle de Directory.Build.props)
+        run: |
+          if [ -n "$TAG" ]; then
+            version="${TAG#v}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::Tag « $TAG » non reconnu : utiliser la forme v1.2.3 ou v1.2.3-beta.1"
+              exit 1
+            fi
+            VERSION="$version" perl -pi -e 's{<Version>.*?</Version>}{<Version>$ENV{VERSION}</Version>}' Directory.Build.props
+          else
+            version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)"
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Ligne de commande (sdv)
+        run: |
+          dotnet publish src/ScriptDeepView.Cli -c Release -r "$RID" --self-contained -o "out/sdv-$VERSION-$RID"
+          "out/sdv-$VERSION-$RID/sdv" --version | tee version.txt
+          grep -qF "$VERSION" version.txt
+
+      - name: Application de bureau
+        run: |
+          if [ "$RID" = osx-arm64 ]; then
+            build/macos-app.sh "$PWD/out"
+            codesign --verify --deep --strict out/ScriptDeepView.app
+          else
+            dotnet publish src/ScriptDeepView.Desktop -c Release -r "$RID" --self-contained -o "out/ScriptDeepView-$VERSION-$RID"
+          fi
+
+      # tar et ditto conservent le droit d'exécution et la signature.
+      - name: Archives
+        run: |
+          mkdir assets
+          cd out
+          case "$RID" in
+            win-x64)
+              7z a -tzip "../assets/sdv-$VERSION-$RID.zip" "sdv-$VERSION-$RID"
+              7z a -tzip "../assets/ScriptDeepView-$VERSION-$RID.zip" "ScriptDeepView-$VERSION-$RID"
+              ;;
+            osx-arm64)
+              tar -czf "../assets/sdv-$VERSION-$RID.tar.gz" "sdv-$VERSION-$RID"
+              ditto -c -k --keepParent ScriptDeepView.app "../assets/ScriptDeepView-$VERSION-$RID.zip"
+              ;;
+            linux-x64)
+              tar -czf "../assets/sdv-$VERSION-$RID.tar.gz" "sdv-$VERSION-$RID"
+              tar -czf "../assets/ScriptDeepView-$VERSION-$RID.tar.gz" "ScriptDeepView-$VERSION-$RID"
+              ;;
+          esac
+          ls -lh ../assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-${{ matrix.rid }}
+          path: assets/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    name: Ajout à la release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Sommes SHA-256 et envoi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd assets
+          sha256sum -- * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+          gh release upload "$TAG" --clobber -- *

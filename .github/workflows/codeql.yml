@@ -1,0 +1,50 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          # Requêtes de sécurité uniquement : c'est ce qui bloque la PR. Le code généré (obj/) est exclu.
+          config: |
+            queries:
+              - uses: security-extended
+            paths-ignore:
+              - "**/obj/**"
+              - "**/bin/**"
+      - run: dotnet build -c Release
+      # Le dépôt est privé : sans « code scanning » activé, les résultats ne peuvent pas être envoyés à GitHub.
+      # Ils sont donc conservés en artefact SARIF, et le job échoue si CodeQL signale un problème de sécurité.
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codeql-sarif
+          path: codeql-results
+      - name: Échec si CodeQL signale un problème de sécurité
+        shell: bash
+        run: |
+          count=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          echo "Résultats CodeQL : $count"
+          jq -r '.runs[].results[] | "\(.ruleId)  \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)  \(.message.text)"' codeql-results/*.sarif
+          test "$count" -eq 0

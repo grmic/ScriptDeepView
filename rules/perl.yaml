@@ -1,0 +1,44 @@
+# Règles d'analyse de ScriptDeepView — Perl.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-PL-001
+    category: security
+    severity: high
+    languages: [Perl]
+    pattern: '(?<![\w$])eval\s*\(?\s*\$'
+    title:
+      fr: 'eval sur une chaîne variable'
+      en: 'eval on a variable string'
+    fix:
+      fr: 'Utiliser eval { } (bloc) ou éviter l''exécution dynamique.'
+      en: 'Use eval { } (block) or avoid dynamic execution.'
+
+  - id: SDV-PL-002
+    category: security
+    severity: medium
+    languages: [Perl]
+    pattern: '\b(system|exec)\s*\(?\s*["''][^"'']*\$\w|`[^`]*\$\w[^`]*`'
+    title:
+      fr: 'Commande système avec interpolation de variable'
+      en: 'System command with variable interpolation'
+    fix:
+      fr: 'Utiliser system LIST (arguments séparés).'
+      en: 'Use system LIST (separate arguments).'
+
+  - id: SDV-PL-003
+    category: bug
+    severity: low
+    languages: [Perl]
+    type: missing
+    pattern: '^\s*use\s+(strict|v?5\.(1[2-9]|[2-9]\d))\b'
+    min-lines: 5
+    title:
+      fr: 'use strict absent'
+      en: 'Missing use strict'
+    fix:
+      fr: 'Ajouter use strict; use warnings;'
+      en: 'Add use strict; use warnings;'

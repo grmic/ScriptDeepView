@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ScriptDeepView.Core\ScriptDeepView.Core.csproj" />
+    <ProjectReference Include="..\ScriptDeepView.Analyzers\ScriptDeepView.Analyzers.csproj" />
+    <ProjectReference Include="..\ScriptDeepView.AI\ScriptDeepView.AI.csproj" />
+    <ProjectReference Include="..\ScriptDeepView.AI.Embedded\ScriptDeepView.AI.Embedded.csproj" />
+    <ProjectReference Include="..\ScriptDeepView.Storage\ScriptDeepView.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScriptDeepView.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.ResultsView"
+             x:DataType="vm:ResultsViewModel">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <StackPanel Grid.Row="0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <TextBlock Text="{loc:Tr Results.Export}" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <Button Content="HTML" Command="{Binding ExportCommand}" CommandParameter="Html" ToolTip.Tip="{loc:Tr Results.ExportHtml}" />
+          <Button Content="JSON" Command="{Binding ExportCommand}" CommandParameter="Json" />
+          <Button Content="SARIF" Command="{Binding ExportCommand}" CommandParameter="Sarif" ToolTip.Tip="{loc:Tr Results.ExportSarif}" Margin="0" />
+        </StackPanel>
+        <TextBlock Classes="h1" Text="{loc:Tr Results.Title}" />
+      </DockPanel>
+      <TextBlock Text="{Binding Header}" Classes="muted" />
+      <TextBlock Text="{loc:Tr Results.Empty}" Classes="muted" IsVisible="{Binding !HasReport}" Margin="0,8" />
+      <ItemsControl ItemsSource="{Binding SeverityTotals}" Margin="0,8,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SeverityTotal">
+            <Border Classes="pill" Background="{Binding Severity, Converter={StaticResource SeverityBrush}}" Margin="0,0,6,0">
+              <TextBlock Text="{Binding Label}" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <WrapPanel Grid.Row="1" Margin="0,12,0,8" IsEnabled="{Binding HasReport}">
+      <TextBox Text="{Binding SearchText}" PlaceholderText="{loc:Tr Results.Search}" Width="260" Margin="0,0,12,4" />
+      <TextBlock Text="{loc:Tr Results.MinSeverity}" VerticalAlignment="Center" Margin="0,0,6,4" />
+      <ComboBox ItemsSource="{Binding SeverityChoices}" SelectedItem="{Binding MinSeverity}" Width="130" Margin="0,0,12,4" />
+      <TextBlock Text="{loc:Tr Results.Category}" VerticalAlignment="Center" Margin="0,0,6,4" />
+      <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding Category}" Width="140" Margin="0,0,12,4" />
+      <TextBlock Text="{loc:Tr Results.Language}" VerticalAlignment="Center" Margin="0,0,6,4" />
+      <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" Width="140" Margin="0,0,12,4" />
+      <CheckBox Content="{loc:Tr Results.IncludeAi}" IsChecked="{Binding IncludeAi}" Margin="0,0,0,4" />
+    </WrapPanel>
+    <TextBlock Grid.Row="2" Text="{Binding CountText}" Classes="muted" FontSize="12" Margin="0,0,0,4" />
+
+    <Grid Grid.Row="3" RowDefinitions="*,6,Auto">
+      <DataGrid Grid.Row="0" ItemsSource="{Binding Findings}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+                CanUserReorderColumns="True" CanUserResizeColumns="True" CanUserSortColumns="True"
+                GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="{loc:Tr Results.Col.Severity}" SortMemberPath="Severity" Width="110">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:FindingRow">
+                <Border Classes="pill" Background="{Binding SeverityClass, Converter={StaticResource SeverityBrush}}" Margin="6,0">
+                  <TextBlock Text="{Binding SeverityLabel}" />
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Line}" Binding="{Binding Line}" Width="72" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Category}" Binding="{Binding CategoryLabel}" Width="100" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Rule}" Binding="{Binding RuleId}" Width="130" />
+        </DataGrid.Columns>
+      </DataGrid>
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
+      <Border Grid.Row="2" Classes="card" IsVisible="{Binding HasSelection}" MaxHeight="360" Margin="0">
+        <ScrollViewer>
+          <StackPanel Spacing="4" DataContext="{Binding Selected}" x:DataType="vm:FindingRow">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{loc:Tr Common.Copy}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).CopyPathCommand}" />
+                <Button Content="{loc:Tr Results.TeachLanguage}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).TeachLanguageCommand}" Margin="0" />
+              </StackPanel>
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </DockPanel>
+            <SelectableTextBlock Text="{Binding Path}" Classes="mono" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" FontSize="12">
+              <Run Text="{Binding RuleId}" /><Run Text=" · " /><Run Text="{Binding Source}" /><Run Text=" · " /><Run Text="{Binding LanguageLabel}" />
+            </TextBlock>
+            <SelectableTextBlock Text="{Binding Snippet}" Classes="mono" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Fix, StringFormat='→ {0}'}" TextWrapping="Wrap" IsVisible="{Binding Fix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding Review}" TextWrapping="Wrap" FontStyle="Italic" IsVisible="{Binding Review, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel x:DataType="vm:ResultsViewModel" DataContext="{Binding $parent[UserControl].DataContext}" Spacing="4">
+              <TextBlock Classes="h2" Text="{loc:Tr Results.AiSummary}" IsVisible="{Binding AiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <SelectableTextBlock Text="{Binding AiSummary}" TextWrapping="Wrap" IsVisible="{Binding AiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="h2" Text="{loc:Tr Results.Preview}" />
+              <TextBlock Text="{Binding PreviewNote}" Classes="muted" IsVisible="{Binding PreviewNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <SelectableTextBlock Text="{Binding Preview}" Classes="mono" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,6,0,0" />
+  </Grid>
+</UserControl>

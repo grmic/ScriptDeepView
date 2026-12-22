@@ -1,0 +1,51 @@
+# Règles d'analyse de ScriptDeepView — Règles communes à tous les langages.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-GEN-005
+    category: security
+    severity: medium
+    pattern: '[A-Za-z0-9+/]{200,}={0,2}'
+    title:
+      fr: 'Longue chaîne Base64 (charge utile masquée possible)'
+      en: 'Long Base64 string (possible hidden payload)'
+    fix:
+      fr: 'Vérifier le contenu décodé ; éviter d''embarquer du code encodé.'
+      en: 'Check the decoded content; avoid embedding encoded code.'
+
+  - id: SDV-GEN-006
+    category: security
+    severity: high
+    pattern: '(?i)\b(powershell|pwsh)(\.exe)?\b.*\s[-/]e(c|n|nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16,}'
+    title:
+      fr: 'Commande PowerShell encodée (-EncodedCommand)'
+      en: 'Encoded PowerShell command (-EncodedCommand)'
+    fix:
+      fr: 'Écrire la commande en clair ; l''encodage sert souvent à masquer du code malveillant.'
+      en: 'Write the command in clear text; encoding is often used to hide malicious code.'
+
+  - id: SDV-GEN-014
+    category: security
+    severity: critical
+    pattern: '(?i)\b(lazagne|mimikatz|sekurlsa|kiwi_cmd|pwdump\d*|gsecdump|safetykatz|rubeus|webbrowserpassview|mailpassview|netpass(\.exe)?|wirelesskeyview|credentialsfileview)\b|\bprocdump(64)?(\.exe)?\s.*\blsass\b|\bcomsvcs(\.dll)?\s*,?\s*#?\s*MiniDump\b'
+    title:
+      fr: 'Outil de vol d''identifiants (LaZagne, Mimikatz, vidage de LSASS…)'
+      en: 'Credential theft tool (LaZagne, Mimikatz, LSASS dump…)'
+    fix:
+      fr: 'Comportement typique d''un logiciel malveillant : ne pas exécuter le script et l''analyser dans un environnement isolé.'
+      en: 'Typical malware behaviour: do not run the script, analyse it in an isolated environment.'
+
+  - id: SDV-GEN-015
+    category: security
+    severity: high
+    pattern: '(?i)\\Explorer\\(RunMRU|TypedPaths|RecentDocs)\b|\bwevtutil(\.exe)?\s+(cl|clear-log)\b|\bClear-EventLog\b|\bvssadmin(\.exe)?\s+delete\s+shadows\b|\bwmic(\.exe)?\s+shadowcopy\s+delete\b|\bfsutil(\.exe)?\s+usn\s+deletejournal\b|ConsoleHost_history\.txt|\bClear-History\b'
+    title:
+      fr: 'Effacement de traces (historique Exécuter, journaux d''événements, clichés instantanés…)'
+      en: 'Trace removal (Run history, event logs, shadow copies…)'
+    fix:
+      fr: 'Un script légitime efface rarement l''historique ou les journaux : vérifier sa finalité avant de l''exécuter.'
+      en: 'Legitimate scripts rarely wipe history or logs: check its purpose before running it.'
+

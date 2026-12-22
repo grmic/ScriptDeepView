@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+    <TextBlock Classes="h1" Text="{loc:Tr Settings.Title}" />
+    <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Settings.Language}" />
+        <ComboBox ItemsSource="{Binding CultureChoices}" SelectedItem="{Binding Culture}" MinWidth="220" />
+        <TextBlock Text="{Binding StatusMessage}" Classes="muted" />
+      </StackPanel>
+    </Border>
+    <Border Classes="card">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Grid.Row="0" Text="{loc:Tr Settings.Database}" Margin="0,0,16,6" />
+        <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DatabasePath}" Classes="mono" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="1" Text="{loc:Tr Settings.SettingsFile}" Margin="0,0,16,6" />
+        <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SettingsPath}" Classes="mono" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="2" Text="{loc:Tr Settings.Models}" Margin="0,0,16,6" />
+        <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ModelsDirectory}" Classes="mono" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="3" Text="{loc:Tr Settings.UserRules}" Margin="0,0,16,6" />
+        <SelectableTextBlock Grid.Row="3" Grid.Column="1" Text="{Binding UserRulesDirectory}" Classes="mono" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="4" Text="{loc:Tr Settings.Version}" Margin="0,0,16,0" />
+        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Version}" />
+      </Grid>
+    </Border>
+    <TextBlock Classes="muted" Text="{loc:Tr Settings.CliNote}" />
+  </StackPanel>
+</UserControl>

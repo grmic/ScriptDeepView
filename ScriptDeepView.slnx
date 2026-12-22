@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ScriptDeepView.AI/ScriptDeepView.AI.csproj" />
+    <Project Path="src/ScriptDeepView.AI.Embedded/ScriptDeepView.AI.Embedded.csproj" />
+    <Project Path="src/ScriptDeepView.Analyzers/ScriptDeepView.Analyzers.csproj" />
+    <Project Path="src/ScriptDeepView.Application/ScriptDeepView.Application.csproj" />
+    <Project Path="src/ScriptDeepView.Cli/ScriptDeepView.Cli.csproj" />
+    <Project Path="src/ScriptDeepView.Core/ScriptDeepView.Core.csproj" />
+    <Project Path="src/ScriptDeepView.Desktop/ScriptDeepView.Desktop.csproj" />
+    <Project Path="src/ScriptDeepView.Storage/ScriptDeepView.Storage.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ScriptDeepView.Tests/ScriptDeepView.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,102 @@
+# Règles d'analyse de ScriptDeepView — JavaScript et TypeScript.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-JS-001
+    category: security
+    severity: high
+    languages: [JavaScript, TypeScript]
+    pattern: '(?<![\w.$])eval\s*\(|\bnew\s+Function\s*\('
+    title:
+      fr: 'eval / new Function'
+      en: 'eval / new Function'
+    fix:
+      fr: 'Éviter l''exécution de code dynamique ; utiliser JSON.parse pour des données.'
+      en: 'Avoid dynamic code execution; use JSON.parse for data.'
+
+  - id: SDV-JS-002
+    category: security
+    severity: high
+    languages: [JavaScript, TypeScript]
+    pattern: '\b(exec|execSync)\s*\(\s*(`[^`]*\$\{|["''][^"'']*["'']\s*\+)'
+    title:
+      fr: 'Commande système construite dynamiquement (exec)'
+      en: 'Dynamically built system command (exec)'
+    fix:
+      fr: 'Utiliser execFile/spawn avec un tableau d''arguments.'
+      en: 'Use execFile/spawn with an argument array.'
+
+  - id: SDV-JS-003
+    category: security
+    severity: medium
+    languages: [JavaScript, TypeScript]
+    pattern: '\.(innerHTML|outerHTML)\s*\+?=(?!=)|\bdocument\.write(ln)?\s*\('
+    title:
+      fr: 'Injection HTML (innerHTML, document.write)'
+      en: 'HTML injection (innerHTML, document.write)'
+    fix:
+      fr: 'Utiliser textContent ou assainir le HTML.'
+      en: 'Use textContent or sanitise the HTML.'
+
+  - id: SDV-JS-004
+    category: security
+    severity: high
+    languages: [JavaScript, TypeScript]
+    pattern: '\brejectUnauthorized\s*:\s*false\b|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["'']?0'
+    title:
+      fr: 'Vérification TLS désactivée'
+      en: 'TLS verification disabled'
+    fix:
+      fr: 'Conserver rejectUnauthorized: true ; fournir l''autorité avec l''option ca.'
+      en: 'Keep rejectUnauthorized: true; provide the CA with the ca option.'
+
+  - id: SDV-JS-005
+    category: bug
+    severity: low
+    languages: [JavaScript, TypeScript]
+    pattern: '[^=!<>]==(?!=)|!=(?!=)'
+    title:
+      fr: 'Égalité non stricte (== / !=)'
+      en: 'Loose equality (== / !=)'
+    fix:
+      fr: 'Utiliser === et !==.'
+      en: 'Use === and !==.'
+
+  - id: SDV-JS-006
+    category: bug
+    severity: info
+    languages: [JavaScript, TypeScript]
+    pattern: '(^|[;{(\s])var\s+[\w$]'
+    title:
+      fr: 'Déclaration avec var'
+      en: 'Declaration with var'
+    fix:
+      fr: 'Utiliser let ou const (portée de bloc).'
+      en: 'Use let or const (block scope).'
+
+  - id: SDV-JS-007
+    category: performance
+    severity: low
+    languages: [JavaScript, TypeScript]
+    pattern: 'JSON\.parse\(\s*JSON\.stringify\('
+    title:
+      fr: 'Copie profonde par JSON.parse(JSON.stringify())'
+      en: 'Deep copy via JSON.parse(JSON.stringify())'
+    fix:
+      fr: 'Utiliser structuredClone().'
+      en: 'Use structuredClone().'
+
+  - id: SDV-JS-008
+    category: performance
+    severity: info
+    languages: [JavaScript, TypeScript]
+    pattern: '\bfs\.\w+Sync\s*\('
+    title:
+      fr: 'Appel synchrone au système de fichiers'
+      en: 'Synchronous file system call'
+    fix:
+      fr: 'Utiliser les API fs/promises dans le code asynchrone.'
+      en: 'Use the fs/promises APIs in asynchronous code.'

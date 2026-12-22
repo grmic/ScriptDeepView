@@ -1,0 +1,196 @@
+using System.Diagnostics;
+using System.Text;
+using LLama;
+using LLama.Common;
+using LLama.Native;
+using LLama.Sampling;
+using ScriptDeepView.AI.Hardware;
+using ScriptDeepView.AI.Models;
+
+namespace ScriptDeepView.AI.Embedded;
+
+/// <summary>
+/// Moteur embarqué : llama.cpp via LLamaSharp, modèles GGUF stockés localement. Aucun service externe, aucune connexion réseau.
+/// Les couches sont placées sur le GPU avec Metal (Apple Silicon) ; sur CPU sinon.
+/// La sortie est contrainte par une grammaire JSON (GBNF) : le modèle ne peut produire qu'un objet JSON.
+/// </summary>
+public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
+{
+    private readonly string _modelsDirectory;
+    private readonly HardwareProfile _hardware;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private LLamaWeights? _weights;
+    private ModelParams? _params;
+    private string? _loadedPath;
+
+    private static readonly Lock NativeConfigLock = new();
+    private static bool _nativeConfigured;
+
+    public EmbeddedLlmProvider(string modelsDirectory, HardwareProfile hardware)
+    {
+        ConfigureNativeLogging();
+        _modelsDirectory = modelsDirectory;
+        _hardware = hardware;
+    }
+
+    /// <summary>
+    /// Coupe les journaux de llama.cpp (plusieurs centaines de Ko par analyse sur la console), sauf avec <c>SDV_LLAMA_LOG=1</c>.
+    /// Doit être appelé avant tout chargement de la bibliothèque native.
+    /// </summary>
+    private static void ConfigureNativeLogging()
+    {
+        lock (NativeConfigLock)
+        {
+            if (_nativeConfigured)
+            {
+                return;
+            }
+
+            _nativeConfigured = true;
+            if (Environment.GetEnvironmentVariable("SDV_LLAMA_LOG") == "1")
+            {
+                return;
+            }
+
+            try
+            {
+                NativeLibraryConfig.All.WithLogCallback((level, message) => { });
+            }
+            catch (InvalidOperationException)
+            {
+                // Bibliothèque déjà chargée : la configuration ne peut plus changer.
+            }
+        }
+    }
+
+    public string Id => "embedded";
+
+    public string DisplayName => Core.Localization.Strings.Get("Ai.Provider.Embedded");
+
+    /// <summary>Dossier où sont cherchés les modèles GGUF.</summary>
+    public string ModelsDirectory => _modelsDirectory;
+
+    public bool IsLocal => true;
+
+    public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(Directory.Exists(_modelsDirectory) && Directory.EnumerateFiles(_modelsDirectory, "*.gguf").Any());
+
+    public Task<IReadOnlyList<LlmModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
+    {
+        if (!Directory.Exists(_modelsDirectory))
+        {
+            return Task.FromResult<IReadOnlyList<LlmModelInfo>>([]);
+        }
+
+        IReadOnlyList<LlmModelInfo> list = Directory.EnumerateFiles(_modelsDirectory, "*.gguf")
+            .Where(f => !Path.GetFileName(f).StartsWith("mmproj", StringComparison.OrdinalIgnoreCase))
+            .Select(f => new FileInfo(f))
+            .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(f => new LlmModelInfo(ModelCatalog.Find(f.Name)?.Id ?? f.Name, null, f.Length))
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    /// <summary>Chemin du modèle : identifiant du catalogue ou nom de fichier GGUF présent dans le dossier des modèles.</summary>
+    internal string ResolveModelPath(string model)
+    {
+        var fileName = ModelCatalog.Find(model)?.FileName ?? model;
+        var name = Path.GetFileName(fileName);
+        if (name != fileName || !name.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new LlmException($"Modèle invalide : {model}");
+        }
+
+        var path = Path.Combine(_modelsDirectory, name);
+        if (!File.Exists(path))
+        {
+            throw new LlmException($"Modèle absent : {path}. Téléchargez-le avec « sdv ai download ».");
+        }
+
+        return path;
+    }
+
+    public async Task<LlmCompletion> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var sw = Stopwatch.StartNew();
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var weights = await LoadAsync(ResolveModelPath(request.Model), request.ContextLength ?? 8192, cancellationToken).ConfigureAwait(false);
+
+            var template = new LLamaTemplate(weights) { AddAssistant = true };
+            template.Add("system", request.SystemPrompt);
+            template.Add("user", request.UserPrompt);
+            var prompt = Encoding.UTF8.GetString(template.Apply());
+
+            var promptTokens = weights.Tokenize(prompt, add_bos: false, special: true, Encoding.UTF8).Length;
+            if (promptTokens + request.MaxTokens > (int)_params!.ContextSize!.Value)
+            {
+                throw new LlmException($"Prompt trop long pour le contexte ({promptTokens} jetons).");
+            }
+
+            var executor = new StatelessExecutor(weights, _params);
+            var inference = new InferenceParams
+            {
+                MaxTokens = request.MaxTokens,
+                SamplingPipeline = new DefaultSamplingPipeline
+                {
+                    Temperature = (float)request.Temperature,
+                    Seed = 42,
+                    Grammar = request.JsonOutput ? new Grammar(JsonGrammar.FromSchema(request.JsonSchema), "root") : null,
+                },
+            };
+
+            var sb = new StringBuilder();
+            var generated = 0;
+            await foreach (var piece in executor.InferAsync(prompt, inference, cancellationToken).ConfigureAwait(false))
+            {
+                sb.Append(piece);
+                generated++;
+            }
+
+            return new LlmCompletion(sb.ToString(), promptTokens, generated, sw.Elapsed);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<LLamaWeights> LoadAsync(string path, int contextLength, CancellationToken ct)
+    {
+        if (_weights is not null && _loadedPath == path && _params!.ContextSize >= (uint)contextLength)
+        {
+            return _weights;
+        }
+
+        _weights?.Dispose();
+        _weights = null;
+        _params = new ModelParams(path)
+        {
+            ContextSize = (uint)contextLength,
+            // Metal / CUDA : tout le modèle sur le GPU ; CPU : aucune couche.
+            GpuLayerCount = _hardware.Accelerator == Accelerator.Cpu ? 0 : 999,
+            Threads = Math.Max(1, Environment.ProcessorCount - 1),
+        };
+
+        try
+        {
+            _weights = await LLamaWeights.LoadFromFileAsync(_params, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new LlmException($"Chargement du modèle impossible ({Path.GetFileName(path)}) : {ex.Message}", ex);
+        }
+
+        _loadedPath = path;
+        return _weights;
+    }
+
+    public void Dispose()
+    {
+        _weights?.Dispose();
+        _gate.Dispose();
+    }
+}

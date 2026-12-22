@@ -1,0 +1,40 @@
+# Règles d'analyse de ScriptDeepView — R.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-R-001
+    category: security
+    severity: high
+    languages: [R]
+    pattern: '\b(system|system2|shell)\s*\(\s*(paste0?|sprintf|[A-Za-z_.][\w.]*\s*[,)])'
+    title:
+      fr: 'Commande système construite dynamiquement (system, system2, shell)'
+      en: 'Dynamically built system command (system, system2, shell)'
+    fix:
+      fr: 'Passer les arguments séparément à system2() avec shQuote(), après validation.'
+      en: 'Pass arguments separately to system2() with shQuote(), after validation.'
+
+  - id: SDV-R-002
+    category: security
+    severity: critical
+    languages: [R]
+    pattern: '\beval\s*\(\s*parse\s*\(\s*text\s*=|\bsource\s*\(\s*["'']https?://|\bsource\s*\(\s*url\s*\('
+    title:
+      fr: 'Exécution de code dynamique ou distant (eval(parse(text=)), source d''une URL)'
+      en: 'Dynamic or remote code execution (eval(parse(text=)), source from a URL)'
+    fix:
+      fr: 'Ne pas exécuter de code construit ou téléchargé ; installer un paquet versionné et vérifié.'
+      en: 'Do not run built or downloaded code; install a versioned, verified package.'
+
+  - id: SDV-R-003
+    category: bug
+    severity: low
+    languages: [R]
+    pattern: '\b(T|F)\s*(\)|,|$)|==\s*(T|F)\b|<-\s*(T|F)\s*$'
+    title:
+      fr: 'Utilisation de T ou F au lieu de TRUE ou FALSE'
+      en: 'T or F used instead of TRUE or FALSE'
+    fix:
+      fr: 'Écrire TRUE et FALSE : T et F sont des variables ordinaires qui peuvent être redéfinies.'
+      en: 'Write TRUE and FALSE: T and F are ordinary variables that can be redefined.'

@@ -1,0 +1,30 @@
+# Règles d'analyse de ScriptDeepView — AppleScript.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-AS-001
+    category: security
+    severity: medium
+    languages: [AppleScript]
+    pattern: '(?i)\bdo\s+shell\s+script\b.*\bwith\s+administrator\s+privileges\b'
+    title:
+      fr: 'Commande shell avec privilèges administrateur'
+      en: 'Shell command with administrator privileges'
+    fix:
+      fr: 'Limiter les commandes privilégiées et vérifier leurs arguments.'
+      en: 'Limit privileged commands and check their arguments.'
+
+  - id: SDV-AS-002
+    category: security
+    severity: medium
+    languages: [AppleScript]
+    pattern: '(?i)\bdo\s+shell\s+script\s+"[^"]*"\s*&\s*(?!quoted\s+form)\w'
+    title:
+      fr: 'Commande shell construite par concaténation'
+      en: 'Shell command built by concatenation'
+    fix:
+      fr: 'Utiliser quoted form of pour chaque argument.'
+      en: 'Use quoted form of for each argument.'

@@ -1,0 +1,167 @@
+# Règles d'analyse de ScriptDeepView — Bash, sh et zsh (certaines règles aussi pour fish et csh/tcsh).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-SH-001
+    category: security
+    severity: critical
+    languages: [Bash, Sh, Zsh, Fish, Csh]
+    pattern: '\b(curl|wget)\b[^|#]*\|\s*(sudo\s+(-\w+\s+)*)?((ba|z|da|k|t?c|fi)?sh|source)\b|\b(ba|z|t?c|fi)?sh\s+(-c\s+["'']?\$\(|<\()\s*(curl|wget)\b'
+    title:
+      fr: 'Script distant exécuté directement (curl | sh)'
+      en: 'Remote script executed directly (curl | sh)'
+    fix:
+      fr: 'Télécharger dans un fichier, vérifier le hash ou la signature, puis exécuter.'
+      en: 'Download to a file, verify hash or signature, then execute.'
+
+  - id: SDV-SH-002
+    category: security
+    severity: high
+    languages: [Bash, Sh, Zsh, Fish, Csh]
+    pattern: '(^|[;&|(\s])eval\s'
+    title:
+      fr: 'Utilisation de eval'
+      en: 'Use of eval'
+    fix:
+      fr: 'Éviter eval ; utiliser des tableaux pour construire les commandes.'
+      en: 'Avoid eval; use arrays to build commands.'
+
+  - id: SDV-SH-003
+    category: security
+    severity: high
+    languages: [Bash, Sh, Zsh, Fish, Csh]
+    pattern: '\bchmod\s+(-\w+\s+)*(0?777|a\+rwx|o\+w)\b'
+    title:
+      fr: 'Permissions trop larges (777 / écriture pour tous)'
+      en: 'Overly broad permissions (777 / world-writable)'
+    fix:
+      fr: 'Accorder le minimum nécessaire (ex. 750 ou 640).'
+      en: 'Grant the minimum needed (e.g. 750 or 640).'
+
+  - id: SDV-SH-004
+    category: bug
+    severity: high
+    languages: [Bash, Sh, Zsh, Fish, Csh]
+    pattern: '\brm\s+(-\w+\s+)*-\w*[rR]\w*\s+(-\w+\s+)*(--\s+)?["'']?\$\{?([A-Za-z_]\w*|[0-9])\}?["'']?/'
+    title:
+      fr: 'rm -r sur un chemin construit à partir d''une variable'
+      en: 'rm -r on a path built from a variable'
+    fix:
+      fr: 'Protéger avec ${VAR:?} pour échouer si la variable est vide (sinon risque d''effacer /).'
+      en: 'Guard with ${VAR:?} to fail if the variable is empty (otherwise / may be erased).'
+
+  - id: SDV-SH-005
+    category: bug
+    severity: medium
+    languages: [Bash, Sh, Zsh]
+    pattern: '^\s*cd\s+[^&|;#]+$'
+    skip-if-file: '^\s*set\s+(-\w*e|-o\s+errexit)'
+    title:
+      fr: 'cd sans gestion d''erreur'
+      en: 'cd without error handling'
+    fix:
+      fr: 'Écrire cd "$dir" || exit 1, ou activer set -e.'
+      en: 'Write cd "$dir" || exit 1, or enable set -e.'
+
+  - id: SDV-SH-006
+    category: bug
+    severity: info
+    languages: [Bash, Sh, Zsh]
+    type: missing
+    # Une charge utile Bash Bunny (ATTACKMODE) n'est pas un script shell ordinaire : SDV-SH-013 la signale, pas ce conseil.
+    pattern: '^\s*set\s+(-\w*e\w*|-o\s+errexit)\b|^#!.*\s-\w*e\b|^\s*ATTACKMODE\b'
+    min-lines: 10
+    title:
+      fr: 'Le script ne s''arrête pas en cas d''erreur (set -e absent)'
+      en: 'Script does not stop on error (no set -e)'
+    fix:
+      fr: 'Ajouter set -euo pipefail en tête de script.'
+      en: 'Add set -euo pipefail at the top of the script.'
+
+  - id: SDV-SH-007
+    category: performance
+    severity: low
+    languages: [Bash, Sh, Zsh]
+    pattern: '\bcat\s+[^|<>;&\s-][^|<>;&\s]*\s*\|\s*(grep|awk|sed|head|tail|wc|sort|cut)\b'
+    title:
+      fr: 'cat inutile avant une commande'
+      en: 'Useless use of cat'
+    fix:
+      fr: 'Passer le fichier directement à la commande (grep motif fichier).'
+      en: 'Pass the file directly to the command (grep pattern file).'
+
+  - id: SDV-SH-008
+    category: performance
+    severity: info
+    languages: [Bash, Sh, Zsh]
+    pattern: '=`[^`]+`|\$\(\s*`|\s`[^`]+`\s*$'
+    title:
+      fr: 'Substitution de commande avec des backticks'
+      en: 'Command substitution with backticks'
+    fix:
+      fr: 'Utiliser $(…), plus lisible et imbriquable.'
+      en: 'Use $(…), which is more readable and nestable.'
+
+  - id: SDV-SH-009
+    category: bug
+    severity: medium
+    languages: [Bash, Sh, Zsh]
+    pattern: '\bfor\s+\w+\s+in\s+(\$\(|`)\s*ls\b'
+    title:
+      fr: 'Boucle sur la sortie de ls'
+      en: 'Loop over ls output'
+    fix:
+      fr: 'Utiliser un glob : for f in ./*; do …'
+      en: 'Use a glob: for f in ./*; do …'
+
+  - id: SDV-SH-010
+    category: security
+    severity: high
+    languages: [Bash, Sh, Zsh, Fish, Csh]
+    pattern: '\becho\s.*\|\s*sudo\s+(-\w+\s+)*-S\b'
+    title:
+      fr: 'Mot de passe transmis à sudo -S par echo'
+      en: 'Password piped to sudo -S with echo'
+    fix:
+      fr: 'Configurer sudoers ou demander le mot de passe interactivement.'
+      en: 'Configure sudoers or prompt for the password interactively.'
+
+  - id: SDV-SH-011
+    category: security
+    severity: high
+    languages: [Bash, Batch, PowerShell, Sh, Zsh]
+    pattern: '\bcurl\b.*\s(-k|--insecure)\b|\bwget\b.*--no-check-certificate\b'
+    title:
+      fr: 'Vérification TLS désactivée (curl -k / wget --no-check-certificate)'
+      en: 'TLS verification disabled (curl -k / wget --no-check-certificate)'
+    fix:
+      fr: 'Conserver la vérification ; fournir le certificat avec --cacert.'
+      en: 'Keep verification; provide the certificate with --cacert.'
+
+  - id: SDV-SH-012
+    category: bug
+    severity: low
+    languages: [Bash, Sh, Zsh]
+    pattern: '(?<!\[)\[\s+\$\{?\w+\}?\s+(=|==|!=|-eq|-ne|-lt|-le|-gt|-ge)\s'
+    title:
+      fr: 'Variable non protégée par des guillemets dans [ ]'
+      en: 'Unquoted variable inside [ ]'
+    fix:
+      fr: 'Écrire [ "$var" = … ] ou utiliser [[ ]] en Bash.'
+      en: 'Write [ "$var" = … ] or use [[ ]] in Bash.'
+
+  - id: SDV-SH-013
+    category: security
+    severity: critical
+    languages: [Bash, Sh]
+    pattern: '^\s*ATTACKMODE\b.*\b(HID|RNDIS_ETHERNET|ECM_ETHERNET)\b|^\s*(RUN|QUACK)\s+(WIN|OSX|UNITY)\b|^\s*Q\s+(STRING|GUI|DELAY)\b'
+    title:
+      fr: 'Charge utile de clé d''attaque USB (Bash Bunny : clavier simulé, commande lancée sur l''ordinateur cible)'
+      en: 'USB attack device payload (Bash Bunny: emulated keyboard, command run on the target computer)'
+    fix:
+      fr: 'Ce fichier tape des commandes à la place de l''utilisateur dès que la clé est branchée : ne pas brancher la clé, analyser la charge utile dans un environnement isolé.'
+      en: 'This file types commands on behalf of the user as soon as the device is plugged in: do not plug it in, analyse the payload in an isolated environment.'
+

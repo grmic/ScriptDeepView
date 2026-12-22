@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>ScriptDeepView</AssemblyName>
+    <RootNamespace>ScriptDeepView.Desktop</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Code généré (Avalonia, CommunityToolkit.Mvvm) : types publics attendus par les liaisons XAML. -->
+    <NoWarn>$(NoWarn);CA1515;CA1001;CA2000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ScriptDeepView.Application\ScriptDeepView.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Localization\UiStrings.resx" LogicalName="ScriptDeepView.Desktop.Localization.UiStrings.resources" />
+    <EmbeddedResource Update="Localization\UiStrings.en.resx" LogicalName="ScriptDeepView.Desktop.Localization.UiStrings.en.resources" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScriptDeepView.Tests" />
+  </ItemGroup>
+</Project>

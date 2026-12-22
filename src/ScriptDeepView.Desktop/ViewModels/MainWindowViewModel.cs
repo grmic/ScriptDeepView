@@ -1,0 +1,136 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ScriptDeepView.AI.Hardware;
+using ScriptDeepView.Desktop.Localization;
+using ScriptDeepView.Desktop.Services;
+
+namespace ScriptDeepView.Desktop.ViewModels;
+
+/// <summary>Entrée du menu latéral.</summary>
+public sealed record NavItem(string Title, string Glyph, ViewModelBase Page);
+
+/// <summary>Fenêtre principale : menu latéral et écran affiché.</summary>
+public sealed partial class MainWindowViewModel : ObservableObject
+{
+    public MainWindowViewModel(AppEnvironment env, IDialogService dialogs, IHardwareProbe? probe = null)
+    {
+        Environment = env;
+        _dialogs = dialogs;
+        Scan = new ScanViewModel(env, dialogs);
+        Results = new ResultsViewModel(env, dialogs);
+        History = new HistoryViewModel(env, dialogs);
+        Rules = new RulesViewModel(env, dialogs);
+        Ai = new AiViewModel(env, dialogs, probe);
+        Languages = new LanguagesViewModel(env, dialogs);
+        Settings = new SettingsViewModel(env);
+
+        Pages =
+        [
+            new(Loc.Get("Nav.Scan"), "⌕", Scan),
+            new(Loc.Get("Nav.Results"), "☰", Results),
+            new(Loc.Get("Nav.History"), "↺", History),
+            new(Loc.Get("Nav.Rules"), "✓", Rules),
+            new(Loc.Get("Nav.Ai"), "✦", Ai),
+            new(Loc.Get("Nav.Languages"), "?", Languages),
+            new(Loc.Get("Nav.Settings"), "⚙", Settings),
+        ];
+        SelectedPage = Pages[0];
+
+        Scan.ScanCompleted += async (_, id) => await OpenResultsAsync(id);
+        History.OpenRequested += async (_, id) => await OpenResultsAsync(id);
+        Results.TeachLanguageRequested += (_, path) =>
+        {
+            Languages.AddFile(path);
+            Navigate(Languages, reload: false);
+        };
+    }
+
+    private readonly IDialogService _dialogs;
+
+    public AppEnvironment Environment { get; }
+
+    [RelayCommand]
+    private Task ShowAboutAsync() => _dialogs.ShowAboutAsync();
+
+    public ScanViewModel Scan { get; }
+
+    public ResultsViewModel Results { get; }
+
+    public HistoryViewModel History { get; }
+
+    public RulesViewModel Rules { get; }
+
+    public AiViewModel Ai { get; }
+
+    public LanguagesViewModel Languages { get; }
+
+    public SettingsViewModel Settings { get; }
+
+    public IReadOnlyList<NavItem> Pages { get; }
+
+    [ObservableProperty]
+    public partial NavItem SelectedPage { get; set; }
+
+    public string Title => Loc.Get("App.Title");
+
+    public async Task OpenResultsAsync(long scanId)
+    {
+        Navigate(Results, reload: false);
+        await Results.LoadAsync(scanId);
+    }
+
+    public void Navigate(ViewModelBase page, bool reload = true)
+    {
+        _reload = reload;
+        SelectedPage = Pages.First(p => p.Page == page);
+        _reload = true;
+    }
+
+    private bool _reload = true;
+
+    /// <summary>Chargement des données de l'écran à son ouverture.</summary>
+    partial void OnSelectedPageChanged(NavItem value)
+    {
+        if (!_reload || value is null)
+        {
+            return;
+        }
+
+        switch (value.Page)
+        {
+            case HistoryViewModel h:
+                _ = h.RefreshAsync();
+                break;
+            case RulesViewModel r:
+                r.Reload();
+                break;
+            case LanguagesViewModel l:
+                _ = l.LoadAsync();
+                break;
+            case AiViewModel a when a.Providers.Count == 0:
+                _ = a.RefreshAsync();
+                break;
+            case ResultsViewModel res when res.Report is null:
+                _ = LoadLatestAsync(res);
+                break;
+            case ScanViewModel:
+            case SettingsViewModel:
+            default:
+                break;
+        }
+    }
+
+    private async Task LoadLatestAsync(ResultsViewModel results)
+    {
+        long? latest;
+        await using (var store = await Environment.OpenStoreAsync())
+        {
+            latest = await store.LatestScanIdAsync();
+        }
+
+        if (latest is { } id)
+        {
+            await results.LoadAsync(id);
+        }
+    }
+}

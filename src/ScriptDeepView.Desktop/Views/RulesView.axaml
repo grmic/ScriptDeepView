@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.RulesView"
+             x:DataType="vm:RulesViewModel">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+    <DockPanel Grid.Row="0">
+      <Button DockPanel.Dock="Right" Content="{loc:Tr Rules.Reload}" Command="{Binding ReloadCommand}" VerticalAlignment="Top" Margin="0" />
+      <StackPanel>
+        <TextBlock Classes="h1" Text="{loc:Tr Rules.Title}" />
+        <TextBlock Classes="muted" Text="{loc:Tr Rules.Intro}" />
+        <TextBlock Classes="muted" Text="{Binding RulesetText}" Margin="0,4,0,0" />
+      </StackPanel>
+    </DockPanel>
+    <WrapPanel Grid.Row="1" Margin="0,12,0,4">
+      <TextBox Text="{Binding SearchText}" PlaceholderText="{loc:Tr Rules.Search}" Width="240" Margin="0,0,12,4" />
+      <TextBlock Text="{loc:Tr Results.Category}" VerticalAlignment="Center" Margin="0,0,6,4" />
+      <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding Category}" Width="140" Margin="0,0,12,4" />
+      <TextBlock Text="{loc:Tr Results.Language}" VerticalAlignment="Center" Margin="0,0,6,4" />
+      <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" Width="150" Margin="0,0,12,4" />
+      <Button Content="{loc:Tr Rules.EnableShown}" Command="{Binding SetAllShownCommand}" CommandParameter="true" Margin="0,0,8,4" />
+      <Button Content="{loc:Tr Rules.DisableShown}" Command="{Binding SetAllShownCommand}" CommandParameter="false" Margin="0,0,0,4" />
+    </WrapPanel>
+    <TextBlock Grid.Row="2" Text="{Binding CountText}" Classes="muted" FontSize="12" Margin="0,0,0,4" />
+    <DataGrid Grid.Row="3" ItemsSource="{Binding Rules}" GridLinesVisibility="Horizontal" HeadersVisibility="Column" CanUserSortColumns="True">
+      <DataGrid.Columns>
+        <DataGridTemplateColumn Header="{loc:Tr Rules.Col.Enabled}" Width="80" SortMemberPath="Enabled">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="vm:RuleRowViewModel">
+              <CheckBox IsChecked="{Binding Enabled}" HorizontalAlignment="Center" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="{loc:Tr Results.Col.Rule}" Binding="{Binding Id}" Width="140" IsReadOnly="True" />
+        <DataGridTemplateColumn Header="{loc:Tr Results.Col.Severity}" Width="110" SortMemberPath="Descriptor.Severity">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="vm:RuleRowViewModel">
+              <Border Classes="pill" Background="{Binding SeverityClass, Converter={StaticResource SeverityBrush}}" Margin="6,0">
+                <TextBlock Text="{Binding SeverityLabel}" />
+              </Border>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="{loc:Tr Results.Col.Category}" Binding="{Binding CategoryLabel}" Width="100" IsReadOnly="True" />
+        <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" IsReadOnly="True" />
+        <DataGridTextColumn Header="{loc:Tr Rules.Col.Languages}" Binding="{Binding Languages}" Width="*" IsReadOnly="True" />
+        <DataGridTextColumn Header="{loc:Tr Rules.Col.Source}" Binding="{Binding Source}" Width="*" IsReadOnly="True" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <Border Grid.Row="4" Classes="card" Margin="0,12,0,0">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Rules.Sources}" />
+        <CheckBox IsChecked="{Binding UseUserRulesDirectory}">
+          <TextBlock>
+            <Run Text="{loc:Tr Rules.UseUserDir}" /><Run Text=" " /><Run Text="{Binding UserRulesDirectory}" FontFamily="Cascadia Mono, Consolas, Menlo, monospace" />
+          </TextBlock>
+        </CheckBox>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Content="{loc:Tr Rules.AddFolder}" Command="{Binding AddFolderCommand}" />
+            <Button Content="{loc:Tr Rules.AddFile}" Command="{Binding AddFileCommand}" />
+            <Button Content="{loc:Tr Scan.Remove}" Command="{Binding RemovePathCommand}" Margin="0" />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding RulePaths}" SelectedItem="{Binding SelectedPath}" MaxHeight="110" Margin="0,0,12,0" />
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Errors}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <SelectableTextBlock Text="{Binding}" Foreground="#C0392B" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+    <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,6,0,0" />
+  </Grid>
+</UserControl>

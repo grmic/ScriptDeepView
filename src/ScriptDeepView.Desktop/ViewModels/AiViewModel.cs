@@ -1,0 +1,388 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ScriptDeepView.AI.Hardware;
+using ScriptDeepView.AI.Models;
+using ScriptDeepView.Application;
+using ScriptDeepView.Core.Localization;
+using ScriptDeepView.Desktop.Localization;
+using ScriptDeepView.Desktop.Services;
+
+namespace ScriptDeepView.Desktop.ViewModels;
+
+/// <summary>État d'un fournisseur d'IA.</summary>
+public sealed record ProviderRow(string Id, string Name, bool Available, string Detail)
+{
+    public string State => Available ? Loc.Get("Ai.Available") : Loc.Get("Ai.NotAvailable");
+}
+
+/// <summary>Modèle du catalogue (moteur intégré), avec son état d'installation.</summary>
+public sealed partial class CatalogModelViewModel : ObservableObject
+{
+    public CatalogModelViewModel(CatalogModel model, bool recommended, bool fits, bool installed)
+    {
+        Model = model;
+        Recommended = recommended;
+        Fits = fits;
+        Installed = installed;
+    }
+
+    public CatalogModel Model { get; }
+
+    public string Name => Model.DisplayName;
+
+    public string Size => AiViewModel.Gb(Model.SizeBytes);
+
+    public string OllamaTag => Model.OllamaTag;
+
+    public bool Recommended { get; }
+
+    public bool Fits { get; }
+
+    public string Note => Recommended ? Loc.Get("Ai.Recommended") : Fits ? string.Empty : Loc.Get("Ai.TooBig");
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstalledText))]
+    public partial bool Installed { get; set; }
+
+    public string InstalledText => Installed ? Loc.Get("Ai.Installed") : string.Empty;
+}
+
+/// <summary>Écran « IA locale » : matériel, recommandation, fournisseur, modèle, téléchargement.</summary>
+public sealed partial class AiViewModel : ViewModelBase
+{
+    private const string AutoModel = "";
+    private readonly AppEnvironment _env;
+    private readonly IDialogService _dialogs;
+    private readonly IHardwareProbe _probe;
+    private CancellationTokenSource? _downloadCts;
+    private IReadOnlyList<AiProviderStatus> _statuses = [];
+    private bool _loading;
+
+    public AiViewModel(AppEnvironment env, IDialogService dialogs, IHardwareProbe? probe = null)
+    {
+        _env = env;
+        _dialogs = dialogs;
+        _probe = probe ?? new HardwareProbe();
+        ProviderChoices =
+        [
+            new("auto", Loc.Get("Ai.Provider.auto")),
+            new("embedded", Loc.Get("Ai.Provider.embedded")),
+            new("ollama", Loc.Get("Ai.Provider.ollama")),
+            new("lmstudio", Loc.Get("Ai.Provider.lmstudio")),
+        ];
+        LoadSettings();
+        LoadHardware();
+    }
+
+    public IReadOnlyList<Choice<string>> ProviderChoices { get; }
+
+    public ObservableCollection<ProviderRow> Providers { get; } = [];
+
+    public ObservableCollection<CatalogModelViewModel> Catalog { get; } = [];
+
+    /// <summary>Modèles proposés pour le fournisseur choisi (« automatique » en tête).</summary>
+    public ObservableCollection<Choice<string>> ModelChoices { get; } = [];
+
+    public string ModelsDirectory => _env.ModelsDirectory;
+
+    [ObservableProperty]
+    public partial string? HardwareText { get; set; }
+
+    [ObservableProperty]
+    public partial string? RecommendationText { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string>? Provider { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<string>? Model { get; set; }
+
+    /// <summary>Adresse du service (Ollama, LM Studio) ; vide = adresse par défaut.</summary>
+    [ObservableProperty]
+    public partial string? Url { get; set; }
+
+    [ObservableProperty]
+    public partial bool AllowRemote { get; set; }
+
+    [ObservableProperty]
+    public partial bool EnabledForScans { get; set; }
+
+    [ObservableProperty]
+    public partial bool OnlyWithFindings { get; set; }
+
+    [ObservableProperty]
+    public partial decimal? MaxFiles { get; set; }
+
+    public bool UrlApplies => Provider?.Value is "ollama" or "lmstudio";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelDownloadCommand))]
+    public partial bool IsDownloading { get; set; }
+
+    [ObservableProperty]
+    public partial double DownloadPercent { get; set; }
+
+    [ObservableProperty]
+    public partial string? DownloadText { get; set; }
+
+    private void LoadSettings()
+    {
+        _loading = true;
+        try
+        {
+            var ai = _env.Settings.Ai;
+            Provider = ProviderChoices.FirstOrDefault(p => p.Value == ai.Provider) ?? ProviderChoices[0];
+            Url = ai.Url;
+            AllowRemote = ai.AllowRemote;
+            EnabledForScans = ai.Enabled;
+            OnlyWithFindings = ai.OnlyWithFindings;
+            MaxFiles = ai.MaxFiles;
+            RebuildModelChoices();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void LoadHardware()
+    {
+        var hw = _probe.Probe();
+        var rec = new ModelAdvisor().Recommend(hw);
+        HardwareText = Loc.Format(
+            "Ai.Hardware",
+            Gb(hw.TotalMemoryBytes),
+            hw.LogicalCores,
+            Strings.ForEnum(hw.Accelerator),
+            hw.GpuName is null ? string.Empty : hw.GpuName + (hw.GpuMemoryBytes is { } g ? " " + Gb(g) : string.Empty));
+        RecommendationText = (rec.Model is { } m ? Loc.Format("Ai.RecommendedModel", m.DisplayName) + " " : string.Empty)
+            + Strings.Format(rec.ReasonKey, Gb(rec.BudgetBytes));
+        Catalog.Clear();
+        foreach (var model in ModelCatalog.Models)
+        {
+            Catalog.Add(new CatalogModelViewModel(model, model == rec.Model, rec.Fits.Contains(model), File.Exists(ModelDownloader.PathFor(model, _env.ModelsDirectory))));
+        }
+    }
+
+    /// <summary>Interroge les fournisseurs (service lancé ? modèles installés ?).</summary>
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        IsBusy = true;
+        SetStatus(Loc.Get("Ai.Probing"));
+        try
+        {
+            var url = Url;
+            var provider = Provider?.Value;
+            _statuses = await AiSetup.ProbeProvidersAsync(
+                id => id == provider && !string.IsNullOrWhiteSpace(url) ? url : null,
+                AllowRemote,
+                _env.ModelsDirectory);
+            Providers.Clear();
+            foreach (var s in _statuses)
+            {
+                var detail = s.Error ?? (s.Available ? Loc.Format("Ai.ModelCount", s.Models.Count) : string.Empty);
+                Providers.Add(new ProviderRow(s.Id, s.DisplayName, s.Available, detail));
+            }
+
+            RebuildModelChoices();
+            SetStatus(null);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void RebuildModelChoices()
+    {
+        var wasLoading = _loading;
+        _loading = true;
+        try
+        {
+            var saved = _env.Settings.Ai.Model;
+            ModelChoices.Clear();
+            ModelChoices.Add(new Choice<string>(AutoModel, Loc.Get("Ai.ModelAuto")));
+            var ids = Provider?.Value == "auto"
+                ? _statuses.Where(s => s.Available).SelectMany(s => s.Models).Select(m => m.Id)
+                : _statuses.FirstOrDefault(s => s.Id == Provider?.Value)?.Models.Select(m => m.Id) ?? [];
+            foreach (var id in ids.Distinct(StringComparer.Ordinal))
+            {
+                ModelChoices.Add(new Choice<string>(id, id));
+            }
+
+            if (saved is not null && ModelChoices.All(c => c.Value != saved))
+            {
+                ModelChoices.Add(new Choice<string>(saved, saved));
+            }
+
+            Model = ModelChoices.FirstOrDefault(c => c.Value == (saved ?? AutoModel)) ?? ModelChoices[0];
+        }
+        finally
+        {
+            _loading = wasLoading;
+        }
+    }
+
+    partial void OnProviderChanged(Choice<string>? value)
+    {
+        OnPropertyChanged(nameof(UrlApplies));
+        if (_loading)
+        {
+            return;
+        }
+
+        // Le modèle choisi pour un autre fournisseur n'a plus de sens.
+        _env.UpdateSettings(s => s with { Ai = s.Ai with { Provider = value?.Value ?? "auto", Model = null } });
+        RebuildModelChoices();
+    }
+
+    partial void OnModelChanged(Choice<string>? value)
+    {
+        if (!_loading)
+        {
+            _env.UpdateSettings(s => s with { Ai = s.Ai with { Model = string.IsNullOrEmpty(value?.Value) ? null : value.Value } });
+        }
+    }
+
+    partial void OnUrlChanged(string? value) => Save();
+
+    partial void OnEnabledForScansChanged(bool value) => Save();
+
+    partial void OnOnlyWithFindingsChanged(bool value) => Save();
+
+    partial void OnMaxFilesChanged(decimal? value) => Save();
+
+    partial void OnAllowRemoteChanged(bool value)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        if (value)
+        {
+            _ = ConfirmRemoteAsync();
+            return;
+        }
+
+        Save();
+    }
+
+    /// <summary>Une adresse distante envoie le contenu des scripts hors de la machine : confirmation explicite.</summary>
+    private async Task ConfirmRemoteAsync()
+    {
+        if (await _dialogs.ConfirmAsync(Loc.Get("Ai.RemoteTitle"), Loc.Get("Ai.RemoteConfirm")))
+        {
+            Save();
+            return;
+        }
+
+        _loading = true;
+        AllowRemote = false;
+        _loading = false;
+    }
+
+    private void Save()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _env.UpdateSettings(s => s with
+        {
+            Ai = s.Ai with
+            {
+                Url = Url,
+                AllowRemote = AllowRemote,
+                Enabled = EnabledForScans,
+                OnlyWithFindings = OnlyWithFindings,
+                MaxFiles = MaxFiles is { } m && m >= 1 ? (int)m : null,
+            },
+        });
+    }
+
+    private bool CanDownload(CatalogModelViewModel? model) => !IsDownloading && model is { Installed: false };
+
+    /// <summary>Télécharge un modèle GGUF pour le moteur intégré, après confirmation (taille, source, dossier).</summary>
+    [RelayCommand(CanExecute = nameof(CanDownload))]
+    private async Task DownloadAsync(CatalogModelViewModel? model)
+    {
+        if (model is null)
+        {
+            return;
+        }
+
+        var confirm = Strings.Format("Cli.Ai.Download.Confirm", model.Model.DisplayName, Gb(model.Model.SizeBytes), ModelDownloader.SourceUri(model.Model), _env.ModelsDirectory);
+        if (!await _dialogs.ConfirmAsync(Loc.Get("Ai.DownloadTitle"), confirm))
+        {
+            return;
+        }
+
+        IsDownloading = true;
+        DownloadPercent = 0;
+        DownloadText = Loc.Format("Ai.Downloading", model.Name);
+        _downloadCts = new CancellationTokenSource();
+        try
+        {
+            using var downloader = new ModelDownloader();
+            using var progress = new ThrottledProgress<DownloadProgress>(
+                p =>
+                {
+                    if (p.Total is { } t and > 0)
+                    {
+                        DownloadPercent = 100.0 * p.Received / t;
+                        DownloadText = Loc.Format("Ai.DownloadProgress", model.Name, Gb(p.Received), Gb(t), DownloadPercent.ToString("0", CultureInfo.CurrentCulture));
+                    }
+                },
+                TimeSpan.FromMilliseconds(250));
+            var ct = _downloadCts.Token;
+            var path = await Task.Run(() => downloader.DownloadAsync(model.Model, _env.ModelsDirectory, progress, ct), ct);
+            model.Installed = true;
+            DownloadText = null;
+            SetStatus(Strings.Format("Cli.Ai.Download.Done", path));
+        }
+        catch (OperationCanceledException)
+        {
+            ModelDownloader.CleanupPartial(model.Model, _env.ModelsDirectory);
+            DownloadText = null;
+            SetStatus(Strings.Get("Cli.Ai.Download.Cancelled"));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            DownloadText = null;
+            SetStatus(Strings.Format("Cli.Ai.Download.Failed", ex.Message), error: true);
+        }
+        finally
+        {
+            IsDownloading = false;
+            _downloadCts.Dispose();
+            _downloadCts = null;
+        }
+    }
+
+    private bool CanCancelDownload() => IsDownloading;
+
+    [RelayCommand(CanExecute = nameof(CanCancelDownload))]
+    private void CancelDownload() => _downloadCts?.Cancel();
+
+    internal static string Gb(long bytes) =>
+        Loc.Format("Common.Gb", (bytes / (double)ModelCatalog.GiB).ToString("0.0", Strings.EffectiveCulture));
+}
+
+/// <summary>Couleur de l'état d'un fournisseur (vert disponible, gris sinon).</summary>
+public sealed class AvailabilityBrush : Avalonia.Data.Converters.IValueConverter
+{
+    public static AvailabilityBrush Instance { get; } = new();
+
+    private static readonly Avalonia.Media.IBrush Ok = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#1E8449"));
+    private static readonly Avalonia.Media.IBrush Off = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#7F8C8D"));
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is true ? Ok : Off;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

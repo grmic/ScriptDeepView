@@ -1,0 +1,30 @@
+# Règles d'analyse de ScriptDeepView — Ruby.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-RB-001
+    category: security
+    severity: high
+    languages: [Ruby]
+    pattern: '(?<![\w.])(eval|instance_eval|class_eval|module_eval)\b\s*[\(\s][^{]'
+    title:
+      fr: 'eval / instance_eval sur une chaîne'
+      en: 'eval / instance_eval on a string'
+    fix:
+      fr: 'Éviter l''évaluation de chaînes ; utiliser send ou des blocs.'
+      en: 'Avoid string evaluation; use send or blocks.'
+
+  - id: SDV-RB-002
+    category: security
+    severity: high
+    languages: [Ruby]
+    pattern: '\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{|`[^`]*#\{|%x[\(\{\[][^)\]}]*#\{'
+    title:
+      fr: 'Commande système avec interpolation'
+      en: 'System command with interpolation'
+    fix:
+      fr: 'Utiliser system avec des arguments séparés ou Open3.'
+      en: 'Use system with separate arguments or Open3.'

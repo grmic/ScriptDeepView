@@ -1,0 +1,28 @@
+# Règles d'analyse de ScriptDeepView — sed.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-SED-001
+    category: security
+    severity: high
+    languages: [Sed]
+    pattern: '^\s*([0-9$/][^ ]*\s*)?e(\s|$)|s(.).*\3.*\3[gpiI0-9]*e[gpiI0-9]*\s*(;|$)'
+    title:
+      fr: 'Commande e ou option s///e : exécution d''une commande shell (GNU sed)'
+      en: 'e command or s///e flag: runs a shell command (GNU sed)'
+    fix:
+      fr: 'Supprimer l''exécution de commandes ; si elle est indispensable, utiliser un script shell explicite.'
+      en: 'Remove command execution; if it is required, use an explicit shell script.'
+
+  - id: SDV-SED-002
+    category: security
+    severity: medium
+    languages: [Sed]
+    pattern: '^\s*([0-9$/][^ ]*\s*)?[wW]\s+\S|s(.).*\2.*\2[gpiI0-9]*w\s+\S'
+    title:
+      fr: 'Écriture dans un fichier depuis sed (commande w ou option s///w)'
+      en: 'Writing to a file from sed (w command or s///w flag)'
+    fix:
+      fr: 'Vérifier le chemin écrit ; préférer une redirection visible dans le script appelant.'
+      en: 'Check the path written; prefer a redirection visible in the calling script.'

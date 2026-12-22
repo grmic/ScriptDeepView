@@ -1,0 +1,94 @@
+# Règles d'analyse de ScriptDeepView — Batch (cmd).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-BAT-001
+    category: security
+    severity: high
+    languages: [Batch, PowerShell, VBScript]
+    pattern: '(?i)\bcertutil(\.exe)?\s.*-urlcache\b|\bbitsadmin(\.exe)?\s.*/transfer\b'
+    title:
+      fr: 'Téléchargement via certutil ou bitsadmin'
+      en: 'Download via certutil or bitsadmin'
+    fix:
+      fr: 'Utiliser un outil de téléchargement prévu et vérifier le fichier obtenu.'
+      en: 'Use a dedicated download tool and verify the downloaded file.'
+
+  - id: SDV-BAT-002
+    category: security
+    severity: critical
+    languages: [Batch, PowerShell]
+    pattern: '(?i)\breg(\.exe)?\s+add\s.*\\Windows Defender\b|\bnetsh\s+(adv)?firewall\s+set\s.*\b(state\s+off|opmode\s+disable)\b'
+    title:
+      fr: 'Désactivation de Defender ou du pare-feu'
+      en: 'Defender or firewall disabled'
+    fix:
+      fr: 'Ne pas désactiver les protections depuis un script.'
+      en: 'Do not disable protections from a script.'
+
+  - id: SDV-BAT-003
+    category: bug
+    severity: high
+    languages: [Batch]
+    pattern: '(?i)\b(rd|rmdir|del|erase)\s+(/\w\s+)*/s\b.*"?%\w+%'
+    title:
+      fr: 'Suppression récursive sur un chemin construit à partir d''une variable'
+      en: 'Recursive delete on a path built from a variable'
+    fix:
+      fr: 'Vérifier que la variable est définie (if not defined VAR exit /b 1).'
+      en: 'Check the variable is defined (if not defined VAR exit /b 1).'
+
+  - id: SDV-BAT-004
+    category: bug
+    severity: info
+    languages: [Batch]
+    type: missing
+    pattern: '^\s*@?setlocal\b'
+    min-lines: 10
+    ignore-case: true
+    title:
+      fr: 'setlocal absent : les variables fuient dans la session'
+      en: 'No setlocal: variables leak into the session'
+    fix:
+      fr: 'Ajouter setlocal en tête de script.'
+      en: 'Add setlocal at the top of the script.'
+
+  - id: SDV-BAT-005
+    category: security
+    severity: medium
+    languages: [Batch]
+    pattern: '(?i)\bschtasks(\.exe)?\s+/create\b'
+    title:
+      fr: 'Création de tâche planifiée'
+      en: 'Scheduled task creation'
+    fix:
+      fr: 'Vérifier que la persistance est voulue et documentée.'
+      en: 'Check that persistence is intended and documented.'
+
+  - id: SDV-BAT-006
+    category: security
+    severity: high
+    languages: [Batch, PowerShell, VBScript, AutoIt, AutoHotkey]
+    pattern: '(?i)\b(xcopy|robocopy)(\.exe)?\b(?=.*%(USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|OneDrive)%|.*\$env:(USERPROFILE|HOMEPATH|APPDATA|LOCALAPPDATA|OneDrive)\b|.*@(MyDocuments|AppData|Desktop|UserProfile)Dir|.*\bA_(MyDocuments|AppData|Desktop)\b)(?=.*\s/(s|e|mir)\b)'
+    title:
+      fr: 'Copie en masse du profil utilisateur (exfiltration possible)'
+      en: 'Bulk copy of the user profile (possible exfiltration)'
+    fix:
+      fr: 'Vérifier la destination de la copie (clé USB, partage réseau) et que la sauvegarde est voulue.'
+      en: 'Check the copy destination (USB drive, network share) and that the backup is intended.'
+
+  - id: SDV-BAT-007
+    category: security
+    severity: medium
+    languages: [Batch, PowerShell, VBScript, AutoIt, AutoHotkey]
+    pattern: '(?i)\b(powershell|pwsh)(\.exe)?\b.*\s[-/]w(i(n(d(o(w(s(t(y(le?)?)?)?)?)?)?)?)?)?\s+(h(i(d(d(en?)?)?)?)?|1)\b'
+    title:
+      fr: 'PowerShell lancé en fenêtre masquée'
+      en: 'PowerShell started with a hidden window'
+    fix:
+      fr: 'Le masquage de la fenêtre sert souvent à cacher une action à l''utilisateur : vérifier la commande lancée.'
+      en: 'Hiding the window is often used to hide an action from the user: check the command being run.'
+

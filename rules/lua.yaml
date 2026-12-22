@@ -1,0 +1,30 @@
+# Règles d'analyse de ScriptDeepView — Lua.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-LUA-001
+    category: security
+    severity: high
+    languages: [Lua]
+    pattern: '\b(loadstring|dostring)\s*\(|(?<![\w.:])load\s*\(\s*[\w.]+\s*\.\.'
+    title:
+      fr: 'Chargement de code dynamique (loadstring/load)'
+      en: 'Dynamic code loading (loadstring/load)'
+    fix:
+      fr: 'Éviter de charger du code construit dynamiquement.'
+      en: 'Avoid loading dynamically built code.'
+
+  - id: SDV-LUA-002
+    category: security
+    severity: high
+    languages: [Lua]
+    pattern: '\b(os\.execute|io\.popen)\s*\(.*\.\.'
+    title:
+      fr: 'Commande système construite par concaténation'
+      en: 'System command built by concatenation'
+    fix:
+      fr: 'Valider et échapper les arguments.'
+      en: 'Validate and escape arguments.'

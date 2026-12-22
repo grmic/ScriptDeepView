@@ -1,0 +1,28 @@
+# Règles d'analyse de ScriptDeepView — Tcl.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-TCL-001
+    category: security
+    severity: high
+    languages: [Tcl]
+    pattern: '(^|[\s\[;{])(eval|uplevel)\s+.*\$'
+    title:
+      fr: 'eval / uplevel sur une valeur variable'
+      en: 'eval / uplevel on a variable value'
+    fix:
+      fr: 'Construire la commande avec list et l''appeler directement, sans eval.'
+      en: 'Build the command with list and call it directly, without eval.'
+
+  - id: SDV-TCL-002
+    category: security
+    severity: medium
+    languages: [Tcl]
+    pattern: '(^|[\s\[;{])exec\s+.*\$|\bopen\s+"\|'
+    title:
+      fr: 'Commande système construite avec une variable (exec, open "|…")'
+      en: 'System command built with a variable (exec, open "|…")'
+    fix:
+      fr: 'Valider les arguments et les passer séparément à exec.'
+      en: 'Validate arguments and pass them separately to exec.'

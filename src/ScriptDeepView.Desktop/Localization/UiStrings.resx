@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App.Title" xml:space="preserve"><value>ScriptDeepView</value></data>
+  <data name="Common.Error" xml:space="preserve"><value>Erreur : {0}</value></data>
+  <data name="Common.All" xml:space="preserve"><value>Tous</value></data>
+  <data name="Common.Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="Common.Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Common.Copy" xml:space="preserve"><value>Copier le chemin</value></data>
+  <data name="Common.Unlimited" xml:space="preserve"><value>Illimitée</value></data>
+  <data name="Scan.PickFolders" xml:space="preserve"><value>Choisir les dossiers à scanner</value></data>
+  <data name="Scan.PickFiles" xml:space="preserve"><value>Choisir des fichiers ou des archives à scanner</value></data>
+  <data name="Scan.DefaultExcludesHint" xml:space="preserve"><value>Dossiers ignorés par défaut : {0}</value></data>
+  <data name="Scan.NoExistingFolder" xml:space="preserve"><value>Aucun des emplacements choisis n'existe.</value></data>
+  <data name="Scan.MissingFolder" xml:space="preserve"><value>Emplacement introuvable, ignoré : {0}</value></data>
+  <data name="Scan.RuleError" xml:space="preserve"><value>Règle ignorée : {0}</value></data>
+  <data name="Scan.Preparing" xml:space="preserve"><value>Préparation…</value></data>
+  <data name="Scan.PreparingAi" xml:space="preserve"><value>Préparation de l'IA locale…</value></data>
+  <data name="Scan.AiUsing" xml:space="preserve"><value>IA : {0}, modèle {1}</value></data>
+  <data name="Scan.Cancelled" xml:space="preserve"><value>Scan annulé. Les fichiers déjà analysés sont enregistrés.</value></data>
+  <data name="Scan.Failed" xml:space="preserve"><value>Le scan a échoué : voir les problèmes ci-dessous.</value></data>
+  <data name="Scan.Progress" xml:space="preserve"><value>{0} fichier(s) · {1} constat(s) · {2} repris · {3} erreur(s)</value></data>
+  <data name="Scan.ProgressAi" xml:space="preserve"><value>IA : {0} script(s) décrit(s)</value></data>
+  <data name="Scan.Summary" xml:space="preserve"><value>Scan n° {0} {1} : {2} fichier(s), {3} constat(s), {4} repris sans réanalyse, {5} erreur(s), en {6} s.</value></data>
+  <data name="Scan.SummaryAi" xml:space="preserve"><value>{0} script(s) décrit(s) par l'IA.</value></data>
+  <data name="Scan.SummaryUnknown" xml:space="preserve"><value>{0} script(s) au langage non reconnu (voir « Langages »).</value></data>
+  <data name="Scan.MoreIssues" xml:space="preserve"><value>… et {0} autre(s) problème(s).</value></data>
+  <data name="Results.SourceAi" xml:space="preserve"><value>IA</value></data>
+  <data name="Results.SourceStatic" xml:space="preserve"><value>Règle</value></data>
+  <data name="Results.NotFound" xml:space="preserve"><value>Scan n° {0} introuvable.</value></data>
+  <data name="Results.Header" xml:space="preserve"><value>Scan n° {0} du {1} · {2} fichier(s) · {3} constat(s)</value></data>
+  <data name="Results.HeaderAi" xml:space="preserve"><value>IA : {0} ({1})</value></data>
+  <data name="Results.Count" xml:space="preserve"><value>{0} constat(s) affiché(s) sur {1}</value></data>
+  <data name="Results.Preview.InArchive" xml:space="preserve"><value>Fichier dans une archive : aperçu indisponible (le contenu n'est pas conservé).</value></data>
+  <data name="Results.Preview.NotFound" xml:space="preserve"><value>Le fichier n'existe plus.</value></data>
+  <data name="Results.Preview.TooLarge" xml:space="preserve"><value>Fichier trop volumineux pour l'aperçu.</value></data>
+  <data name="Results.Preview.Binary" xml:space="preserve"><value>Fichier binaire : pas d'aperçu.</value></data>
+  <data name="Results.Preview.Unreadable" xml:space="preserve"><value>Fichier illisible (droits d'accès ?).</value></data>
+  <data name="Results.Preview.Changed" xml:space="preserve"><value>Attention : le fichier a été modifié depuis le scan.</value></data>
+  <data name="Results.ExportTitle" xml:space="preserve"><value>Exporter le rapport</value></data>
+  <data name="Results.Exported" xml:space="preserve"><value>Rapport enregistré : {0}</value></data>
+  <data name="History.ScanLabel" xml:space="preserve"><value>n° {0} · {1} · {2} constat(s)</value></data>
+  <data name="History.New" xml:space="preserve"><value>Nouveau</value></data>
+  <data name="History.Fixed" xml:space="preserve"><value>Corrigé</value></data>
+  <data name="History.Empty" xml:space="preserve"><value>Aucun scan enregistré pour l'instant.</value></data>
+  <data name="History.DeleteTitle" xml:space="preserve"><value>Supprimer le scan</value></data>
+  <data name="History.DeleteConfirm" xml:space="preserve"><value>Supprimer définitivement le scan n° {0} et ses résultats ?</value></data>
+  <data name="History.Deleted" xml:space="preserve"><value>Scan n° {0} supprimé.</value></data>
+  <data name="History.CompareFailed" xml:space="preserve"><value>Impossible de comparer : un des scans est introuvable.</value></data>
+  <data name="History.DiffSummary" xml:space="preserve"><value>Du scan n° {0} au scan n° {1} : {2} nouveau(x) constat(s), {3} corrigé(s), {4} inchangé(s) · fichiers : {5} ajouté(s), {6} supprimé(s), {7} modifié(s).</value></data>
+  <data name="Rules.AllLanguages" xml:space="preserve"><value>Tous</value></data>
+  <data name="Rules.Loaded" xml:space="preserve"><value>{0} règle(s) chargée(s) depuis {1} fichier(s) · {2} désactivée(s)</value></data>
+  <data name="Rules.Count" xml:space="preserve"><value>{0} règle(s) affichée(s) sur {1}</value></data>
+  <data name="Rules.PickFolder" xml:space="preserve"><value>Choisir un dossier de règles YAML</value></data>
+  <data name="Rules.PickFile" xml:space="preserve"><value>Choisir un fichier de règles YAML</value></data>
+  <data name="Common.Gb" xml:space="preserve"><value>{0} Go</value></data>
+  <data name="Ai.Available" xml:space="preserve"><value>Disponible</value></data>
+  <data name="Ai.NotAvailable" xml:space="preserve"><value>Indisponible</value></data>
+  <data name="Ai.Recommended" xml:space="preserve"><value>Recommandé</value></data>
+  <data name="Ai.TooBig" xml:space="preserve"><value>Trop gros pour cette machine</value></data>
+  <data name="Ai.Installed" xml:space="preserve"><value>Installé</value></data>
+  <data name="Ai.Provider.auto" xml:space="preserve"><value>Automatique (premier disponible)</value></data>
+  <data name="Ai.Provider.embedded" xml:space="preserve"><value>Moteur intégré (llama.cpp)</value></data>
+  <data name="Ai.Provider.ollama" xml:space="preserve"><value>Ollama</value></data>
+  <data name="Ai.Provider.lmstudio" xml:space="preserve"><value>LM Studio</value></data>
+  <data name="Ai.Hardware" xml:space="preserve"><value>Mémoire {0} · {1} cœurs · accélération {2} {3}</value></data>
+  <data name="Ai.RecommendedModel" xml:space="preserve"><value>Modèle recommandé : {0}.</value></data>
+  <data name="Ai.Probing" xml:space="preserve"><value>Interrogation des fournisseurs…</value></data>
+  <data name="Ai.ModelCount" xml:space="preserve"><value>{0} modèle(s)</value></data>
+  <data name="Ai.ModelAuto" xml:space="preserve"><value>Automatique (recommandé s'il est installé)</value></data>
+  <data name="Ai.RemoteTitle" xml:space="preserve"><value>Adresse distante</value></data>
+  <data name="Ai.RemoteConfirm" xml:space="preserve"><value>Avec une adresse distante, le contenu des scripts (secrets masqués) quitte cette machine. Autoriser quand même ?</value></data>
+  <data name="Ai.DownloadTitle" xml:space="preserve"><value>Télécharger un modèle</value></data>
+  <data name="Ai.Downloading" xml:space="preserve"><value>Téléchargement de {0}…</value></data>
+  <data name="Ai.DownloadProgress" xml:space="preserve"><value>{0} : {1} / {2} ({3} %)</value></data>
+  <data name="Languages.AiGuess" xml:space="preserve"><value>{0} (supposé par l'IA)</value></data>
+  <data name="Languages.ScanText" xml:space="preserve"><value>Scan n° {0} : {1} script(s) à confirmer.</value></data>
+  <data name="Languages.PickFile" xml:space="preserve"><value>Choisir un script dont vous connaissez le langage</value></data>
+  <data name="Languages.ChooseLanguage" xml:space="preserve"><value>Choisissez d'abord un langage.</value></data>
+  <data name="Languages.ArchiveNotSupported" xml:space="preserve"><value>Les fichiers dans une archive ne peuvent pas être appris : extrayez-les d'abord.</value></data>
+  <data name="Languages.Taught" xml:space="preserve"><value>Langage enregistré pour {0} : {1}. Il sera utilisé dès le prochain scan.</value></data>
+  <data name="Languages.DeleteTitle" xml:space="preserve"><value>Oublier ce langage</value></data>
+  <data name="Languages.DeleteConfirm" xml:space="preserve"><value>Oublier le langage indiqué pour {0} ({1}) ?</value></data>
+  <data name="Settings.SystemLanguage" xml:space="preserve"><value>Langue du système</value></data>
+  <data name="Settings.RestartNeeded" xml:space="preserve"><value>La nouvelle langue sera appliquée au prochain démarrage.</value></data>
+  <data name="Nav.Scan" xml:space="preserve"><value>Scanner</value></data>
+  <data name="Nav.Results" xml:space="preserve"><value>Résultats</value></data>
+  <data name="Nav.History" xml:space="preserve"><value>Historique</value></data>
+  <data name="Nav.Rules" xml:space="preserve"><value>Règles</value></data>
+  <data name="Nav.Ai" xml:space="preserve"><value>IA locale</value></data>
+  <data name="Nav.Languages" xml:space="preserve"><value>Langages</value></data>
+  <data name="Nav.Settings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Dialog.Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Dialog.No" xml:space="preserve"><value>Non</value></data>
+  <data name="App.Tagline" xml:space="preserve"><value>Inventaire et analyse des scripts</value></data>
+  <data name="Scan.Title" xml:space="preserve"><value>Scanner</value></data>
+  <data name="Scan.Intro" xml:space="preserve"><value>Choisissez les dossiers où chercher des scripts. Chaque dossier a sa propre profondeur. Les scripts sont lus, jamais exécutés.</value></data>
+  <data name="Scan.AddFolders" xml:space="preserve"><value>Ajouter des dossiers…</value></data>
+  <data name="Scan.AddFiles" xml:space="preserve"><value>Ajouter des fichiers…</value></data>
+  <data name="Scan.Locations" xml:space="preserve"><value>Emplacements</value></data>
+  <data name="Scan.NoFolders" xml:space="preserve"><value>Aucun emplacement : ajoutez un dossier, ou glissez-le sur la fenêtre.</value></data>
+  <data name="Scan.UnlimitedDepth" xml:space="preserve"><value>Tous les sous-dossiers</value></data>
+  <data name="Scan.Depth" xml:space="preserve"><value>Profondeur</value></data>
+  <data name="Scan.DepthHelp" xml:space="preserve"><value>0 = le dossier seul, 1 = ses sous-dossiers directs, etc.</value></data>
+  <data name="Scan.Remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="Scan.DropHint" xml:space="preserve"><value>Astuce : glissez des dossiers ou des fichiers sur la fenêtre pour les ajouter.</value></data>
+  <data name="Scan.Options" xml:space="preserve"><value>Options</value></data>
+  <data name="Scan.Archives" xml:space="preserve"><value>Explorer les archives (zip, 7z, tar, tgz…)</value></data>
+  <data name="Scan.ArchivesHelp" xml:space="preserve"><value>Les archives sont lues en mémoire, sans rien extraire sur le disque, avec des limites contre les bombes de décompression.</value></data>
+  <data name="Scan.ArchiveDepth" xml:space="preserve"><value>Archives imbriquées</value></data>
+  <data name="Scan.MaxSize" xml:space="preserve"><value>Taille max. (Mo)</value></data>
+  <data name="Scan.Extensionless" xml:space="preserve"><value>Fichiers sans extension (shebang)</value></data>
+  <data name="Scan.DefaultExcludes" xml:space="preserve"><value>Ignorer .git, node__modules…</value></data>
+  <data name="Scan.Force" xml:space="preserve"><value>Tout réanalyser</value></data>
+  <data name="Scan.ForceHelp" xml:space="preserve"><value>Sinon, un fichier dont le contenu n'a pas changé reprend les résultats précédents.</value></data>
+  <data name="Scan.ExcludeDirs" xml:space="preserve"><value>Dossiers ignorés</value></data>
+  <data name="Scan.ExcludePatterns" xml:space="preserve"><value>Fichiers ignorés</value></data>
+  <data name="Scan.UseAi" xml:space="preserve"><value>Décrire et analyser avec l'IA locale (voir « IA locale »)</value></data>
+  <data name="Scan.UseAiHelp" xml:space="preserve"><value>Plus lent. Les secrets sont masqués avant l'envoi au modèle.</value></data>
+  <data name="Scan.Start" xml:space="preserve"><value>Lancer le scan</value></data>
+  <data name="Scan.OpenResults" xml:space="preserve"><value>Voir les résultats</value></data>
+  <data name="Results.Title" xml:space="preserve"><value>Résultats</value></data>
+  <data name="Results.Export" xml:space="preserve"><value>Exporter :</value></data>
+  <data name="Results.ExportHtml" xml:space="preserve"><value>Rapport autonome à ouvrir dans un navigateur (aucun script).</value></data>
+  <data name="Results.ExportSarif" xml:space="preserve"><value>Format standard des outils de sécurité (GitHub code scanning, Azure DevOps…).</value></data>
+  <data name="Results.Empty" xml:space="preserve"><value>Aucun scan affiché : lancez un scan ou ouvrez-en un depuis l'historique.</value></data>
+  <data name="Results.Search" xml:space="preserve"><value>Rechercher (chemin, règle, texte)</value></data>
+  <data name="Results.MinSeverity" xml:space="preserve"><value>Gravité min.</value></data>
+  <data name="Results.Category" xml:space="preserve"><value>Famille</value></data>
+  <data name="Results.Language" xml:space="preserve"><value>Langage</value></data>
+  <data name="Results.IncludeAi" xml:space="preserve"><value>Constats de l'IA</value></data>
+  <data name="Results.Col.Severity" xml:space="preserve"><value>Gravité</value></data>
+  <data name="Results.Col.Title" xml:space="preserve"><value>Constat</value></data>
+  <data name="Results.Col.File" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Results.Col.Line" xml:space="preserve"><value>Ligne</value></data>
+  <data name="Results.Col.Language" xml:space="preserve"><value>Langage</value></data>
+  <data name="Results.Col.Category" xml:space="preserve"><value>Famille</value></data>
+  <data name="Results.Col.Rule" xml:space="preserve"><value>Règle</value></data>
+  <data name="Results.TeachLanguage" xml:space="preserve"><value>Corriger le langage…</value></data>
+  <data name="Results.AiSummary" xml:space="preserve"><value>Fonction du script (IA)</value></data>
+  <data name="Results.Preview" xml:space="preserve"><value>Extrait (secrets masqués)</value></data>
+  <data name="History.Title" xml:space="preserve"><value>Historique des scans</value></data>
+  <data name="History.Open" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="History.Col.Id" xml:space="preserve"><value>N°</value></data>
+  <data name="History.Col.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="History.Col.Status" xml:space="preserve"><value>État</value></data>
+  <data name="History.Col.Files" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="History.Col.Findings" xml:space="preserve"><value>Constats</value></data>
+  <data name="History.Col.Ai" xml:space="preserve"><value>IA</value></data>
+  <data name="History.Col.Roots" xml:space="preserve"><value>Emplacements</value></data>
+  <data name="History.Col.Change" xml:space="preserve"><value>Évolution</value></data>
+  <data name="History.Compare" xml:space="preserve"><value>Comparer deux scans</value></data>
+  <data name="History.Baseline" xml:space="preserve"><value>Référence</value></data>
+  <data name="History.Current" xml:space="preserve"><value>Comparé à</value></data>
+  <data name="History.CompareButton" xml:space="preserve"><value>Comparer</value></data>
+  <data name="Rules.Title" xml:space="preserve"><value>Règles d'analyse</value></data>
+  <data name="Rules.Intro" xml:space="preserve"><value>Règles statiques en YAML (sécurité, secrets, bugs, performance). Décochez une règle pour l'ignorer lors des prochains scans.</value></data>
+  <data name="Rules.Reload" xml:space="preserve"><value>Recharger</value></data>
+  <data name="Rules.Search" xml:space="preserve"><value>Rechercher (identifiant, titre)</value></data>
+  <data name="Rules.EnableShown" xml:space="preserve"><value>Activer les règles affichées</value></data>
+  <data name="Rules.DisableShown" xml:space="preserve"><value>Désactiver les règles affichées</value></data>
+  <data name="Rules.Col.Enabled" xml:space="preserve"><value>Active</value></data>
+  <data name="Rules.Col.Languages" xml:space="preserve"><value>Langages</value></data>
+  <data name="Rules.Col.Source" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Rules.Sources" xml:space="preserve"><value>Règles personnelles et d'équipe</value></data>
+  <data name="Rules.UseUserDir" xml:space="preserve"><value>Charger le dossier de règles personnelles :</value></data>
+  <data name="Rules.AddFolder" xml:space="preserve"><value>Ajouter un dossier…</value></data>
+  <data name="Rules.AddFile" xml:space="preserve"><value>Ajouter un fichier…</value></data>
+  <data name="Ai.Title" xml:space="preserve"><value>IA locale</value></data>
+  <data name="Ai.Intro" xml:space="preserve"><value>L'IA décrit la fonction de chaque script et donne un second avis sur les constats. Tout reste sur cette machine : moteur intégré, Ollama ou LM Studio.</value></data>
+  <data name="Ai.Machine" xml:space="preserve"><value>Cette machine</value></data>
+  <data name="Ai.Settings" xml:space="preserve"><value>Réglages</value></data>
+  <data name="Ai.EnabledForScans" xml:space="preserve"><value>Utiliser l'IA lors des scans</value></data>
+  <data name="Ai.Provider" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="Ai.Model" xml:space="preserve"><value>Modèle</value></data>
+  <data name="Ai.Url" xml:space="preserve"><value>Adresse</value></data>
+  <data name="Ai.OnlyWithFindings" xml:space="preserve"><value>Seulement les scripts ayant des constats</value></data>
+  <data name="Ai.MaxFiles" xml:space="preserve"><value>Scripts au plus par scan</value></data>
+  <data name="Ai.AllowRemote" xml:space="preserve"><value>Autoriser une adresse distante (déconseillé)</value></data>
+  <data name="Ai.Test" xml:space="preserve"><value>Tester les fournisseurs</value></data>
+  <data name="Ai.Providers" xml:space="preserve"><value>Fournisseurs</value></data>
+  <data name="Ai.Catalog" xml:space="preserve"><value>Modèles pour le moteur intégré</value></data>
+  <data name="Ai.ModelsFolder" xml:space="preserve"><value>Dossier :</value></data>
+  <data name="Ai.Download" xml:space="preserve"><value>Télécharger…</value></data>
+  <data name="Ai.OllamaHint" xml:space="preserve"><value>Avec Ollama, installez le modèle par « ollama pull » suivi du nom indiqué ; avec LM Studio, cherchez-le dans l'onglet Découvrir.</value></data>
+  <data name="Languages.Title" xml:space="preserve"><value>Langages à confirmer</value></data>
+  <data name="Languages.Intro" xml:space="preserve"><value>Scripts que ScriptDeepView n'a pas reconnus, ou dont l'IA a seulement supposé le langage. Indiquez le bon langage : il sera reconnu aux scans suivants (même contenu, même extension, même interpréteur ou contenu proche).</value></data>
+  <data name="Languages.AddFile" xml:space="preserve"><value>Choisir un fichier…</value></data>
+  <data name="Languages.Col.Detected" xml:space="preserve"><value>Détecté</value></data>
+  <data name="Languages.Col.Language" xml:space="preserve"><value>Langage</value></data>
+  <data name="Languages.Teach" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Languages.Learned" xml:space="preserve"><value>Langages appris</value></data>
+  <data name="Languages.Forget" xml:space="preserve"><value>Oublier</value></data>
+  <data name="Settings.Title" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>Langue de l'interface</value></data>
+  <data name="Settings.Database" xml:space="preserve"><value>Base des scans</value></data>
+  <data name="Settings.SettingsFile" xml:space="preserve"><value>Réglages</value></data>
+  <data name="Settings.Models" xml:space="preserve"><value>Modèles d'IA</value></data>
+  <data name="Settings.UserRules" xml:space="preserve"><value>Règles personnelles</value></data>
+  <data name="Settings.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Settings.CliNote" xml:space="preserve"><value>La ligne de commande « sdv » utilise la même base : les scans lancés d'un côté apparaissent de l'autre.</value></data>
+  <data name="Terminal.Lines" xml:space="preserve"><value>{0} lignes</value></data>
+  <data name="Terminal.Ai" xml:space="preserve"><value>IA : {0}</value></data>
+  <data name="Terminal.Summary" xml:space="preserve"><value>{0} fichier(s) · {1} constat(s) · {2} repris · {3} erreur(s) · {4} s · scan n° {5}</value></data>
+  <data name="Terminal.Analysing" xml:space="preserve"><value>analyse</value></data>
+  <data name="Terminal.AiAnalysing" xml:space="preserve"><value>IA</value></data>
+  <data name="Terminal.Title" xml:space="preserve"><value>Terminal</value></data>
+  <data name="Terminal.Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Terminal.Clear" xml:space="preserve"><value>Effacer</value></data>
+  <data name="Terminal.Cancelled" xml:space="preserve"><value>Scan annulé.</value></data>
+  <data name="Menu.Help" xml:space="preserve"><value>_Aide</value></data>
+  <data name="Menu.About" xml:space="preserve"><value>À _propos de ScriptDeepView</value></data>
+  <data name="About.Title" xml:space="preserve"><value>À propos de ScriptDeepView</value></data>
+  <data name="About.Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="About.Author" xml:space="preserve"><value>Auteur : MicG</value></data>
+  <data name="About.Description" xml:space="preserve"><value>Découvre les scripts, identifie leur langage et leur version, décrit leur fonction et repère les problèmes de sécurité, les bugs et le code peu optimisé. Analyse statique et IA locale : rien ne quitte la machine.</value></data>
+  <data name="About.Runtime" xml:space="preserve"><value>.NET {0} · {1} · {2}</value></data>
+  <data name="About.Close" xml:space="preserve"><value>Fermer</value></data>
+</root>

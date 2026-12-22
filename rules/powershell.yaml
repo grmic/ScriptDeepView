@@ -1,0 +1,152 @@
+# Règles d'analyse de ScriptDeepView — PowerShell.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-PS-001
+    category: security
+    severity: high
+    languages: [PowerShell]
+    pattern: '(?i)(?<![\w$-])(Invoke-Expression|iex)\b'
+    title:
+      fr: 'Exécution dynamique avec Invoke-Expression'
+      en: 'Dynamic execution with Invoke-Expression'
+    fix:
+      fr: 'Appeler directement la commande ou utiliser & avec des arguments séparés.'
+      en: 'Call the command directly or use & with separate arguments.'
+
+  - id: SDV-PS-002
+    category: security
+    severity: critical
+    languages: [Batch, PowerShell, VBScript]
+    pattern: '(?i)(DownloadString|DownloadData|Invoke-WebRequest|\biwr\b|Invoke-RestMethod|\birm\b).*\|\s*(iex|Invoke-Expression)\b|(iex|Invoke-Expression)\s*[\(\s].*(DownloadString|Invoke-WebRequest|\biwr\b|\birm\b|Invoke-RestMethod)'
+    title:
+      fr: 'Téléchargement puis exécution de code distant'
+      en: 'Download and execute remote code'
+    fix:
+      fr: 'Télécharger dans un fichier, vérifier la signature ou le hash, puis exécuter.'
+      en: 'Download to a file, verify signature or hash, then execute.'
+
+  - id: SDV-PS-003
+    category: security
+    severity: medium
+    languages: [Batch, PowerShell]
+    pattern: '(?i)(Set-ExecutionPolicy\s+(-ExecutionPolicy\s+)?(Bypass|Unrestricted)|-ExecutionPolicy\s+(Bypass|Unrestricted)|\s-ep\s+bypass\b)'
+    title:
+      fr: 'Contournement de la stratégie d''exécution'
+      en: 'Execution policy bypass'
+    fix:
+      fr: 'Signer les scripts et conserver la stratégie AllSigned ou RemoteSigned.'
+      en: 'Sign scripts and keep the AllSigned or RemoteSigned policy.'
+
+  - id: SDV-PS-004
+    category: security
+    severity: critical
+    languages: [Batch, PowerShell]
+    pattern: '(?i)Set-MpPreference\s.*-Disable(RealtimeMonitoring|BehaviorMonitoring|IOAVProtection|ScriptScanning|IntrusionPreventionSystem)\s+(\$true|1)|Add-MpPreference\s.*-Exclusion(Path|Process|Extension)'
+    title:
+      fr: 'Désactivation ou exclusion de Microsoft Defender'
+      en: 'Microsoft Defender disabled or excluded'
+    fix:
+      fr: 'Ne pas désactiver l''antivirus depuis un script ; gérer les exclusions par stratégie centrale.'
+      en: 'Do not disable antivirus from a script; manage exclusions through central policy.'
+
+  - id: SDV-PS-005
+    category: security
+    severity: medium
+    languages: [PowerShell]
+    pattern: '(?i)ConvertTo-SecureString\s.*-AsPlainText'
+    title:
+      fr: 'SecureString créée depuis du texte en clair'
+      en: 'SecureString created from plain text'
+    fix:
+      fr: 'Utiliser Get-Credential ou le module SecretManagement.'
+      en: 'Use Get-Credential or the SecretManagement module.'
+
+  - id: SDV-PS-006
+    category: security
+    severity: high
+    languages: [PowerShell]
+    pattern: '(?i)(ServerCertificateValidationCallback\s*=\s*\{\s*\$true\s*\}|-SkipCertificateCheck\b)'
+    title:
+      fr: 'Validation des certificats TLS désactivée'
+      en: 'TLS certificate validation disabled'
+    fix:
+      fr: 'Conserver la validation ; installer le certificat racine si nécessaire.'
+      en: 'Keep validation; install the root certificate if needed.'
+
+  - id: SDV-PS-007
+    category: bug
+    severity: low
+    languages: [PowerShell]
+    pattern: '(?i)\$[\w:.]+\s+-(eq|ne)\s+\$null\b'
+    title:
+      fr: '$null à droite d''une comparaison'
+      en: '$null on the right side of a comparison'
+    fix:
+      fr: 'Écrire $null -eq $variable : avec un tableau, la forme inverse filtre au lieu de comparer.'
+      en: 'Write $null -eq $variable: with an array, the reverse form filters instead of comparing.'
+
+  - id: SDV-PS-008
+    category: bug
+    severity: medium
+    languages: [PowerShell]
+    pattern: '(?i)\bcatch\s*(\[[^\]]+\]\s*)*\{\s*\}'
+    title:
+      fr: 'Bloc catch vide'
+      en: 'Empty catch block'
+    fix:
+      fr: 'Journaliser l''erreur ou la relancer avec throw.'
+      en: 'Log the error or rethrow it with throw.'
+
+  - id: SDV-PS-009
+    category: performance
+    severity: medium
+    languages: [PowerShell]
+    type: builtin
+    implementation: powershell-array-append
+    title:
+      fr: 'Ajout à un tableau avec += (recopie complète)'
+      en: 'Appending to an array with += (full copy)'
+    fix:
+      fr: 'Utiliser [System.Collections.Generic.List[object]] et .Add(), ou collecter la sortie de la boucle.'
+      en: 'Use [System.Collections.Generic.List[object]] and .Add(), or collect the loop output.'
+
+  - id: SDV-PS-010
+    category: performance
+    severity: low
+    languages: [PowerShell]
+    pattern: '(?i)(?<![\w-])(Get-WmiObject|gwmi)\b'
+    title:
+      fr: 'Get-WmiObject est obsolète'
+      en: 'Get-WmiObject is obsolete'
+    fix:
+      fr: 'Utiliser Get-CimInstance (compatible PowerShell 7).'
+      en: 'Use Get-CimInstance (PowerShell 7 compatible).'
+
+  - id: SDV-PS-011
+    category: performance
+    severity: info
+    languages: [PowerShell]
+    pattern: '(?i)\|\s*Out-Null\b'
+    title:
+      fr: '| Out-Null est lent'
+      en: '| Out-Null is slow'
+    fix:
+      fr: 'Utiliser $null = … ou [void](…).'
+      en: 'Use $null = … or [void](…).'
+
+  - id: SDV-PS-012
+    category: bug
+    severity: medium
+    languages: [PowerShell]
+    pattern: '(?i)\[(System\.)?IO\.Directory\]::Delete\s*\([^)]*,\s*\$true\b|\[(System\.)?IO\.(File|Directory)\]::Delete\s*\(\s*\$'
+    skip-if-file: '(?i)SupportsShouldProcess|\.ShouldProcess\s*\('
+    title:
+      fr: 'Suppression définitive via .NET ([IO.File]/[IO.Directory]::Delete) sans ShouldProcess'
+      en: 'Permanent delete via .NET ([IO.File]/[IO.Directory]::Delete) without ShouldProcess'
+    fix:
+      fr: 'Ces appels ignorent -WhatIf et -Confirm de PowerShell. Ajouter [CmdletBinding(SupportsShouldProcess)] et entourer la suppression de if ($PSCmdlet.ShouldProcess($path)) ; vérifier que le chemin n''est pas vide.'
+      en: 'These calls ignore PowerShell -WhatIf and -Confirm. Add [CmdletBinding(SupportsShouldProcess)] and wrap the delete in if ($PSCmdlet.ShouldProcess($path)); check the path is not empty.'

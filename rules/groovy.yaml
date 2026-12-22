@@ -1,0 +1,40 @@
+# Règles d'analyse de ScriptDeepView — Groovy.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-GRV-001
+    category: security
+    severity: high
+    languages: [Groovy]
+    pattern: '("[^"]*\$[^"]*"|\+\s*\w+|\b[a-z]\w*)\s*\)?\.execute\s*\('
+    title:
+      fr: 'Commande système lancée par String.execute()'
+      en: 'System command started with String.execute()'
+    fix:
+      fr: 'Utiliser une liste d''arguments (["cmd", arg].execute()) et valider les valeurs ; jamais une chaîne interpolée.'
+      en: 'Use an argument list (["cmd", arg].execute()) and validate values; never an interpolated string.'
+
+  - id: SDV-GRV-002
+    category: security
+    severity: critical
+    languages: [Groovy]
+    pattern: '\bEval\.(me|x|xy|xyz)\s*\(|\bnew\s+GroovyShell\s*\([^)]*\)\s*\.\s*(evaluate|parse)\s*\(|\.evaluate\s*\(\s*\w'
+    title:
+      fr: 'Évaluation de code Groovy dynamique (Eval, GroovyShell.evaluate)'
+      en: 'Dynamic Groovy code evaluation (Eval, GroovyShell.evaluate)'
+    fix:
+      fr: 'Ne jamais évaluer du code provenant de l''extérieur ; utiliser un analyseur de données (JSON, YAML).'
+      en: 'Never evaluate code from outside; use a data parser (JSON, YAML).'
+
+  - id: SDV-GRV-003
+    category: security
+    severity: medium
+    languages: [Groovy]
+    pattern: '\.toURL\s*\(\s*\)\s*\.\s*(text|getText)\b|new\s+URL\s*\([^)]*\)\s*\.\s*(text|getText)\b'
+    title:
+      fr: 'Téléchargement de contenu distant (URL.text)'
+      en: 'Remote content download (URL.text)'
+    fix:
+      fr: 'Utiliser HTTPS, vérifier l''intégrité du contenu et ne jamais l''exécuter directement.'
+      en: 'Use HTTPS, check the integrity of the content and never run it directly.'

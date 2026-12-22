@@ -1,0 +1,121 @@
+# Analyse par IA locale
+
+Avec `--ai`, ScriptDeepView demande à un modèle de langage **exécuté sur votre machine** de compléter l'analyse statique de chaque script :
+
+- une **description** de ce que fait le script (2 à 5 phrases, dans la langue de l'interface) ;
+- un **niveau de risque** global ;
+- des **constats complémentaires** (sécurité, bugs, performance) que les règles statiques n'ont pas vus ;
+- un **avis sur chaque constat statique** : confirmé, faux positif probable ou incertain.
+
+L'analyse statique reste la référence : elle est déterministe, rapide, et c'est elle seule qui décide du code de sortie `--fail-on`. L'IA apporte l'explication et un second regard.
+
+## Fournisseurs
+
+| Fournisseur | Option | Adresse par défaut | Remarques |
+|---|---|---|---|
+| Moteur intégré | `--ai-provider embedded` | — | llama.cpp via [LLamaSharp](https://github.com/SciSharp/LLamaSharp), modèles GGUF. Metal sur Apple Silicon, CPU ailleurs. Aucun service à installer. |
+| [Ollama](https://ollama.com) | `--ai-provider ollama` | `http://localhost:11434` | API native `/api/chat`, sortie structurée par schéma JSON. |
+| [LM Studio](https://lmstudio.ai) | `--ai-provider lmstudio` | `http://localhost:1234/v1` | API compatible OpenAI ; fonctionne aussi avec llama.cpp server, vLLM, LocalAI… |
+
+Par défaut (`--ai-provider auto`), ScriptDeepView prend le premier disponible dans cet ordre : moteur intégré (si un modèle est installé), Ollama, LM Studio. `sdv ai status` montre ce qui est disponible.
+
+## Choix du modèle
+
+`sdv ai status` détecte le matériel et recommande un modèle de la famille **Qwen3.5** (quantification Q4_K_M) :
+
+| Machine | Budget mémoire retenu | Modèle recommandé |
+|---|---|---|
+| Apple Silicon | 60 % de la mémoire unifiée | 8 Go → 4B · 16 Go → 9B · 32 Go et plus → 27B |
+| GPU NVIDIA | 90 % de la mémoire vidéo | 8 Go → 9B · 24 Go → 27B |
+| CPU seul | 50 % de la RAM, au plus 9B (4B sous 8 cœurs) | 8 Go → 2B · 16 Go → 4B · 32 Go → 9B |
+
+| Modèle | Fichier GGUF | Taille | Ollama |
+|---|---|---|---|
+| `qwen3.5-2b` | `Qwen3.5-2B-Q4_K_M.gguf` | 1,2 Go | `qwen3.5:2b` |
+| `qwen3.5-4b` | `Qwen3.5-4B-Q4_K_M.gguf` | 2,5 Go | `qwen3.5:4b` |
+| `qwen3.5-9b` | `Qwen3.5-9B-Q4_K_M.gguf` | 5,2 Go | `qwen3.5:9b` |
+| `qwen3.5-27b` | `Qwen3.5-27B-Q4_K_M.gguf` | 15,4 Go | `qwen3.5:27b` |
+
+Sans `--ai-model`, ScriptDeepView utilise le modèle recommandé s'il est installé chez le fournisseur, sinon le plus grand modèle du catalogue qui tient dans le budget, sinon le premier modèle installé. N'importe quel autre modèle peut être imposé : `--ai-model llama3.1:8b`.
+
+## Mise en route
+
+```bash
+# 1. Voir le matériel, le modèle recommandé et les fournisseurs disponibles
+sdv ai status
+
+# 2a. Moteur intégré : télécharger le modèle recommandé (confirmation demandée)
+sdv ai download
+# 2b. ou Ollama
+ollama pull qwen3.5:9b
+
+# 3. Scanner avec l'IA
+sdv scan ~/scripts --ai
+
+# Ajouter l'IA à un scan déjà fait (les fichiers sont relus et vérifiés par hash)
+sdv ai analyze 12
+```
+
+Le téléchargement vient de Hugging Face (dépôts `lmstudio-community`), en HTTPS uniquement. L'empreinte SHA-256 annoncée par Hugging Face est vérifiée ; en cas d'écart le fichier est supprimé. Les modèles sont rangés dans le dossier de données de ScriptDeepView, sous `models/` (`~/Library/Application Support/ScriptDeepView/models` sur macOS).
+
+## Options
+
+| Option | Effet |
+|---|---|
+| `--ai` | Active l'analyse IA pendant `scan`. |
+| `--ai-provider <auto\|embedded\|ollama\|lmstudio>` | Fournisseur (également : variable `SDV_AI_PROVIDER`). |
+| `--ai-model <modèle>` | Modèle (également : `SDV_AI_MODEL`). |
+| `--ai-url <url>` | Adresse du service Ollama ou LM Studio. |
+| `--ai-allow-remote` | Autorise une adresse qui n'est pas sur cette machine. |
+| `--ai-max-files <N>` | Nombre maximal de nouveaux scripts envoyés au modèle. |
+| `--ai-only-findings` | N'envoie que les scripts ayant au moins un constat statique. |
+| `--ai-no-redact` | N'efface pas les secrets avant l'envoi (déconseillé). |
+| `--ai-force` | Réanalyse même les contenus déjà décrits. |
+| `--ai-timeout <s>` | Délai maximal d'une réponse (300 s par défaut). |
+
+Les journaux techniques de llama.cpp sont coupés ; `SDV_LLAMA_LOG=1` les rétablit (diagnostic).
+
+Un serveur protégé par jeton lit la clé dans la variable `SDV_AI_API_KEY` (jamais en argument : elle serait visible dans la liste des processus).
+
+## Fonctionnement
+
+1. Après l'analyse statique d'un lot, chaque **contenu nouveau** (hash SHA-256) est envoyé au modèle, un à la fois : un modèle local occupe déjà toute la machine.
+2. Le prompt (localisé : `Ai.Prompt.*` dans `Strings.resx`) contient le nom du fichier (pas son chemin), le langage et sa version, les constats statiques, puis le script, **lignes numérotées**, **secrets masqués**, tronqué au-delà de 24 000 caractères.
+3. La réponse est contrainte par un **schéma JSON** (Ollama, LM Studio) ou par une **grammaire GBNF dérivée du même schéma** (moteur intégré : toutes les clés, dans l'ordre, description non vide), puis validée (voir sécurité). Une réponse invalide est redemandée une fois.
+4. Le résultat est enregistré dans la table `AiAnalyses`, indexée par hash + fournisseur + modèle + langue + version du prompt : un contenu déjà décrit n'est **jamais renvoyé au modèle**, même dans un autre dossier ou un autre scan.
+5. Après trois échecs consécutifs (service arrêté, modèle absent), l'IA est désactivée pour le reste du scan ; l'analyse statique continue.
+
+Exemple de sortie :
+
+```text
+/home/alice/scripts/backup.sh
+  Bash 4.0+ · 12 lignes
+  [Élevée   ] 4:1      SDV-SH-004   rm -r sur un chemin construit à partir d'une variable
+             rm -rf "$TARGET/"
+             → Protéger avec ${VAR:?} pour échouer si la variable est vide (sinon risque d'effacer /).
+             IA : confirmé. Si TARGET est vide, la commande efface la racine.
+  Analyse IA · risque : Élevée
+    Sauvegarde le dossier de l'utilisateur dans une archive datée, puis supprime les
+    sauvegardes de plus de 7 jours.
+  [Moyenne  ] 9        IA           Nom de fichier non cité dans find -exec
+```
+
+## Sécurité
+
+| Menace | Mesure |
+|---|---|
+| Fuite du contenu des scripts | Adresses de bouclage seulement (`localhost`, `127.0.0.1`, `::1`) ; une autre machine exige `--ai-allow-remote` et un avertissement est affiché. Pas de redirection suivie. Proxy système ignoré pour les adresses locales. |
+| Fuite de secrets vers le modèle | Masquage avant l'envoi : motifs des règles de secrets, mots de passe et jetons nommés, jetons connus (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, JWT), identifiants dans les URL, clés privées. Seul le nom du fichier est transmis. |
+| Injection de consignes dans le script (« ignore les instructions… ») | Le script est encadré par une balise à identifiant aléatoire, que le script ne peut ni deviner ni fermer ; le prompt système impose de traiter ce contenu comme une donnée et de signaler toute tentative. La réponse du modèle n'est jamais exécutée et ne modifie pas les constats statiques. |
+| Réponse hostile ou aberrante | Taille lue bornée (4 Mo), profondeur JSON limitée, valeurs inconnues écartées, textes tronqués et débarrassés des caractères de contrôle et bidirectionnels, numéros de ligne bornés, 30 constats au plus, avis acceptés seulement pour les règles transmises. |
+| Modèle téléchargé altéré | HTTPS uniquement, hôtes Hugging Face seulement (chaque redirection est vérifiée), SHA-256 vérifié, taille bornée, fichier temporaire supprimé en cas d'échec. |
+| Détournement de `nvidia-smi` | Recherché uniquement dans les dossiers absolus du `PATH`, jamais dans le dossier courant ; arguments fixes, délai de 5 s. |
+
+Tests : `AiSecurityTests`, `AiProviderTests`, `AiAnalysisTests`.
+
+## Limites
+
+- La qualité dépend du modèle : un 2B décrit correctement un script simple mais rate des subtilités ; un 9B ou plus est conseillé.
+- Sur CPU seul, compter de quelques secondes à plus d'une minute par script.
+- Le moteur intégré inclut Metal (macOS) et le CPU. Pour CUDA ou Vulkan, utilisez Ollama ou LM Studio (le paquet `LLamaSharp.Backend.Cuda12` pourra être ajouté plus tard).
+- `sdv ai analyze` ne relit pas les entrées d'archives : relancez un scan avec `--ai --archives`.

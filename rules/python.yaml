@@ -1,0 +1,152 @@
+# Règles d'analyse de ScriptDeepView — Python.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-PY-001
+    category: security
+    severity: high
+    languages: [Python]
+    pattern: '(?<![\w.])(eval|exec)\s*\('
+    title:
+      fr: 'Utilisation de eval/exec'
+      en: 'Use of eval/exec'
+    fix:
+      fr: 'Utiliser ast.literal_eval pour des données, ou une table de fonctions.'
+      en: 'Use ast.literal_eval for data, or a function table.'
+
+  - id: SDV-PY-002
+    category: security
+    severity: high
+    languages: [Python]
+    pattern: '\bsubprocess\.\w+\(.*\bshell\s*=\s*True\b'
+    title:
+      fr: 'subprocess avec shell=True'
+      en: 'subprocess with shell=True'
+    fix:
+      fr: 'Passer une liste d''arguments sans shell=True.'
+      en: 'Pass an argument list without shell=True.'
+
+  - id: SDV-PY-003
+    category: security
+    severity: medium
+    languages: [Python]
+    pattern: '\bos\.(system|popen)\s*\('
+    title:
+      fr: 'os.system / os.popen'
+      en: 'os.system / os.popen'
+    fix:
+      fr: 'Utiliser subprocess.run avec une liste d''arguments.'
+      en: 'Use subprocess.run with an argument list.'
+
+  - id: SDV-PY-004
+    category: security
+    severity: high
+    languages: [Python]
+    pattern: '\b(pickle|cPickle|_pickle|marshal|dill|shelve)\.(loads?|open)\s*\('
+    title:
+      fr: 'Désérialisation non sûre (pickle, marshal…)'
+      en: 'Unsafe deserialisation (pickle, marshal…)'
+    fix:
+      fr: 'Ne désérialiser que des données de confiance ; préférer JSON.'
+      en: 'Only deserialise trusted data; prefer JSON.'
+
+  - id: SDV-PY-005
+    category: security
+    severity: high
+    languages: [Python]
+    pattern: '\byaml\.(load|load_all)\s*\('
+    exclude-line: 'Loader\s*=\s*(yaml\.)?C?SafeLoader'
+    title:
+      fr: 'yaml.load sans SafeLoader'
+      en: 'yaml.load without SafeLoader'
+    fix:
+      fr: 'Utiliser yaml.safe_load.'
+      en: 'Use yaml.safe_load.'
+
+  - id: SDV-PY-006
+    category: security
+    severity: high
+    languages: [Python]
+    pattern: '\bverify\s*=\s*False\b'
+    title:
+      fr: 'Vérification TLS désactivée (verify=False)'
+      en: 'TLS verification disabled (verify=False)'
+    fix:
+      fr: 'Conserver verify=True ou indiquer le certificat de l''autorité.'
+      en: 'Keep verify=True or point to the CA certificate.'
+
+  - id: SDV-PY-007
+    category: security
+    severity: low
+    languages: [Python]
+    pattern: '\bhashlib\.(md5|sha1)\s*\('
+    exclude-line: 'usedforsecurity\s*=\s*False'
+    title:
+      fr: 'Hash faible (MD5/SHA-1)'
+      en: 'Weak hash (MD5/SHA-1)'
+    fix:
+      fr: 'Utiliser hashlib.sha256 ; pour un usage non sécuritaire, passer usedforsecurity=False.'
+      en: 'Use hashlib.sha256; for non-security use, pass usedforsecurity=False.'
+
+  - id: SDV-PY-008
+    category: bug
+    severity: medium
+    languages: [Python]
+    pattern: '^\s*except\s*:'
+    title:
+      fr: 'except: sans type'
+      en: 'Bare except:'
+    fix:
+      fr: 'Intercepter une exception précise (except ValueError:) ou au moins Exception.'
+      en: 'Catch a specific exception (except ValueError:) or at least Exception.'
+
+  - id: SDV-PY-009
+    category: bug
+    severity: medium
+    languages: [Python]
+    pattern: '^\s*(async\s+)?def\s+\w+\s*\([^)]*=\s*(\[\]|\{\}|list\(\)|dict\(\)|set\(\))'
+    title:
+      fr: 'Valeur par défaut mutable'
+      en: 'Mutable default argument'
+    fix:
+      fr: 'Utiliser None comme défaut et créer l''objet dans la fonction.'
+      en: 'Use None as default and create the object inside the function.'
+
+  - id: SDV-PY-010
+    category: bug
+    severity: low
+    languages: [Python]
+    pattern: '[!=]=\s*None\b'
+    title:
+      fr: 'Comparaison à None avec == / !='
+      en: 'Comparison to None with == / !='
+    fix:
+      fr: 'Utiliser is None / is not None.'
+      en: 'Use is None / is not None.'
+
+  - id: SDV-PY-011
+    category: performance
+    severity: low
+    languages: [Python]
+    pattern: '\bfor\s+\w+\s+in\s+range\(\s*len\('
+    title:
+      fr: 'for … in range(len(…))'
+      en: 'for … in range(len(…))'
+    fix:
+      fr: 'Itérer directement ou utiliser enumerate().'
+      en: 'Iterate directly or use enumerate().'
+
+  - id: SDV-PY-012
+    category: security
+    severity: medium
+    languages: [Python]
+    pattern: '\btempfile\.mktemp\s*\('
+    title:
+      fr: 'tempfile.mktemp (course critique)'
+      en: 'tempfile.mktemp (race condition)'
+    fix:
+      fr: 'Utiliser tempfile.mkstemp ou NamedTemporaryFile.'
+      en: 'Use tempfile.mkstemp or NamedTemporaryFile.'

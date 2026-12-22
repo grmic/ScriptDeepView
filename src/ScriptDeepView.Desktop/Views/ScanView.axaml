@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.ScanView"
+             x:DataType="vm:ScanViewModel">
+  <ScrollViewer>
+    <StackPanel MaxWidth="1100" HorizontalAlignment="Stretch">
+      <TextBlock Classes="h1" Text="{loc:Tr Scan.Title}" />
+      <TextBlock Classes="muted" Text="{loc:Tr Scan.Intro}" Margin="0,0,0,12" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Content="{loc:Tr Scan.AddFolders}" Command="{Binding AddFoldersCommand}" />
+              <Button Content="{loc:Tr Scan.AddFiles}" Command="{Binding AddFilesCommand}" Margin="0" />
+            </StackPanel>
+            <TextBlock Classes="h2" Margin="0" VerticalAlignment="Center" Text="{loc:Tr Scan.Locations}" />
+          </DockPanel>
+          <TextBlock Classes="muted" Text="{loc:Tr Scan.NoFolders}" IsVisible="{Binding !HasFolders}" />
+          <ItemsControl ItemsSource="{Binding Folders}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FolderItemViewModel">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,3">
+                  <TextBlock Grid.Column="0" Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                  <CheckBox Grid.Column="1" Content="{loc:Tr Scan.UnlimitedDepth}" IsChecked="{Binding Unlimited}" Margin="12,0" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" IsEnabled="{Binding !Unlimited}">
+                    <TextBlock Text="{loc:Tr Scan.Depth}" VerticalAlignment="Center" />
+                    <NumericUpDown Value="{Binding Depth}" Minimum="0" Maximum="1000" Increment="1" FormatString="0" Width="120" ToolTip.Tip="{loc:Tr Scan.DepthHelp}" />
+                  </StackPanel>
+                  <Button Grid.Column="3" Content="✕" Margin="12,0,0,0" ToolTip.Tip="{loc:Tr Scan.Remove}"
+                          Command="{Binding $parent[ItemsControl].((vm:ScanViewModel)DataContext).RemoveFolderCommand}"
+                          CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" FontSize="12" Text="{loc:Tr Scan.DropHint}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Scan.Options}" />
+          <WrapPanel>
+            <CheckBox Content="{loc:Tr Scan.Archives}" IsChecked="{Binding Archives}" Margin="0,0,16,0" ToolTip.Tip="{loc:Tr Scan.ArchivesHelp}" />
+            <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding Archives}" Margin="0,0,24,0">
+              <TextBlock Text="{loc:Tr Scan.ArchiveDepth}" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding ArchiveDepth}" Minimum="1" Maximum="10" FormatString="0" Width="110" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,24,0">
+              <TextBlock Text="{loc:Tr Scan.MaxSize}" VerticalAlignment="Center" />
+              <NumericUpDown Value="{Binding MaxFileSizeMb}" Minimum="0.1" Maximum="1024" Increment="1" FormatString="0.#" Width="120" />
+            </StackPanel>
+          </WrapPanel>
+          <WrapPanel>
+            <CheckBox Content="{loc:Tr Scan.Extensionless}" IsChecked="{Binding IncludeExtensionless}" Margin="0,0,16,0" />
+            <CheckBox Content="{loc:Tr Scan.DefaultExcludes}" IsChecked="{Binding UseDefaultExcludes}" ToolTip.Tip="{Binding DefaultExcludesHint}" Margin="0,0,16,0" />
+            <CheckBox Content="{loc:Tr Scan.Force}" IsChecked="{Binding Force}" ToolTip.Tip="{loc:Tr Scan.ForceHelp}" />
+          </WrapPanel>
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" >
+            <TextBlock Grid.Row="0" Text="{loc:Tr Scan.ExcludeDirs}" VerticalAlignment="Center" Margin="0,0,8,6" />
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ExcludedDirectories}" PlaceholderText="build, out, vendor" Margin="0,0,0,6" />
+            <TextBlock Grid.Row="1" Text="{loc:Tr Scan.ExcludePatterns}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ExcludePatterns}" PlaceholderText="**/test/**, *.min.js" />
+          </Grid>
+          <CheckBox Content="{loc:Tr Scan.UseAi}" IsChecked="{Binding UseAi}" ToolTip.Tip="{loc:Tr Scan.UseAiHelp}" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+        <Button Classes="accent" Content="{loc:Tr Scan.Start}" Command="{Binding StartCommand}" MinWidth="140" HorizontalContentAlignment="Center" />
+        <Button Content="{loc:Tr Common.Cancel}" Command="{Binding CancelCommand}" />
+        <Button Content="{loc:Tr Scan.OpenResults}" Command="{Binding OpenResultsCommand}" />
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsRunning}" Spacing="4" Margin="0,0,0,12">
+        <ProgressBar IsIndeterminate="True" />
+        <TextBlock Text="{Binding ProgressText}" />
+        <TextBlock Text="{Binding CurrentPath}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+      <TextBlock Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,0,0,8" />
+      <Border Classes="card" IsVisible="{Binding SummaryText, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <SelectableTextBlock Text="{Binding SummaryText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </Border>
+      <ItemsControl ItemsSource="{Binding Issues}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <SelectableTextBlock Text="{Binding}" Classes="mono" TextWrapping="Wrap" Margin="0,1" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <DockPanel Margin="0,12,0,4">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="{loc:Tr Terminal.Copy}" Command="{Binding CopyTerminalCommand}" />
+          <Button Content="{loc:Tr Terminal.Clear}" Command="{Binding ClearTerminalCommand}" Margin="0" />
+        </StackPanel>
+        <TextBlock Classes="h2" Margin="0" VerticalAlignment="Center" Text="{loc:Tr Terminal.Title}" />
+      </DockPanel>
+      <Border Background="#1E1F22" CornerRadius="6" Padding="8" Height="340" Margin="0,0,0,12">
+        <ListBox Name="TerminalList" ItemsSource="{Binding Terminal.Lines}" Background="Transparent"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="MinHeight" Value="0" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:TerminalLine">
+              <TextBlock Text="{Binding Text}" Classes="mono" Foreground="{Binding Kind, Converter={x:Static vm:TerminalBrush.Instance}}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

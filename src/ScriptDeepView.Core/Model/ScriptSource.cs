@@ -1,0 +1,29 @@
+namespace ScriptDeepView.Core.Model;
+
+/// <summary>Contenu d'un script prêt à être analysé.</summary>
+public sealed class ScriptSource
+{
+    private string[]? _lines;
+
+    public ScriptSource(string path, string content, ScriptLanguage language)
+    {
+        Path = path;
+        Content = content;
+        Language = language;
+    }
+
+    public string Path { get; }
+
+    public string Content { get; }
+
+    public ScriptLanguage Language { get; }
+
+    /// <summary>Lignes du script (séparateurs \n, \r\n et \r).</summary>
+    public IReadOnlyList<string> Lines => _lines ??= SplitLines(Content);
+
+    private static string[] SplitLines(string content)
+    {
+        var lines = content.ReplaceLineEndings("\n").Split('\n');
+        return lines.Length > 1 && lines[^1].Length == 0 ? lines[..^1] : lines;
+    }
+}

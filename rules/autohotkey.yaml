@@ -1,0 +1,92 @@
+# Règles d'analyse de ScriptDeepView — AutoHotkey (v1 et v2).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-AHK-001
+    category: security
+    severity: critical
+    languages: [AutoHotkey]
+    pattern: '(?i)\b(UrlDownloadToFile|Download)\b\s*[,(]'
+    require-file: '(?i)^\s*Run(Wait)?\b'
+    title:
+      fr: 'Téléchargement puis exécution (UrlDownloadToFile + Run)'
+      en: 'Download then execute (UrlDownloadToFile + Run)'
+    fix:
+      fr: 'Vérifier l''origine et la signature du fichier téléchargé avant de l''exécuter.'
+      en: 'Check the origin and signature of the downloaded file before running it.'
+
+  - id: SDV-AHK-002
+    category: security
+    severity: medium
+    languages: [AutoHotkey]
+    pattern: '(?i)^\s*Run(Wait)?\b\s*[,(]?.*(%\w+%|"\s*\.\s*\w|\w\s*\.\s*")'
+    title:
+      fr: 'Commande lancée à partir d''une variable ou d''une chaîne construite'
+      en: 'Command launched from a variable or a built string'
+    fix:
+      fr: 'Valider les arguments et éviter de construire la commande par concaténation.'
+      en: 'Validate arguments and avoid building the command by concatenation.'
+
+  - id: SDV-AHK-003
+    category: security
+    severity: high
+    languages: [AutoHotkey]
+    pattern: '(?i)\bRegWrite\b.*\\CurrentVersion\\(Run|RunOnce)\b|\bFileCreateShortcut\b.*A_Startup(Common)?\b'
+    title:
+      fr: 'Persistance au démarrage (clé Run ou dossier Démarrage)'
+      en: 'Startup persistence (Run key or Startup folder)'
+    fix:
+      fr: 'Vérifier que le lancement automatique est voulu et documenté.'
+      en: 'Check that automatic start-up is intended and documented.'
+
+  - id: SDV-AHK-004
+    category: security
+    severity: critical
+    languages: [AutoHotkey]
+    pattern: '(?i)\bDllCall\s*\(\s*"[^"]*\b(VirtualAlloc(Ex)?|VirtualProtect(Ex)?|WriteProcessMemory|CreateRemoteThread(Ex)?|NtCreateThreadEx|QueueUserAPC|RtlMoveMemory)"'
+    title:
+      fr: 'Appel système typique de l''injection de code (VirtualAlloc, WriteProcessMemory…)'
+      en: 'System call typical of code injection (VirtualAlloc, WriteProcessMemory…)'
+    fix:
+      fr: 'Comportement typique d''un chargeur malveillant : analyser le script avant toute exécution.'
+      en: 'Typical malware loader behaviour: analyse the script before any execution.'
+
+  - id: SDV-AHK-005
+    category: security
+    severity: medium
+    languages: [AutoHotkey]
+    pattern: '(?i)^\s*Input\s*,|\bInputHook\s*\('
+    require-file: '(?i)\b(FileAppend|Download|UrlDownloadToFile|ComObj(Create|ect)\s*\(\s*"(WinHttp|MSXML2))'
+    title:
+      fr: 'Saisie clavier enregistrée ou envoyée (enregistreur de frappe possible)'
+      en: 'Keyboard input logged or sent (possible keylogger)'
+    fix:
+      fr: 'Vérifier la finalité de la capture des touches.'
+      en: 'Check the purpose of capturing key presses.'
+
+  - id: SDV-AHK-006
+    category: security
+    severity: low
+    languages: [AutoHotkey]
+    pattern: '(?i)^\s*#NoTrayIcon\b|^\s*Menu\s*,\s*Tray\s*,\s*NoIcon\b|\bA_IconHidden\s*:=\s*(1|true)\b'
+    title:
+      fr: 'Icône de la zone de notification masquée'
+      en: 'Tray icon hidden'
+    fix:
+      fr: 'Vérifier que le script n''a pas à se cacher de l''utilisateur.'
+      en: 'Check that the script does not need to hide from the user.'
+
+  - id: SDV-AHK-007
+    category: bug
+    severity: info
+    languages: [AutoHotkey]
+    type: missing
+    pattern: '(?i)^\s*#(Requires\s+AutoHotkey|Warn)\b'
+    min-lines: 15
+    title:
+      fr: 'Version d''AutoHotkey non déclarée (#Requires) et avertissements désactivés'
+      en: 'AutoHotkey version not declared (#Requires) and warnings disabled'
+    fix:
+      fr: 'Ajouter #Requires AutoHotkey v2.0 (ou v1.1) et #Warn en tête de script.'
+      en: 'Add #Requires AutoHotkey v2.0 (or v1.1) and #Warn at the top of the script.'

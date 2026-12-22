@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.AiView"
+             x:DataType="vm:AiViewModel">
+  <ScrollViewer>
+    <StackPanel MaxWidth="1100" HorizontalAlignment="Stretch">
+      <TextBlock Classes="h1" Text="{loc:Tr Ai.Title}" />
+      <TextBlock Classes="muted" Text="{loc:Tr Ai.Intro}" Margin="0,0,0,12" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Ai.Machine}" />
+          <TextBlock Text="{Binding HardwareText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding RecommendationText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Ai.Settings}" />
+          <CheckBox Content="{loc:Tr Ai.EnabledForScans}" IsChecked="{Binding EnabledForScans}" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Grid.Row="0" Text="{loc:Tr Ai.Provider}" VerticalAlignment="Center" Margin="0,0,12,6" />
+            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding ProviderChoices}" SelectedItem="{Binding Provider}" MinWidth="300" Margin="0,0,0,6" />
+            <TextBlock Grid.Row="1" Text="{loc:Tr Ai.Model}" VerticalAlignment="Center" Margin="0,0,12,6" />
+            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ModelChoices}" SelectedItem="{Binding Model}" MinWidth="300" Margin="0,0,0,6" />
+            <TextBlock Grid.Row="2" Text="{loc:Tr Ai.Url}" VerticalAlignment="Center" Margin="0,0,12,0" IsVisible="{Binding UrlApplies}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Url}" PlaceholderText="http://localhost:11434 · http://localhost:1234/v1" IsVisible="{Binding UrlApplies}" MaxWidth="500" HorizontalAlignment="Left" MinWidth="300" />
+          </Grid>
+          <WrapPanel>
+            <CheckBox Content="{loc:Tr Ai.OnlyWithFindings}" IsChecked="{Binding OnlyWithFindings}" Margin="0,0,16,0" />
+            <TextBlock Text="{loc:Tr Ai.MaxFiles}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <NumericUpDown Value="{Binding MaxFiles}" Minimum="1" Maximum="100000" FormatString="0" Width="130" PlaceholderText="∞" />
+          </WrapPanel>
+          <CheckBox Content="{loc:Tr Ai.AllowRemote}" IsChecked="{Binding AllowRemote}" ToolTip.Tip="{loc:Tr Ai.RemoteConfirm}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{loc:Tr Ai.Test}" Command="{Binding RefreshCommand}" Margin="0" />
+            <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Ai.Providers}" VerticalAlignment="Center" />
+          </DockPanel>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+          <ItemsControl ItemsSource="{Binding Providers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProviderRow">
+                <Grid ColumnDefinitions="260,130,*" Margin="0,2">
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Grid.Column="1" Text="{Binding State}" FontWeight="SemiBold" Foreground="{Binding Available, Converter={x:Static vm:AvailabilityBrush.Instance}}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="muted" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Ai.Catalog}" />
+          <TextBlock Classes="muted">
+            <Run Text="{loc:Tr Ai.ModelsFolder}" /><Run Text=" " /><Run Text="{Binding ModelsDirectory}" />
+          </TextBlock>
+          <ItemsControl ItemsSource="{Binding Catalog}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CatalogModelViewModel">
+                <Grid ColumnDefinitions="230,80,190,240,*" Margin="0,3">
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding Size}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding OllamaTag, StringFormat='ollama : {0}'}" VerticalAlignment="Center" Classes="muted" />
+                  <TextBlock Grid.Column="3" VerticalAlignment="Center">
+                    <Run Text="{Binding Note}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding InstalledText}" />
+                  </TextBlock>
+                  <Button Grid.Column="4" HorizontalAlignment="Left" Content="{loc:Tr Ai.Download}"
+                          IsVisible="{Binding !Installed}"
+                          Command="{Binding $parent[UserControl].((vm:AiViewModel)DataContext).DownloadCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel IsVisible="{Binding IsDownloading}" Spacing="4">
+            <ProgressBar Value="{Binding DownloadPercent}" Minimum="0" Maximum="100" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="{loc:Tr Common.Cancel}" Command="{Binding CancelDownloadCommand}" Margin="0" />
+              <TextBlock Text="{Binding DownloadText}" VerticalAlignment="Center" />
+            </DockPanel>
+          </StackPanel>
+          <TextBlock Classes="muted" FontSize="12" Text="{loc:Tr Ai.OllamaHint}" />
+        </StackPanel>
+      </Border>
+      <TextBlock Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

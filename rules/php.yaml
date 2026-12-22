@@ -1,0 +1,66 @@
+# Règles d'analyse de ScriptDeepView — PHP.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-PHP-001
+    category: security
+    severity: critical
+    languages: [Php]
+    pattern: '(?i)\b(eval|assert|create_function)\s*\(\s*\$'
+    title:
+      fr: 'eval/assert sur une variable'
+      en: 'eval/assert on a variable'
+    fix:
+      fr: 'Ne jamais exécuter de code dérivé d''une variable.'
+      en: 'Never execute code derived from a variable.'
+
+  - id: SDV-PHP-002
+    category: security
+    severity: critical
+    languages: [Php]
+    pattern: '(?i)\b(system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)\s*\(.*\$_(GET|POST|REQUEST|COOKIE|SERVER)\b'
+    title:
+      fr: 'Commande système avec une entrée utilisateur'
+      en: 'System command with user input'
+    fix:
+      fr: 'Valider l''entrée et utiliser escapeshellarg, ou éviter l''appel système.'
+      en: 'Validate input and use escapeshellarg, or avoid the system call.'
+
+  - id: SDV-PHP-003
+    category: security
+    severity: high
+    languages: [Php]
+    pattern: '(?i)\bunserialize\s*\(\s*\$'
+    title:
+      fr: 'unserialize sur une variable'
+      en: 'unserialize on a variable'
+    fix:
+      fr: 'Utiliser json_decode, ou unserialize avec allowed_classes => false.'
+      en: 'Use json_decode, or unserialize with allowed_classes => false.'
+
+  - id: SDV-PHP-004
+    category: security
+    severity: high
+    languages: [Php]
+    pattern: '(?i)\b(SELECT|INSERT|UPDATE|DELETE)\b.*(\.\s*\$_(GET|POST|REQUEST|COOKIE)|\{?\$_(GET|POST|REQUEST|COOKIE)\[)'
+    title:
+      fr: 'Requête SQL construite avec une entrée utilisateur'
+      en: 'SQL query built from user input'
+    fix:
+      fr: 'Utiliser des requêtes préparées (PDO::prepare).'
+      en: 'Use prepared statements (PDO::prepare).'
+
+  - id: SDV-PHP-005
+    category: security
+    severity: critical
+    languages: [Php]
+    pattern: '(?i)\b(include|require)(_once)?\s*\(?\s*\$_(GET|POST|REQUEST|COOKIE)\b'
+    title:
+      fr: 'Inclusion de fichier contrôlée par l''utilisateur'
+      en: 'User-controlled file inclusion'
+    fix:
+      fr: 'Utiliser une liste blanche de fichiers.'
+      en: 'Use an allow-list of files.'

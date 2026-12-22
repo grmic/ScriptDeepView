@@ -1,0 +1,132 @@
+# Règles d'analyse de ScriptDeepView — AutoIt (v3).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# AutoIt est souvent utilisé pour l'automatisation Windows, mais aussi par des logiciels malveillants
+# (téléchargement, persistance, injection) : ces règles ciblent ces usages.
+version: 1
+rules:
+
+  - id: SDV-AU3-001
+    category: security
+    severity: critical
+    languages: [AutoIt]
+    pattern: '(?i)\b(InetGet|InetRead|_INetGetSource)\s*\('
+    require-file: '(?i)\b(Run|RunWait|ShellExecute|ShellExecuteWait)\s*\('
+    title:
+      fr: 'Téléchargement puis exécution (InetGet + Run/ShellExecute)'
+      en: 'Download then execute (InetGet + Run/ShellExecute)'
+    fix:
+      fr: 'Vérifier l''origine et la signature du fichier téléchargé avant de l''exécuter.'
+      en: 'Check the origin and signature of the downloaded file before running it.'
+
+  - id: SDV-AU3-002
+    category: security
+    severity: medium
+    languages: [AutoIt]
+    pattern: '(?i)\b(Run|RunWait|ShellExecute|ShellExecuteWait)\s*\([^)]*(&|\$)'
+    title:
+      fr: 'Commande lancée à partir d''une chaîne construite ou d''une variable'
+      en: 'Command launched from a built string or a variable'
+    fix:
+      fr: 'Valider les arguments et éviter de construire la commande par concaténation (@ComSpec & " /c " & …).'
+      en: 'Validate arguments and avoid building the command by concatenation (@ComSpec & " /c " & …).'
+
+  - id: SDV-AU3-003
+    category: security
+    severity: low
+    languages: [AutoIt]
+    pattern: '(?i)\b(Run|RunWait|ShellExecute|ShellExecuteWait)\s*\(.*@SW_HIDE'
+    title:
+      fr: 'Exécution masquée (@SW_HIDE)'
+      en: 'Hidden execution (@SW_HIDE)'
+    fix:
+      fr: 'Vérifier que le masquage de la fenêtre est justifié.'
+      en: 'Check that hiding the window is justified.'
+
+  - id: SDV-AU3-004
+    category: security
+    severity: high
+    languages: [AutoIt]
+    pattern: '(?i)\bRegWrite\s*\(\s*"[^"]*\\(CurrentVersion\\(Run|RunOnce|Policies\\Explorer\\Run)|Winlogon)\b|\bFileCreateShortcut\s*\(.*@(Startup|StartupCommon)Dir'
+    title:
+      fr: 'Persistance au démarrage (clé Run, Winlogon ou dossier Démarrage)'
+      en: 'Startup persistence (Run key, Winlogon or Startup folder)'
+    fix:
+      fr: 'Vérifier que le lancement automatique est voulu et documenté.'
+      en: 'Check that automatic start-up is intended and documented.'
+
+  - id: SDV-AU3-005
+    category: security
+    severity: critical
+    languages: [AutoIt]
+    pattern: '(?i)\bDllCall\s*\(.*"(VirtualAlloc(Ex)?|VirtualProtect(Ex)?|WriteProcessMemory|CreateRemoteThread(Ex)?|NtCreateThreadEx|QueueUserAPC|RtlMoveMemory|SetWindowsHookEx[AW]?)"'
+    title:
+      fr: 'Appel système typique de l''injection de code (VirtualAlloc, WriteProcessMemory…)'
+      en: 'System call typical of code injection (VirtualAlloc, WriteProcessMemory…)'
+    fix:
+      fr: 'Comportement typique d''un chargeur malveillant : analyser le script avant toute exécution.'
+      en: 'Typical malware loader behaviour: analyse the script before any execution.'
+
+  - id: SDV-AU3-006
+    category: security
+    severity: high
+    languages: [AutoIt]
+    pattern: '(?i)(?<![\w.])(Execute|Call)\s*\(\s*\$'
+    title:
+      fr: 'Exécution dynamique (Execute / Call sur une variable)'
+      en: 'Dynamic execution (Execute / Call on a variable)'
+    fix:
+      fr: 'Appeler directement les fonctions prévues ; ne jamais exécuter une chaîne d''origine externe.'
+      en: 'Call the intended functions directly; never execute a string from an external source.'
+
+  - id: SDV-AU3-007
+    category: security
+    severity: medium
+    languages: [AutoIt]
+    pattern: '(?i)\b_IsPressed\s*\('
+    require-file: '(?i)\b(FileWrite|FileWriteLine|TCPSend|InetGet|_FileWriteLog)\s*\('
+    title:
+      fr: 'Lecture du clavier enregistrée ou envoyée (enregistreur de frappe possible)'
+      en: 'Keyboard reading logged or sent (possible keylogger)'
+    fix:
+      fr: 'Vérifier la finalité de la capture des touches.'
+      en: 'Check the purpose of capturing key presses.'
+
+  - id: SDV-AU3-008
+    category: security
+    severity: medium
+    languages: [AutoIt]
+    pattern: '(?i)\bBlockInput\s*\(\s*(1|\$BI_DISABLE)\s*\)|^\s*#NoTrayIcon\b'
+    title:
+      fr: 'Blocage du clavier et de la souris ou icône masquée'
+      en: 'Keyboard and mouse blocked or tray icon hidden'
+    fix:
+      fr: 'Vérifier que le script n''a pas à se cacher de l''utilisateur.'
+      en: 'Check that the script does not need to hide from the user.'
+
+  - id: SDV-AU3-009
+    category: bug
+    severity: info
+    languages: [AutoIt]
+    type: missing
+    pattern: '(?i)^\s*(AutoItSetOption|Opt)\s*\(\s*"MustDeclareVars"\s*,\s*1\s*\)'
+    min-lines: 15
+    title:
+      fr: 'Déclaration des variables non obligatoire (MustDeclareVars)'
+      en: 'Variable declaration not enforced (MustDeclareVars)'
+    fix:
+      fr: 'Ajouter Opt("MustDeclareVars", 1) en tête de script : les fautes de frappe dans les noms de variables deviennent des erreurs.'
+      en: 'Add Opt("MustDeclareVars", 1) at the top of the script: typos in variable names become errors.'
+
+  - id: SDV-AU3-010
+    category: bug
+    severity: low
+    languages: [AutoIt]
+    pattern: '(?i)^\s*While\s+1\s*$'
+    require-file: '(?i)^\s*While\s+1\s*$'
+    skip-if-file: '(?i)\b(Sleep|GUIGetMsg|ExitLoop|Exit)\b'
+    title:
+      fr: 'Boucle infinie sans Sleep ni sortie (processeur à 100 %)'
+      en: 'Infinite loop without Sleep or exit (100% CPU)'
+    fix:
+      fr: 'Ajouter Sleep(10) dans la boucle ou une condition de sortie.'
+      en: 'Add Sleep(10) in the loop or an exit condition.'

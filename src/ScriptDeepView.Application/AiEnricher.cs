@@ -1,0 +1,189 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ScriptDeepView.AI;
+using ScriptDeepView.AI.Analysis;
+using ScriptDeepView.Core.Detection;
+using ScriptDeepView.Core.Localization;
+using ScriptDeepView.Core.Model;
+using ScriptDeepView.Storage;
+using ScriptDeepView.Storage.Entities;
+
+namespace ScriptDeepView.Application;
+
+/// <summary>Réglages de l'analyse IA pendant (ou après) un scan.</summary>
+/// <param name="Analyzer">Analyseur configuré (fournisseur + modèle).</param>
+public sealed record AiScanOptions(AiScriptAnalyzer Analyzer)
+{
+    /// <summary>Nombre maximal de nouveaux scripts envoyés au modèle ; <c>null</c> = tous.</summary>
+    public int? MaxFiles { get; init; }
+
+    /// <summary>N'analyse que les scripts ayant au moins un constat statique.</summary>
+    public bool OnlyWithFindings { get; init; }
+
+    /// <summary>Réanalyse même si une analyse existe déjà pour ce contenu.</summary>
+    public bool Force { get; init; }
+
+    /// <summary>Nombre d'échecs consécutifs au-delà duquel l'IA est désactivée pour le reste du scan (service arrêté…).</summary>
+    public int MaxConsecutiveFailures { get; init; } = 3;
+}
+
+/// <summary>Script candidat à l'analyse IA.</summary>
+public sealed record AiCandidate(ScriptSource Source, string Sha256, string? LanguageVersion, IReadOnlyList<Finding> Findings);
+
+/// <summary>
+/// Envoie les scripts au modèle, un à la fois (un modèle local sature déjà la machine), en réutilisant les analyses
+/// existantes pour un même contenu. Les échecs sont signalés sans interrompre le scan.
+/// </summary>
+public sealed class AiEnricher
+{
+    internal static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private readonly AiScanOptions _options;
+    private readonly string _culture;
+    private int _newAnalyses;
+    private int _consecutiveFailures;
+    private readonly HashSet<string> _done = new(StringComparer.Ordinal);
+
+    public AiEnricher(AiScanOptions options)
+    {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _culture = (Strings.Culture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
+    }
+
+    public string ProviderId => _options.Analyzer.Provider.Id;
+
+    public string Model => _options.Analyzer.Model;
+
+    /// <summary>Contenus distincts décrits (nouvelles analyses et analyses reprises).</summary>
+    public int Analyzed => _done.Count;
+
+    public int NewAnalyses => _newAnalyses;
+
+    public bool Disabled { get; private set; }
+
+    public async Task ProcessAsync(IEnumerable<AiCandidate> candidates, ScanStore store, Action<ScanIssue> report, Action<string>? onAnalyzing, CancellationToken ct)
+    {
+        if (Disabled)
+        {
+            return;
+        }
+
+        var list = candidates
+            .Where(c => !_done.Contains(c.Sha256) && (!_options.OnlyWithFindings || c.Findings.Count > 0))
+            .DistinctBy(c => c.Sha256)
+            .ToList();
+        if (list.Count == 0)
+        {
+            return;
+        }
+
+        var known = _options.Force
+            ? []
+            : await store.FindAiAnalysesAsync(list.Select(c => c.Sha256).ToArray(), ProviderId, Model, _culture, ScriptPromptBuilder.PromptVersion, ct).ConfigureAwait(false);
+
+        foreach (var c in list)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (known.ContainsKey(c.Sha256))
+            {
+                _done.Add(c.Sha256);
+                continue;
+            }
+
+            if (_options.MaxFiles is { } max && _newAnalyses >= max)
+            {
+                continue;
+            }
+
+            onAnalyzing?.Invoke(c.Source.Path);
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                var outcome = await _options.Analyzer.AnalyzeAsync(new ScriptPromptInput(c.Source, c.LanguageVersion, c.Findings), ct).ConfigureAwait(false);
+                await store.SaveAiAnalysisAsync(ToEntity(c.Sha256, outcome, sw.Elapsed), ct).ConfigureAwait(false);
+                _done.Add(c.Sha256);
+                _newAnalyses++;
+                _consecutiveFailures = 0;
+            }
+            catch (LlmException ex)
+            {
+                report(new ScanIssue(c.Source.Path, "AiFailed", ex.Message));
+                if (++_consecutiveFailures >= _options.MaxConsecutiveFailures)
+                {
+                    Disabled = true;
+                    report(new ScanIssue(string.Empty, "AiDisabled", ex.Message));
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>Demande à l'IA le langage d'un fichier non reconnu, avec les corrections les plus proches comme exemples.</summary>
+    public async Task<LanguageDetection?> IdentifyLanguageAsync(ScriptSource source, LearnedLanguages learned, Action<ScanIssue> report, CancellationToken ct)
+    {
+        if (Disabled)
+        {
+            return null;
+        }
+
+        var examples = learned.Nearest(source.Content, 3).Select(x => (x!.Value.Example.Language, x.Value.Example.Sample));
+        try
+        {
+            var result = await new AiLanguageIdentifier(_options.Analyzer.Provider, Model).IdentifyAsync(source.Content, examples, ct).ConfigureAwait(false);
+            _consecutiveFailures = 0;
+            return result;
+        }
+        catch (LlmException ex)
+        {
+            report(new ScanIssue(source.Path, "AiFailed", ex.Message));
+            if (++_consecutiveFailures >= _options.MaxConsecutiveFailures)
+            {
+                Disabled = true;
+                report(new ScanIssue(string.Empty, "AiDisabled", ex.Message));
+            }
+
+            return null;
+        }
+    }
+
+    private AiAnalysisEntity ToEntity(string sha, AiAnalysisOutcome outcome, TimeSpan elapsed) => new()
+    {
+        Sha256 = sha,
+        Provider = ProviderId,
+        Model = Model,
+        Culture = _culture,
+        PromptVersion = ScriptPromptBuilder.PromptVersion,
+        CreatedAtUtc = DateTime.UtcNow,
+        Summary = outcome.Analysis.Summary,
+        Risk = outcome.Analysis.Risk,
+        FindingsJson = JsonSerializer.Serialize(new AiStoredDetails(outcome.Analysis.Findings, outcome.Analysis.Reviews), JsonOptions),
+        Truncated = outcome.Truncated,
+        PromptTokens = outcome.Completion.PromptTokens,
+        CompletionTokens = outcome.Completion.CompletionTokens,
+        DurationMs = (int)Math.Min(int.MaxValue, elapsed.TotalMilliseconds),
+    };
+
+    /// <summary>Relit les détails stockés ; un contenu illisible donne des listes vides.</summary>
+    public static AiStoredDetails ReadDetails(string? json)
+    {
+        if (string.IsNullOrEmpty(json))
+        {
+            return new AiStoredDetails([], []);
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<AiStoredDetails>(json, JsonOptions) ?? new AiStoredDetails([], []);
+        }
+        catch (JsonException)
+        {
+            return new AiStoredDetails([], []);
+        }
+    }
+}

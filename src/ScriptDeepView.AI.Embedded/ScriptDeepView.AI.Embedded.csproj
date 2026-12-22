@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ScriptDeepView.AI\ScriptDeepView.AI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Moteur llama.cpp. Le paquet CPU contient aussi Metal pour macOS Apple Silicon. -->
+    <PackageReference Include="LLamaSharp" />
+    <PackageReference Include="LLamaSharp.Backend.Cpu" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScriptDeepView.Tests" />
+  </ItemGroup>
+</Project>

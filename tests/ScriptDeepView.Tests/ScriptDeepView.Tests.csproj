@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Noms de tests lisibles (soulignés) ; ConfigureAwait inutile dans les tests. -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515;CA1001;CA2000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ScriptDeepView.Application\ScriptDeepView.Application.csproj" />
+    <ProjectReference Include="..\..\src\ScriptDeepView.Cli\ScriptDeepView.Cli.csproj" />
+    <ProjectReference Include="..\..\src\ScriptDeepView.Desktop\ScriptDeepView.Desktop.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

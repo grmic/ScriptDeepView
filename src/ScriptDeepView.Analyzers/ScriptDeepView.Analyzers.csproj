@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ScriptDeepView.Core\ScriptDeepView.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Règles livrées : fichiers YAML du dossier /rules, embarqués dans l'assembly (non modifiables après installation). -->
+    <EmbeddedResource Include="..\..\rules\*.yaml" LogicalName="rules/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ScriptDeepView.Tests" />
+  </ItemGroup>
+</Project>

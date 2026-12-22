@@ -1,0 +1,40 @@
+# Règles d'analyse de ScriptDeepView — Awk (awk, gawk, mawk).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-AWK-001
+    category: security
+    severity: high
+    languages: [Awk]
+    pattern: '\bsystem\s*\([^)]*(\$\d|\$[A-Za-z_]|[A-Za-z_]\w*\s*\)|\s[A-Za-z_]\w*\s)'
+    title:
+      fr: 'system() avec une commande construite à partir des données'
+      en: 'system() with a command built from the data'
+    fix:
+      fr: 'Ne pas passer de champs lus en entrée au shell ; valider strictement les valeurs ou faire le traitement en awk.'
+      en: 'Do not pass input fields to the shell; strictly validate values or do the processing in awk.'
+
+  - id: SDV-AWK-002
+    category: security
+    severity: medium
+    languages: [Awk]
+    pattern: '\|\s*getline|print[f]?\b[^|]*\|\s*"?(sh|bash|/bin/)|\|&'
+    title:
+      fr: 'Commande shell lancée par un tube (cmd | getline, print | "sh", |&)'
+      en: 'Shell command started through a pipe (cmd | getline, print | "sh", |&)'
+    fix:
+      fr: 'Vérifier que la commande est fixe et ne contient aucune donnée lue en entrée ; fermer le tube avec close().'
+      en: 'Check that the command is constant and contains no input data; close the pipe with close().'
+
+  - id: SDV-AWK-003
+    category: bug
+    severity: low
+    languages: [Awk]
+    pattern: '\bgetline\s+[^<|]*<\s*[A-Za-z_"]'
+    title:
+      fr: 'getline sur un fichier sans test du code de retour'
+      en: 'getline from a file without checking the return code'
+    fix:
+      fr: 'Écrire while ((getline line < f) > 0) : getline renvoie -1 en cas d''erreur, ce qui provoque une boucle infinie.'
+      en: 'Write while ((getline line < f) > 0): getline returns -1 on error, which causes an infinite loop.'

@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+        xmlns:v="using:ScriptDeepView.Desktop.Views"
+        xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+        x:Class="ScriptDeepView.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Width="1280" Height="820" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:ScanViewModel"><v:ScanView /></DataTemplate>
+    <DataTemplate DataType="vm:ResultsViewModel"><v:ResultsView /></DataTemplate>
+    <DataTemplate DataType="vm:HistoryViewModel"><v:HistoryView /></DataTemplate>
+    <DataTemplate DataType="vm:RulesViewModel"><v:RulesView /></DataTemplate>
+    <DataTemplate DataType="vm:AiViewModel"><v:AiView /></DataTemplate>
+    <DataTemplate DataType="vm:LanguagesViewModel"><v:LanguagesView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+  </Window.DataTemplates>
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="{loc:Tr Menu.Help}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:Tr Menu.About}" Click="OnAbout" />
+        </NativeMenu>
+      </NativeMenuItem>
+    </NativeMenu>
+  </NativeMenu.Menu>
+  <DockPanel>
+  <!-- Barre de menus dans la fenêtre sous Windows et Linux ; sous macOS, le menu est dans la barre du système. -->
+  <NativeMenuBar DockPanel.Dock="Top" />
+  <Grid ColumnDefinitions="210,*">
+    <Border Grid.Column="0" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="16,18,16,14">
+          <TextBlock Text="ScriptDeepView" FontSize="18" FontWeight="Bold" />
+          <TextBlock Text="{loc:Tr App.Tagline}" Classes="muted" FontSize="12" />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" Background="Transparent" Name="Nav">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,2">
+                <TextBlock Text="{Binding Glyph}" Width="18" TextAlignment="Center" FontSize="15" />
+                <TextBlock Text="{Binding Title}" FontSize="14" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <ContentControl Grid.Column="1" Content="{Binding SelectedPage.Page}" Margin="20,16,20,12" />
+  </Grid>
+  </DockPanel>
+</Window>

@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+  <Grid RowDefinitions="Auto,*,Auto,Auto,*,Auto">
+    <DockPanel Grid.Row="0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+        <Button Content="{loc:Tr History.Open}" Command="{Binding OpenCommand}" Classes="accent" />
+        <Button Content="{loc:Tr Common.Delete}" Command="{Binding DeleteCommand}" />
+        <Button Content="{loc:Tr Common.Refresh}" Command="{Binding RefreshCommand}" Margin="0" />
+      </StackPanel>
+      <TextBlock Classes="h1" Text="{loc:Tr History.Title}" />
+    </DockPanel>
+    <DataGrid Grid.Row="1" ItemsSource="{Binding Scans}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+              GridLinesVisibility="Horizontal" HeadersVisibility="Column" Margin="0,8,0,0" DoubleTapped="OnDoubleTapped">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{loc:Tr History.Col.Id}" Binding="{Binding Id}" Width="60" />
+        <DataGridTextColumn Header="{loc:Tr History.Col.Date}" Binding="{Binding Date}" Width="150" />
+        <DataGridTextColumn Header="{loc:Tr History.Col.Status}" Binding="{Binding StatusLabel}" Width="100" />
+        <DataGridTextColumn Header="{loc:Tr History.Col.Files}" Binding="{Binding Files}" Width="95" />
+        <DataGridTextColumn Header="{loc:Tr History.Col.Findings}" Binding="{Binding Findings}" Width="100" />
+        <DataGridTextColumn Header="{loc:Tr History.Col.Ai}" Binding="{Binding Ai}" Width="160" />
+        <DataGridTextColumn Header="{loc:Tr History.Col.Roots}" Binding="{Binding Roots}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Grid.Row="2" Classes="h2" Text="{loc:Tr History.Compare}" Margin="0,16,0,4" />
+    <StackPanel Grid.Row="3" Spacing="6">
+      <WrapPanel>
+        <TextBlock Text="{loc:Tr History.Baseline}" VerticalAlignment="Center" Margin="0,0,6,4" />
+        <ComboBox ItemsSource="{Binding Scans}" SelectedItem="{Binding Baseline}" MinWidth="260" Margin="0,0,16,4" />
+        <TextBlock Text="{loc:Tr History.Current}" VerticalAlignment="Center" Margin="0,0,6,4" />
+        <ComboBox ItemsSource="{Binding Scans}" SelectedItem="{Binding Current}" MinWidth="260" Margin="0,0,16,4" />
+        <Button Content="{loc:Tr History.CompareButton}" Command="{Binding CompareCommand}" Margin="0,0,0,4" />
+      </WrapPanel>
+      <SelectableTextBlock Text="{Binding DiffSummary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+    </StackPanel>
+    <DataGrid Grid.Row="4" ItemsSource="{Binding DiffRows}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+              Margin="0,8,0,0" IsVisible="{Binding Diff, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{loc:Tr History.Col.Change}" Binding="{Binding Change}" Width="100" />
+        <DataGridTemplateColumn Header="{loc:Tr Results.Col.Severity}" Width="110" SortMemberPath="Severity">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="vm:DiffRow">
+              <Border Classes="pill" Background="{Binding SeverityClass, Converter={StaticResource SeverityBrush}}" Margin="6,0">
+                <TextBlock Text="{Binding SeverityLabel}" />
+              </Border>
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" />
+        <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding Path}" Width="2*" />
+        <DataGridTextColumn Header="{loc:Tr Results.Col.Line}" Binding="{Binding Line}" Width="72" />
+        <DataGridTextColumn Header="{loc:Tr Results.Col.Rule}" Binding="{Binding RuleId}" Width="130" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,6,0,0" />
+  </Grid>
+</UserControl>

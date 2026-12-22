@@ -1,0 +1,37 @@
+# Feuille de route
+
+## Étape 1 : socle (terminée)
+
+- Solution .NET 10 modulaire, multiplateforme (Windows, macOS Apple Silicon, Linux).
+- Découverte parallèle avec profondeur globale ou par dossier, exclusions, taille maximale.
+- Détection de 19 langages et estimation de leur version.
+- 117 règles statiques en YAML : sécurité, secrets, bugs, performance ; règles personnelles et d'équipe.
+- Exploration optionnelle des archives avec garde-fous.
+- Stockage SQLite (EF Core), historique, réutilisation par hash.
+- CLI `sdv` (scan, history, show, delete, rules), export JSON, codes de sortie pour la CI.
+- Localisation français / anglais.
+- Tests fonctionnels et de sécurité, analyseurs de sécurité .NET, audit des dépendances, CI et CodeQL.
+
+## Étape 2 : IA locale (terminée)
+
+- Fournisseurs `ILlmProvider` : **moteur intégré** (LLamaSharp, GGUF, Metal sur Apple Silicon), **Ollama** (`/api/chat`, schéma JSON), **LM Studio** et serveurs compatibles OpenAI.
+- Détection du matériel (mémoire, Apple Silicon, GPU NVIDIA) et recommandation d'un modèle Qwen3.5 (2B, 4B, 9B ou 27B) ; téléchargement confirmé par l'utilisateur et vérifié par SHA-256.
+- Description de chaque script, risque global, constats complémentaires, avis sur les constats statiques ; prompts localisés ; réponses validées.
+- Réutilisation des analyses IA par hash (table `AiAnalyses`) ; `sdv ai analyze` pour un scan existant.
+- Apprentissage des langages à partir des corrections de l'utilisateur (`sdv lang …`), identification par l'IA des scripts non reconnus.
+- Sécurité : adresses locales seulement par défaut, secrets masqués avant l'envoi, protection contre l'injection de consignes, réponses bornées.
+
+## Étape 3 : interface graphique et rapports (terminée)
+
+- Application de bureau **Avalonia 12** (MVVM, CommunityToolkit.Mvvm) pour Windows, macOS Apple Silicon et Linux, en français et en anglais ([détails](interface-graphique.md)).
+- Écrans : choix des emplacements avec leur profondeur (et glisser-déposer), options de scan et archives, avancement et annulation, constats filtrables avec détail, extrait du script et description par l'IA, historique et comparaison de deux scans, activation des règles et dossiers de règles, choix du fournisseur et du modèle d'IA avec recommandation et téléchargement, correction des langages non reconnus.
+- Rapports **HTML** autonome sans script et **SARIF 2.1.0** ([détails](rapports.md)) ; `sdv scan|show --html|--sarif` et `sdv diff`.
+- Logique partagée dans `ScriptDeepView.Application` (préparation de l'IA, réglages, rapports, comparaison, aperçu) pour la future interface web.
+- Tests des vues-modèles, rendu réel des écrans (Avalonia Headless), tests de sécurité des rapports, des réglages et de l'aperçu.
+
+## Plus tard
+
+- Export des corrections de langage fréquentes en règles de détection YAML.
+- Moteur intégré avec CUDA ou Vulkan (paquets LLamaSharp dédiés).
+
+- **Interface web** (ASP.NET Core / Blazor) réutilisant `ScanService` : à cadrer (authentification, emplacements autorisés côté serveur, multi-utilisateur).

@@ -1,0 +1,69 @@
+# Règles d'analyse de ScriptDeepView — VBScript.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+# Les motifs sont des expressions régulières .NET évaluées ligne par ligne (délai maximal 250 ms) ;
+# un groupe nommé (?<secret>…) est masqué dans les extraits.
+version: 1
+rules:
+
+  - id: SDV-VBS-001
+    category: security
+    severity: high
+    languages: [VBScript]
+    pattern: '(?i)(?<![\w.])(Execute|ExecuteGlobal|Eval)\b\s*\(?\s*[\w"]'
+    title:
+      fr: 'Exécution dynamique (Execute / Eval)'
+      en: 'Dynamic execution (Execute / Eval)'
+    fix:
+      fr: 'Éviter l''exécution de code construit dynamiquement.'
+      en: 'Avoid executing dynamically built code.'
+
+  - id: SDV-VBS-002
+    category: security
+    severity: medium
+    languages: [VBScript]
+    pattern: '(?i)\.(Run|Exec)\b\s*\(?\s*[\w"]'
+    require-file: '(?i)WScript\.Shell'
+    title:
+      fr: 'Lancement de commande par WScript.Shell'
+      en: 'Command launched through WScript.Shell'
+    fix:
+      fr: 'Vérifier la commande et ses arguments ; éviter la concaténation d''entrées.'
+      en: 'Check the command and its arguments; avoid concatenating inputs.'
+
+  - id: SDV-VBS-003
+    category: bug
+    severity: low
+    languages: [VBScript]
+    pattern: '(?i)^\s*On\s+Error\s+Resume\s+Next\b'
+    skip-if-file: '(?i)^\s*On\s+Error\s+GoTo\s+0\b'
+    title:
+      fr: 'On Error Resume Next jamais désactivé'
+      en: 'On Error Resume Next never reset'
+    fix:
+      fr: 'Rétablir la gestion d''erreurs avec On Error GoTo 0.'
+      en: 'Restore error handling with On Error GoTo 0.'
+
+  - id: SDV-VBS-004
+    category: security
+    severity: high
+    languages: [VBScript]
+    pattern: '(?i)(MSXML2\.(Server)?XMLHTTP|WinHttp\.WinHttpRequest|Microsoft\.XMLHTTP)'
+    require-file: '(?i)ADODB\.Stream'
+    title:
+      fr: 'Téléchargement HTTP écrit sur disque (XMLHTTP + ADODB.Stream)'
+      en: 'HTTP download written to disk (XMLHTTP + ADODB.Stream)'
+    fix:
+      fr: 'Schéma typique des chargeurs malveillants : vérifier l''origine et l''usage.'
+      en: 'Typical malware dropper pattern: check origin and purpose.'
+
+  - id: SDV-VBS-005
+    category: security
+    severity: medium
+    languages: [VBScript]
+    pattern: '(?i)\.Run\b\s*\(?.*,\s*(0|vbHide)\s*(,\s*(True|False|-?1|0)\s*)?\)?\s*$|\.ShellExecute\b.*,\s*(0|vbHide)\s*\)?\s*$'
+    title:
+      fr: 'Commande lancée en fenêtre masquée (Run …, 0)'
+      en: 'Command started with a hidden window (Run …, 0)'
+    fix:
+      fr: 'Le masquage de la fenêtre sert souvent à cacher une action à l''utilisateur : vérifier la commande lancée.'
+      en: 'Hiding the window is often used to hide an action from the user: check the command being run.'
