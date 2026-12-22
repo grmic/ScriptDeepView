@@ -13,13 +13,14 @@ public sealed class TempDir : IDisposable
 
     public string Write(string relative, string content)
     {
-        var full = System.IO.Path.Combine(Path, relative);
+        var full = Combine(relative);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
         File.WriteAllText(full, content);
         return full;
     }
 
-    public string Combine(string relative) => System.IO.Path.Combine(Path, relative);
+    /// <summary>Chemin complet, avec les séparateurs du système (comparable à ceux que renvoie .NET sous Windows).</summary>
+    public string Combine(string relative) => System.IO.Path.GetFullPath(System.IO.Path.Combine(Path, relative));
 
     public void Dispose()
     {
