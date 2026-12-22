@@ -83,6 +83,11 @@ public static class HtmlReportWriter
             w.Write($"<div class=\"meta\">{E(Strings.Format("Report.Selection", report.Files.Count, total))}</div>\n");
         }
 
+        if (report.OmittedFindings is { } omitted)
+        {
+            w.Write($"<div class=\"meta\">{E(Strings.Format("Report.OmittedFindings", omitted))}</div>\n");
+        }
+
         if (report.HiddenFalsePositives is { } hidden)
         {
             w.Write($"<div class=\"meta\">{E(Strings.Format("Report.HiddenFalsePositives", hidden))}</div>\n");

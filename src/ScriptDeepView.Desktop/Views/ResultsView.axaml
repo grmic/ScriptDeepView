@@ -73,7 +73,7 @@
           <DataGridTemplateColumn Width="44" CanUserResize="False">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate x:DataType="vm:FindingRow">
-                <CheckBox IsChecked="{Binding Script.IsChecked}" HorizontalAlignment="Center" MinWidth="0" Padding="0" ToolTip.Tip="{loc:Tr Results.CheckScript}" />
+                <CheckBox IsChecked="{Binding Check.IsChecked}" HorizontalAlignment="Center" MinWidth="0" Padding="0" ToolTip.Tip="{loc:Tr Results.CheckFinding}" />
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>

@@ -11,6 +11,7 @@ namespace ScriptDeepView.Application.Reporting;
 /// <summary>Rapport d'un scan, prêt à être sérialisé (JSON) ou affiché. Textes des règles localisés.</summary>
 /// <param name="HiddenFalsePositives">Constats retirés parce que l'utilisateur les a marqués « faux positif ».</param>
 /// <param name="SelectedFrom">Rapport limité à une sélection : nombre de fichiers du scan complet.</param>
+/// <param name="OmittedFindings">Constats des fichiers du rapport que l'utilisateur n'a pas sélectionnés.</param>
 public sealed record ScanReport(
     long ScanId,
     DateTime StartedAtUtc,
@@ -24,7 +25,8 @@ public sealed record ScanReport(
     string? AiProvider = null,
     string? AiModel = null,
     int? HiddenFalsePositives = null,
-    int? SelectedFrom = null);
+    int? SelectedFrom = null,
+    int? OmittedFindings = null);
 
 public sealed record ScanTotals(
     int Files,
@@ -188,16 +190,17 @@ public static class ScanReportBuilder
     private static AiReport ToReport(AiAnalysisEntity a, string path, Severity minimumSeverity)
     {
         var details = AiEnricher.ReadDetails(a.FindingsJson);
+        var keys = FindingKey.ForAi(path, a.Sha256, [.. details.Findings.Select(f => (f.Line, f.Title, f.Explanation))]);
         return new AiReport(
             a.Summary,
             a.Risk?.ToString(),
             a.Truncated,
-            details.Findings
-                .Where(f => f.Severity >= minimumSeverity)
-                .OrderByDescending(f => f.Severity).ThenBy(f => f.Line)
-                .Select(f => new AiFindingReport(f.Category.ToString(), f.Severity.ToString(), f.Line, f.Title, f.Explanation, f.Fix)
+            details.Findings.Zip(keys, (f, key) => (f, key))
+                .Where(p => p.f.Severity >= minimumSeverity)
+                .OrderByDescending(p => p.f.Severity).ThenBy(p => p.f.Line)
+                .Select(p => new AiFindingReport(p.f.Category.ToString(), p.f.Severity.ToString(), p.f.Line, p.f.Title, p.f.Explanation, p.f.Fix)
                 {
-                    Key = FindingKey.ForAi(path, a.Sha256, f.Line, f.Title, f.Explanation),
+                    Key = p.key,
                 })
                 .ToList(),
             details.Reviews.Select(r => new AiReviewReport(r.RuleId, r.Line, r.Verdict.ToString(), r.Explanation)).ToList());

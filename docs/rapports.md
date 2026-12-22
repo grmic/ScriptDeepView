@@ -2,7 +2,7 @@
 
 Un scan enregistré peut être exporté dans trois formats, depuis l'application (écran **Résultats**, boutons **Exporter**) ou la ligne de commande (`sdv scan` ou `sdv show` avec `--json`, `--html`, `--sarif`). Les **secrets sont masqués** dans tous les formats : les extraits viennent de la base, où ils sont déjà masqués.
 
-Dans l'application, **Sélection seulement** limite le rapport aux scripts cochés. Les constats marqués « faux positif » sont masqués, et leur nombre est indiqué ; pour les inclure, cochez **Afficher les faux positifs** ou ajoutez `--include-false-positives`. Le statut et le commentaire figurent dans les trois formats ; dans un fichier SARIF, un faux positif inclus porte une entrée `suppressions`.
+Dans l'application, **Sélection seulement** limite le rapport aux constats et aux scripts cochés ; le nombre de constats laissés de côté est indiqué. Les constats marqués « faux positif » sont masqués, et leur nombre est indiqué ; pour les inclure, cochez **Afficher les faux positifs** ou ajoutez `--include-false-positives`. Le statut et le commentaire figurent dans les trois formats ; dans un fichier SARIF, un faux positif inclus porte une entrée `suppressions`.
 
 | Format | Usage | Contenu |
 |---|---|---|

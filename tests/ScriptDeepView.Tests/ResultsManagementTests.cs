@@ -223,6 +223,7 @@ public class ResultsManagementTests
         results.ExportSelectionOnly = true;
         dialogs.SavePath = dir.Combine("r.json");
         await results.ExportCommand.ExecuteAsync("Json");
+        Assert.Matches(@"^scriptdeepview-scan-1-selection-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$", dialogs.SuggestedName);
         var json = await File.ReadAllTextAsync(dialogs.SavePath, Ct);
         Assert.DoesNotContain("SDV-SH-001", json, StringComparison.Ordinal);
         Assert.DoesNotContain("run.ps1", json, StringComparison.Ordinal);
@@ -240,6 +241,49 @@ public class ResultsManagementTests
         Assert.DoesNotContain(reopened.Findings, f => f.RuleId == "SDV-SH-001");
         reopened.ShowFalsePositives = true;
         Assert.Equal("connu", reopened.Findings.Single(f => f.RuleId == "SDV-SH-001").Annotation.Comment);
+    }
+
+    [Fact]
+    public async Task Checking_or_annotating_one_ai_finding_leaves_the_others()
+    {
+        using var dir = new TempDir();
+        dir.Write("s/a.py", "import os\nos.system(x)\n");
+        var env = DesktopTests.NewEnvironment(dir);
+        long id;
+        await using (var store = await env.OpenStoreAsync(Ct))
+        {
+            // Le modèle répète deux fois le même constat.
+            const string Same = """{"category":"bug","severity":"low","line":2,"title":"Variable","explanation":"Espaces.","fix":"Citer."}""";
+            var answer = $$"""{"summary":"ok","risk":"low","findings":[{{Same}},{{Same}},{"category":"bug","severity":"low","line":1,"title":"Autre","explanation":"Autre.","fix":"x"}],"reviews":[]}""";
+            id = (await ScanAsync(store, dir.Combine("s"), new AiScanOptions(new AiScriptAnalyzer(new FakeLlmProvider(answer), "m")))).ScanId;
+        }
+
+        var dialogs = new NullDialogService { SavePath = dir.Combine("r.json") };
+        var results = new ResultsViewModel(env, dialogs);
+        await results.LoadAsync(id, Ct);
+        var ai = results.Findings.Where(f => f.FromAi).ToList();
+        Assert.Equal(3, ai.Count);
+        Assert.Equal(results.Findings.Count, results.Findings.Select(f => f.Annotation.Key).Distinct().Count());
+
+        ai[0].Check!.IsChecked = true;
+        Assert.Equal(ai[0], Assert.Single(results.Findings, f => f.Check!.IsChecked));
+        Assert.Null(results.Scripts[0].IsChecked);
+        ai[0].Annotation.Comment = "un seul";
+        results.ExportSelectionOnly = true;
+        await results.ExportCommand.ExecuteAsync("Json");
+        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(dialogs.SavePath, Ct));
+        var file = json.RootElement.GetProperty("files")[0];
+        Assert.Equal(0, file.GetProperty("findings").GetArrayLength());
+        Assert.Equal("un seul", Assert.Single(file.GetProperty("ai").GetProperty("findings").EnumerateArray()).GetProperty("userComment").GetString());
+        Assert.Equal(results.Findings.Count - 1, json.RootElement.GetProperty("omittedFindings").GetInt32());
+
+        results.Scripts[0].IsChecked = true;
+        Assert.All(results.Findings, f => Assert.True(f.Check!.IsChecked));
+        ai[1].Check!.IsChecked = false;
+        Assert.Null(results.Scripts[0].IsChecked);
+
+        await results.LoadAsync(id, Ct);
+        Assert.Single(results.Findings, f => f.Annotation.Comment == "un seul");
     }
 
     [Fact]

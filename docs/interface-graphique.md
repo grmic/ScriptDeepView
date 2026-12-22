@@ -47,10 +47,10 @@ Les emplacements et les options sont mémorisés d'une session à l'autre.
 - **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA, faux positifs (masqués par défaut). Les colonnes se trient d'un clic.
 - **Détail** du constat sélectionné : chemin complet, règle, extrait, correction proposée, avis de l'IA sur ce constat, **description de la fonction du script** par l'IA, et **extrait du fichier** autour de la ligne concernée (secrets masqués). Le fichier est relu sur le disque pour l'extrait : un avertissement s'affiche s'il a changé depuis le scan.
 - **Statut et commentaire** : « À vérifier », « Positif » ou « Faux positif », avec un commentaire libre, enregistrés automatiquement. Ils sont conservés d'un scan à l'autre tant que le code concerné ne change pas ([détails](stockage.md#statuts-et-commentaires)). Un faux positif reste affiché jusqu'au prochain filtre, pour pouvoir le commenter.
-- **Sélection** : cochez des scripts dans l'onglet **Constats** ou dans l'onglet **Scripts**, qui liste aussi ceux sans constat. **Analyser sans IA** ou **Analyser avec IA** les réanalyse dans un nouveau scan ; le scan complet n'est pas modifié et un bouton permet d'y revenir.
+- **Sélection** : cochez des constats un par un dans l'onglet **Constats**, ou des scripts entiers dans l'onglet **Scripts**, qui liste aussi ceux sans constat. **Analyser sans IA** ou **Analyser avec IA** réanalyse en entier les scripts concernés dans un nouveau scan ; le scan complet n'est pas modifié et un bouton permet d'y revenir.
 - **Effacer** : les scripts cochés, ce scan ou tous les scans, après confirmation. Les fichiers de scripts ne sont jamais touchés.
 - **Corriger le langage…** envoie le fichier vers l'écran **Langages**.
-- **Exporter** : HTML, JSON ou SARIF, pour tout le scan ou pour la sélection ([rapports](rapports.md)).
+- **Exporter** : HTML, JSON ou SARIF, pour tout le scan ou pour les constats et scripts cochés ; le nom proposé contient la date et l'heure ([rapports](rapports.md)).
 
 ![Onglet Scripts](images/2b-scripts.png)
 

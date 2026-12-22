@@ -66,7 +66,9 @@ public class HeadlessUiTests
                 Assert.NotEmpty(vm.Results.Findings);
                 vm.Results.Selected!.Annotation.Status = Storage.Entities.FindingStatus.Positive;
                 vm.Results.Selected.Annotation.Comment = "Vu avec l'équipe : à remplacer par le paquet officiel.";
-                vm.Results.Selected.Script!.IsChecked = true;
+                vm.Results.Selected.Check!.IsChecked = true;
+                var grid = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<DataGrid>().First();
+                Assert.Single(grid.SelectedItems);
                 await Settle();
                 Capture(window, screenshots, "2-resultats");
 

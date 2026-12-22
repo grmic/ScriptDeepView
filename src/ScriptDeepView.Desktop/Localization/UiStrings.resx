@@ -242,31 +242,31 @@
   <data name="Scan.SelectionWithAi" xml:space="preserve"><value>Analyse avec IA de {0} script(s) choisi(s) dans le scan n° {1}</value></data>
   <data name="Scan.SelectionWithoutAi" xml:space="preserve"><value>Analyse sans IA de {0} script(s) choisi(s) dans le scan n° {1}</value></data>
   <data name="Scan.SelectionMissing" xml:space="preserve"><value>{0} script(s) de la sélection introuvable(s) ou illisible(s).</value></data>
-  <data name="Results.Checked" xml:space="preserve"><value>{0} script(s) coché(s) sur {1}</value></data>
-  <data name="Results.NoneChecked" xml:space="preserve"><value>Cochez des scripts pour les analyser :</value></data>
+  <data name="Results.Checked" xml:space="preserve"><value>{0} constat(s) coché(s) dans {1} script(s)</value></data>
+  <data name="Results.NoneChecked" xml:space="preserve"><value>Cochez des constats ou des scripts :</value></data>
   <data name="Results.BackToSource" xml:space="preserve"><value>Revenir au scan n° {0}</value></data>
   <data name="Results.HiddenFalsePositives" xml:space="preserve"><value>{0} faux positif(s) masqué(s)</value></data>
   <data name="Results.ScanRunning" xml:space="preserve"><value>Un scan est en cours : attendez sa fin ou annulez-le.</value></data>
   <data name="Results.AnnotationFailed" xml:space="preserve"><value>Statut ou commentaire non enregistré : {0}</value></data>
   <data name="Results.DeleteTitle" xml:space="preserve"><value>Effacer des résultats</value></data>
-  <data name="Results.DeleteCheckedConfirm" xml:space="preserve"><value>Retirer {0} script(s) des résultats du scan n° {1} ? Les fichiers eux-mêmes ne sont pas touchés.</value></data>
+  <data name="Results.DeleteCheckedConfirm" xml:space="preserve"><value>Retirer {0} script(s), avec tous leurs constats, des résultats du scan n° {1} ? Les fichiers eux-mêmes ne sont pas touchés.</value></data>
   <data name="Results.DeletedChecked" xml:space="preserve"><value>{0} script(s) retiré(s) des résultats.</value></data>
   <data name="History.DeleteAll" xml:space="preserve"><value>Tout effacer…</value></data>
   <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Effacer définitivement tous les scans et les descriptions de l'IA ? Vos scripts, statuts, commentaires, langages appris et mesures de performances sont conservés.</value></data>
   <data name="History.DeletedAll" xml:space="preserve"><value>Tous les résultats sont effacés.</value></data>
   <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Sélection seulement</value></data>
-  <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limite le rapport aux scripts cochés.</value></data>
+  <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limite le rapport aux constats et aux scripts cochés.</value></data>
   <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Afficher les faux positifs</value></data>
   <data name="Results.AnalyzeWithoutAi" xml:space="preserve"><value>Analyser sans IA</value></data>
   <data name="Results.AnalyzeWithAi" xml:space="preserve"><value>Analyser avec IA</value></data>
-  <data name="Results.AnalyzeHelp" xml:space="preserve"><value>Réanalyse les scripts cochés dans un nouveau scan ; le scan affiché n'est pas modifié.</value></data>
+  <data name="Results.AnalyzeHelp" xml:space="preserve"><value>Réanalyse en entier les scripts cochés, ou dont un constat est coché, dans un nouveau scan ; le scan affiché n'est pas modifié.</value></data>
   <data name="Results.Delete" xml:space="preserve"><value>Effacer</value></data>
   <data name="Results.DeleteChecked" xml:space="preserve"><value>Les scripts cochés de ce scan…</value></data>
   <data name="Results.DeleteScan" xml:space="preserve"><value>Ce scan…</value></data>
   <data name="Results.DeleteAll" xml:space="preserve"><value>Tous les scans…</value></data>
   <data name="Results.Tab.Findings" xml:space="preserve"><value>Constats</value></data>
   <data name="Results.Tab.Scripts" xml:space="preserve"><value>Scripts</value></data>
-  <data name="Results.CheckScript" xml:space="preserve"><value>Cocher ce script</value></data>
+  <data name="Results.CheckFinding" xml:space="preserve"><value>Cocher ce constat</value></data>
   <data name="Results.CheckAll" xml:space="preserve"><value>Tout cocher</value></data>
   <data name="Results.UncheckAll" xml:space="preserve"><value>Tout décocher</value></data>
   <data name="Results.Col.Status" xml:space="preserve"><value>Statut</value></data>

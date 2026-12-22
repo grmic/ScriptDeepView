@@ -19,7 +19,7 @@ public static class FindingKey
     {
         ArgumentNullException.ThrowIfNull(findings);
         var counts = findings.CountBy(f => (f.RuleId, f.Snippet.Trim())).ToDictionary();
-        return [.. findings.Select(f =>
+        return Distinct(findings.Select(f =>
         {
             var snippet = f.Snippet.Trim();
             var ambiguous = counts[(f.RuleId, snippet)] > 1
@@ -28,12 +28,29 @@ public static class FindingKey
             return ambiguous
                 ? Hash(path, f.RuleId, snippet, sha256, Invariant(f.Line), Invariant(f.Column))
                 : Hash(path, f.RuleId, snippet);
-        })];
+        }));
     }
 
-    /// <summary>Clé d'un constat proposé par l'IA : ses textes peuvent changer à chaque analyse.</summary>
-    public static string ForAi(string path, string sha256, int line, string title, string explanation) =>
-        Hash(path, SarifReportWriter.AiRuleId, title, sha256, Invariant(line), explanation);
+    /// <summary>
+    /// Clés des constats proposés par l'IA pour un fichier, dans l'ordre stocké. Leurs textes peuvent changer à chaque analyse.
+    /// Tous les constats doivent être fournis : un petit modèle répète parfois le même.
+    /// </summary>
+    public static IReadOnlyList<string> ForAi(string path, string sha256, IReadOnlyList<(int Line, string Title, string Explanation)> findings) =>
+        Distinct(findings.Select(f => Hash(path, SarifReportWriter.AiRuleId, f.Title, sha256, Invariant(f.Line), f.Explanation)));
+
+    /// <summary>Deux constats n'ont jamais la même clé : les répétitions sont numérotées, la première garde la clé simple.</summary>
+    private static List<string> Distinct(IEnumerable<string> keys)
+    {
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var result = new List<string>();
+        foreach (var key in keys)
+        {
+            var n = seen[key] = seen.GetValueOrDefault(key) + 1;
+            result.Add(n == 1 ? key : Hash(key, Invariant(n)));
+        }
+
+        return result;
+    }
 
     private static string Invariant(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

@@ -31,8 +31,10 @@ public sealed record FindingRow(
     /// <summary>Statut et commentaire de l'utilisateur.</summary>
     public AnnotationViewModel Annotation { get; init; } = new(null, null, null);
 
-    /// <summary>Script du constat, à cocher pour la sélection.</summary>
     public ScriptItemViewModel? Script { get; init; }
+
+    /// <summary>Case du constat, propre à cette ligne.</summary>
+    public FindingCheck? Check { get; init; }
 
     public string Path => File.Path;
 
@@ -142,7 +144,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
 
     public bool HasChecked => CheckedCount > 0;
 
-    public string CheckedText => CheckedCount == 0 ? Loc.Get("Results.NoneChecked") : Loc.Format("Results.Checked", CheckedCount, _scripts.Count);
+    public string CheckedText => CheckedCount == 0 ? Loc.Get("Results.NoneChecked") : Loc.Format("Results.Checked", _scripts.Sum(s => s.CheckedFindings), CheckedCount);
 
     /// <summary>Scan complet d'où vient la sélection affichée, pour y revenir.</summary>
     [ObservableProperty]
@@ -239,7 +241,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
             byFile[s.File] = s;
         }
 
-        _all = [.. BuildRows(report).Select(r => r with { Script = byFile[r.File] })];
+        _all = [.. BuildRows(report).Select(r => r with { Script = byFile[r.File], Check = byFile[r.File].AddFinding() })];
         foreach (var row in _all)
         {
             row.Annotation.Changed += (_, _) => OnAnnotationChanged(row);
@@ -355,9 +357,16 @@ public sealed partial class ResultsViewModel : ViewModelBase
         }
     }
 
+    private bool _checkingMany;
+
     private void UpdateChecked()
     {
-        CheckedCount = _scripts.Count(s => s.IsChecked);
+        if (_checkingMany)
+        {
+            return;
+        }
+
+        CheckedCount = _scripts.Count(s => s.IsSelected);
         OnPropertyChanged(nameof(CheckedText));
         if (CheckedCount == 0)
         {
@@ -369,19 +378,25 @@ public sealed partial class ResultsViewModel : ViewModelBase
     [RelayCommand]
     private void CheckAll()
     {
-        foreach (var s in Scripts)
-        {
-            s.IsChecked = true;
-        }
+        SetChecked(Scripts, true);
     }
 
     [RelayCommand(CanExecute = nameof(HasChecked))]
     private void UncheckAll()
     {
-        foreach (var s in _scripts)
+        SetChecked(_scripts, false);
+    }
+
+    private void SetChecked(IEnumerable<ScriptItemViewModel> scripts, bool value)
+    {
+        _checkingMany = true;
+        foreach (var s in scripts)
         {
-            s.IsChecked = false;
+            s.IsChecked = value;
         }
+
+        _checkingMany = false;
+        UpdateChecked();
     }
 
     /// <summary>Analyse les scripts cochés, avec (<c>ai</c>) ou sans IA.</summary>
@@ -399,7 +414,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
             return;
         }
 
-        AnalyzeRequested?.Invoke(this, new SelectionRequest(SourceScanId ?? Report.ScanId, [.. _scripts.Where(s => s.IsChecked).Select(s => s.File)], mode == "ai"));
+        AnalyzeRequested?.Invoke(this, new SelectionRequest(SourceScanId ?? Report.ScanId, [.. _scripts.Where(s => s.IsSelected).Select(s => s.File)], mode == "ai"));
     }
 
     [RelayCommand]
@@ -514,7 +529,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
             return;
         }
 
-        var paths = _scripts.Where(s => s.IsChecked).Select(s => s.Path).ToList();
+        var paths = _scripts.Where(s => s.IsSelected).Select(s => s.Path).ToList();
         var source = SourceScanId;
         if (await DeleteAsync(Loc.Format("Results.DeleteCheckedConfirm", paths.Count, report.ScanId), store => store.DeleteFilesAsync(report.ScanId, paths)))
         {
@@ -704,9 +719,10 @@ public sealed partial class ResultsViewModel : ViewModelBase
             return;
         }
 
-        var selection = ExportSelectionOnly ? _scripts.Where(s => s.IsChecked).Select(s => s.Path).ToHashSet(StringComparer.Ordinal) : null;
+        var selection = ExportSelectionOnly ? _scripts.Where(s => s.IsSelected).Select(s => s.Path).ToHashSet(StringComparer.Ordinal) : null;
+        var selectedFindings = ExportSelectionOnly ? _all.Where(r => r.Check is { IsChecked: true }).Select(r => r.Annotation.Key).OfType<string>().ToHashSet(StringComparer.Ordinal) : null;
         var ext = ReportExporter.Extension(f);
-        var path = await _dialogs.SaveFileAsync(Loc.Get("Results.ExportTitle"), $"scriptdeepview-scan-{Report.ScanId}{(selection is null ? string.Empty : "-selection")}.{ext}", ext);
+        var path = await _dialogs.SaveFileAsync(Loc.Get("Results.ExportTitle"), $"scriptdeepview-scan-{Report.ScanId}{(selection is null ? string.Empty : "-selection")}-{DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture)}.{ext}", ext);
         if (path is null)
         {
             return;
@@ -723,7 +739,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
                 await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
                 return await ScanReportBuilder.BuildAsync(store, shown.ScanId, analyzer.Describe).ConfigureAwait(false);
             });
-            var written = await ReportExporter.WriteFileAsync(ReportFilter.Apply(current ?? shown, ShowFalsePositives, selection), f, path);
+            var written = await ReportExporter.WriteFileAsync(ReportFilter.Apply(current ?? shown, ShowFalsePositives, selection, selectedFindings), f, path);
             SetStatus(Loc.Format("Results.Exported", written));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)

@@ -9,9 +9,25 @@ namespace ScriptDeepView.Desktop.ViewModels;
 /// <param name="SourceScanId">Scan complet d'où vient la sélection.</param>
 public sealed record SelectionRequest(long SourceScanId, IReadOnlyList<FileReport> Files, bool WithAi);
 
-/// <summary>Script du scan affiché, que l'utilisateur peut cocher.</summary>
-public sealed partial class ScriptItemViewModel(FileReport file, Action changed) : ObservableObject
+/// <summary>Case à cocher d'un constat.</summary>
+public sealed partial class FindingCheck(Action changed) : ObservableObject
 {
+    [ObservableProperty]
+    public partial bool IsChecked { get; set; }
+
+    partial void OnIsCheckedChanged(bool value) => changed();
+}
+
+/// <summary>
+/// Script du scan affiché, que l'utilisateur peut cocher. Cocher un script coche tous ses constats ; cocher un seul constat
+/// laisse les autres et place le script dans l'état intermédiaire.
+/// </summary>
+public sealed class ScriptItemViewModel(FileReport file, Action changed) : ObservableObject
+{
+    private readonly List<FindingCheck> _findings = [];
+    private bool _updating;
+    private bool? _isChecked = false;
+
     public FileReport File { get; } = file;
 
     public string Path => File.Path;
@@ -24,10 +40,53 @@ public sealed partial class ScriptItemViewModel(FileReport file, Action changed)
 
     public string? Summary => File.Ai?.Summary;
 
-    [ObservableProperty]
-    public partial bool IsChecked { get; set; }
+    /// <summary>Coché, décoché, ou <c>null</c> si seuls certains constats le sont.</summary>
+    public bool? IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (value is not { } check || value == _isChecked)
+            {
+                return;
+            }
 
-    partial void OnIsCheckedChanged(bool value) => changed();
+            _updating = true;
+            foreach (var f in _findings)
+            {
+                f.IsChecked = check;
+            }
+
+            _updating = false;
+            SetProperty(ref _isChecked, value);
+            changed();
+        }
+    }
+
+    /// <summary>Le script ou au moins un de ses constats est coché.</summary>
+    public bool IsSelected => _isChecked != false;
+
+    public int CheckedFindings => _findings.Count(f => f.IsChecked);
+
+    /// <summary>Crée la case d'un constat de ce script.</summary>
+    public FindingCheck AddFinding()
+    {
+        var check = new FindingCheck(OnFindingChanged);
+        _findings.Add(check);
+        return check;
+    }
+
+    private void OnFindingChanged()
+    {
+        if (_updating)
+        {
+            return;
+        }
+
+        var count = CheckedFindings;
+        SetProperty(ref _isChecked, count == 0 ? false : count == _findings.Count ? true : null, nameof(IsChecked));
+        changed();
+    }
 }
 
 /// <summary>Statut et commentaire de l'utilisateur sur un constat.</summary>

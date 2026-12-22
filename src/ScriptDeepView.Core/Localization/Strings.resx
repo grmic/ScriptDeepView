@@ -241,4 +241,5 @@ Règles impératives :
   <data name="Report.HiddenFalsePositives" xml:space="preserve"><value>{0} faux positif(s) masqué(s).</value></data>
   <data name="Ai.Speed" xml:space="preserve"><value>Vitesse de l'IA : {0} tokens/s</value></data>
   <data name="Cli.Option.IncludeFalsePositives" xml:space="preserve"><value>Inclut les constats marqués « faux positif » dans l'application (masqués par défaut).</value></data>
+  <data name="Report.OmittedFindings" xml:space="preserve"><value>{0} constat(s) non sélectionné(s), absent(s) de ce rapport.</value></data>
 </root>

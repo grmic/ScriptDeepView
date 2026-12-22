@@ -33,13 +33,19 @@ public sealed class NullDialogService : IDialogService
 
     public string? SavePath { get; set; }
 
+    public string? SuggestedName { get; private set; }
+
     public string? Clipboard { get; private set; }
 
     public Task<IReadOnlyList<string>> PickFoldersAsync(string title) => Task.FromResult(Folders);
 
     public Task<IReadOnlyList<string>> PickFilesAsync(string title) => Task.FromResult(Files);
 
-    public Task<string?> SaveFileAsync(string title, string suggestedName, string extension) => Task.FromResult(SavePath);
+    public Task<string?> SaveFileAsync(string title, string suggestedName, string extension)
+    {
+        SuggestedName = suggestedName;
+        return Task.FromResult(SavePath);
+    }
 
     public Task<bool> ConfirmAsync(string title, string message) => Task.FromResult(ConfirmResult);
 

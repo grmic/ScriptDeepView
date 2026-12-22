@@ -241,4 +241,5 @@ Mandatory rules:
   <data name="Report.HiddenFalsePositives" xml:space="preserve"><value>{0} false positive(s) hidden.</value></data>
   <data name="Ai.Speed" xml:space="preserve"><value>AI speed: {0} tokens/s</value></data>
   <data name="Cli.Option.IncludeFalsePositives" xml:space="preserve"><value>Includes findings marked "false positive" in the application (hidden by default).</value></data>
+  <data name="Report.OmittedFindings" xml:space="preserve"><value>{0} finding(s) not selected and absent from this report.</value></data>
 </root>

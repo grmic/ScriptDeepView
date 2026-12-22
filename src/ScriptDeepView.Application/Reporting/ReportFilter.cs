@@ -9,22 +9,17 @@ public static class ReportFilter
     /// <param name="report">Rapport complet.</param>
     /// <param name="includeFalsePositives">Conserve les constats que l'utilisateur a marqués « faux positif ».</param>
     /// <param name="paths">Fichiers à garder ; <c>null</c> = tous.</param>
-    public static ScanReport Apply(ScanReport report, bool includeFalsePositives = false, IReadOnlySet<string>? paths = null)
+    /// <param name="findingKeys">Constats à garder dans ces fichiers (<see cref="FindingKey"/>) ; <c>null</c> = tous.</param>
+    public static ScanReport Apply(ScanReport report, bool includeFalsePositives = false, IReadOnlySet<string>? paths = null, IReadOnlySet<string>? findingKeys = null)
     {
         ArgumentNullException.ThrowIfNull(report);
         var hidden = 0;
+        var omitted = 0;
         var files = new List<FileReport>();
         foreach (var file in report.Files.Where(f => paths is null || paths.Contains(f.Path)))
         {
-            if (includeFalsePositives)
-            {
-                files.Add(file);
-                continue;
-            }
-
-            var findings = file.Findings.Where(f => !IsFalsePositive(f.UserStatus)).ToList();
-            var aiFindings = file.Ai?.Findings.Where(f => !IsFalsePositive(f.UserStatus)).ToList();
-            hidden += file.Findings.Count - findings.Count + ((file.Ai?.Findings.Count - aiFindings?.Count) ?? 0);
+            var findings = file.Findings.Where(f => Keep(f.Key, f.UserStatus)).ToList();
+            var aiFindings = file.Ai?.Findings.Where(f => Keep(f.Key, f.UserStatus)).ToList();
             files.Add(file with { Findings = findings, Ai = file.Ai is null ? null : file.Ai with { Findings = aiFindings! } });
         }
 
@@ -33,8 +28,26 @@ public static class ReportFilter
             Files = files,
             Totals = Totals(files),
             HiddenFalsePositives = hidden == 0 ? null : hidden,
+            OmittedFindings = omitted == 0 ? null : omitted,
             SelectedFrom = paths is null ? report.SelectedFrom : report.Files.Count,
         };
+
+        bool Keep(string? key, string? status)
+        {
+            if (!includeFalsePositives && IsFalsePositive(status))
+            {
+                hidden++;
+                return false;
+            }
+
+            if (findingKeys is not null && (key is null || !findingKeys.Contains(key)))
+            {
+                omitted++;
+                return false;
+            }
+
+            return true;
+        }
     }
 
     public static bool IsFalsePositive(string? status) => status == nameof(FindingStatus.FalsePositive);
