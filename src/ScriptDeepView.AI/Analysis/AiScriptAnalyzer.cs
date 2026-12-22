@@ -6,7 +6,7 @@ public sealed record AiAnalyzerOptions
     public PromptOptions Prompt { get; init; } = new();
 
     /// <summary>Jetons générés au plus par script.</summary>
-    public int MaxTokens { get; init; } = 2048;
+    public int MaxTokens { get; init; } = 4096;
 
     /// <summary>Contexte demandé au fournisseur (doit contenir le prompt et la réponse).</summary>
     public int ContextLength { get; init; } = 16384;

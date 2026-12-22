@@ -181,15 +181,16 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             var prompt = Encoding.UTF8.GetString(template.Apply());
 
             var promptTokens = weights.Tokenize(prompt, add_bos: false, special: true, Encoding.UTF8).Length;
-            if (promptTokens + request.MaxTokens > (int)_params!.ContextSize!.Value)
+            var maxTokens = Math.Min(request.MaxTokens, (int)_params!.ContextSize!.Value - promptTokens);
+            if (maxTokens < Math.Min(request.MaxTokens, 512))
             {
-                throw new LlmException($"Prompt trop long pour le contexte ({promptTokens} jetons).");
+                throw new LlmException(Core.Localization.Strings.Format("Ai.Error.TooLong", promptTokens)) { IsScriptSpecific = true };
             }
 
             var executor = new StatelessExecutor(weights, _params);
             var inference = new InferenceParams
             {
-                MaxTokens = request.MaxTokens,
+                MaxTokens = maxTokens,
                 SamplingPipeline = new DefaultSamplingPipeline
                 {
                     Temperature = (float)request.Temperature,

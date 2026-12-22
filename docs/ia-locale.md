@@ -83,7 +83,7 @@ Un serveur protégé par jeton lit la clé dans la variable `SDV_AI_API_KEY` (ja
 2. Le prompt (localisé : `Ai.Prompt.*` dans `Strings.resx`) contient le nom du fichier (pas son chemin), le langage et sa version, les constats statiques, puis le script, **lignes numérotées**, **secrets masqués**, tronqué au-delà de 24 000 caractères.
 3. La réponse est contrainte par un **schéma JSON** (Ollama, LM Studio) ou par une **grammaire GBNF dérivée du même schéma** (moteur intégré : toutes les clés, dans l'ordre, description non vide), puis validée (voir sécurité). Une réponse invalide est redemandée une fois.
 4. Le résultat est enregistré dans la table `AiAnalyses`, indexée par hash + fournisseur + modèle + langue + version du prompt : un contenu déjà décrit n'est **jamais renvoyé au modèle**, même dans un autre dossier ou un autre scan.
-5. Après trois échecs consécutifs (service arrêté, modèle absent), l'IA est désactivée pour le reste du scan ; l'analyse statique continue.
+5. Après trois échecs consécutifs (service arrêté, modèle absent), l'IA est désactivée pour le reste du scan ; l'analyse statique continue. Une réponse illisible ne compte pas comme une panne : seul ce script est sauté, et l'IA ne s'arrête qu'après 25 réponses illisibles de suite. Une réponse coupée par la limite de longueur est refermée après son dernier élément complet.
 
 Exemple de sortie :
 

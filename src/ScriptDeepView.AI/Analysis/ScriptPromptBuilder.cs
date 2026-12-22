@@ -18,8 +18,8 @@ public sealed record PromptOptions
     /// <summary>Nombre maximal de caractères du script envoyés au modèle (le reste est tronqué et signalé).</summary>
     public int MaxScriptChars { get; init; } = 24_000;
 
-    /// <summary>Nombre maximal de constats statiques transmis.</summary>
-    public int MaxStaticFindings { get; init; } = 40;
+    /// <summary>Nombre maximal de constats statiques transmis, les plus graves d'abord (au plus <c>maxItems</c> de <c>reviews</c>).</summary>
+    public int MaxStaticFindings { get; init; } = 20;
 
     /// <summary>Masque les secrets avant l'envoi (recommandé).</summary>
     public bool RedactSecrets { get; init; } = true;
@@ -51,6 +51,7 @@ public static class ScriptPromptBuilder
             "risk": { "type": "string", "enum": ["none", "low", "medium", "high", "critical"] },
             "findings": {
               "type": "array",
+              "maxItems": 10,
               "items": {
                 "type": "object",
                 "properties": {
@@ -67,6 +68,7 @@ public static class ScriptPromptBuilder
             },
             "reviews": {
               "type": "array",
+              "maxItems": 20,
               "items": {
                 "type": "object",
                 "properties": {
@@ -119,7 +121,7 @@ public static class ScriptPromptBuilder
         else
         {
             sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.StaticFindings"));
-            foreach (var f in input.StaticFindings.Take(options.MaxStaticFindings))
+            foreach (var f in input.StaticFindings.OrderByDescending(f => f.Severity).Take(options.MaxStaticFindings))
             {
                 sb.Append("- ").Append(f.RuleId).Append(" (")
                     .Append(Strings.FormatIn(culture, "Ai.Prompt.FindingLine", f.Line, f.Severity.ToString().ToLowerInvariant()))

@@ -56,6 +56,9 @@ public sealed record LlmCompletion(string Text, int? PromptTokens, int? Completi
 /// <summary>Erreur d'un fournisseur d'IA (service absent, modèle inconnu, réponse invalide ou trop volumineuse…).</summary>
 public sealed class LlmException : Exception
 {
+    /// <summary>Le fournisseur fonctionne, mais sa réponse (ou la taille de ce script) empêche l'analyse : les scripts suivants ne sont pas concernés.</summary>
+    public bool IsScriptSpecific { get; init; }
+
     public LlmException()
     {
     }

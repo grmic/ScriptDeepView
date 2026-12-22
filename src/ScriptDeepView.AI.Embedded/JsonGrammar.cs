@@ -85,7 +85,8 @@ internal static class JsonGrammar
             {
                 var item = Build(s.GetProperty("items"), rules, ref counter, nonEmpty: false);
                 var name = "arr" + (counter++).ToString(CultureInfo.InvariantCulture);
-                rules.Add($"{name} ::= \"[\" ws ( {item} (\",\" ws {item})* )? \"]\" ws");
+                var more = s.TryGetProperty("maxItems", out var max) ? $"{{0,{max.GetInt32() - 1}}}" : "*";
+                rules.Add($"{name} ::= \"[\" ws ( {item} (\",\" ws {item}){more} )? \"]\" ws");
                 return name;
             }
 

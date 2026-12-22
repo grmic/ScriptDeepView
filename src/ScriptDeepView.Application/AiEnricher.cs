@@ -27,6 +27,12 @@ public sealed record AiScanOptions(AiScriptAnalyzer Analyzer)
 
     /// <summary>Nombre d'échecs consécutifs au-delà duquel l'IA est désactivée pour le reste du scan (service arrêté…).</summary>
     public int MaxConsecutiveFailures { get; init; } = 3;
+
+    /// <summary>
+    /// Nombre de réponses illisibles consécutives au-delà duquel l'IA est désactivée : le modèle est alors inadapté.
+    /// Bien plus haut que <see cref="MaxConsecutiveFailures"/>, car une réponse illisible ne dit rien des scripts suivants.
+    /// </summary>
+    public int MaxConsecutiveUnreadable { get; init; } = 25;
 }
 
 /// <summary>Script candidat à l'analyse IA.</summary>
@@ -48,6 +54,7 @@ public sealed class AiEnricher
     private readonly string _culture;
     private int _newAnalyses;
     private int _consecutiveFailures;
+    private int _consecutiveUnreadable;
     private readonly HashSet<string> _done = new(StringComparer.Ordinal);
 
     public AiEnricher(AiScanOptions options)
@@ -110,14 +117,13 @@ public sealed class AiEnricher
                 _done.Add(c.Sha256);
                 _newAnalyses++;
                 _consecutiveFailures = 0;
+                _consecutiveUnreadable = 0;
             }
             catch (LlmException ex)
             {
-                report(new ScanIssue(c.Source.Path, "AiFailed", ex.Message));
-                if (++_consecutiveFailures >= _options.MaxConsecutiveFailures)
+                OnFailure(c.Source.Path, ex, report);
+                if (Disabled)
                 {
-                    Disabled = true;
-                    report(new ScanIssue(string.Empty, "AiDisabled", ex.Message));
                     return;
                 }
             }
@@ -137,18 +143,34 @@ public sealed class AiEnricher
         {
             var result = await new AiLanguageIdentifier(_options.Analyzer.Provider, Model).IdentifyAsync(source.Content, examples, ct).ConfigureAwait(false);
             _consecutiveFailures = 0;
+            _consecutiveUnreadable = 0;
             return result;
         }
         catch (LlmException ex)
         {
-            report(new ScanIssue(source.Path, "AiFailed", ex.Message));
-            if (++_consecutiveFailures >= _options.MaxConsecutiveFailures)
-            {
-                Disabled = true;
-                report(new ScanIssue(string.Empty, "AiDisabled", ex.Message));
-            }
-
+            OnFailure(source.Path, ex, report);
             return null;
+        }
+    }
+
+    private void OnFailure(string path, LlmException ex, Action<ScanIssue> report)
+    {
+        report(new ScanIssue(path, "AiFailed", ex.Message));
+        if (ex.IsScriptSpecific)
+        {
+            // Le fournisseur a répondu : il n'est pas en panne.
+            _consecutiveFailures = 0;
+            _consecutiveUnreadable++;
+        }
+        else
+        {
+            _consecutiveFailures++;
+        }
+
+        if (_consecutiveFailures >= _options.MaxConsecutiveFailures || _consecutiveUnreadable >= _options.MaxConsecutiveUnreadable)
+        {
+            Disabled = true;
+            report(new ScanIssue(string.Empty, "AiDisabled", ex.Message));
         }
     }
 

@@ -193,6 +193,44 @@ public class AiAnalysisTests
     }
 
     [Fact]
+    public async Task Unreadable_answers_do_not_deprive_the_next_scripts_of_ai()
+    {
+        using var dir = new TempDir();
+        for (var i = 0; i < 6; i++)
+        {
+            dir.Write($"s/{i}.py", $"print({i})\n");
+        }
+
+        await using var store = await ScanStore.OpenAsync(dir.Combine("db/scans.db"), Ct);
+        var provider = new FakeLlmProvider { Respond = _ => "{\"summary\": \"coup" };
+        var summary = await new ScanService(Analyzer).RunAsync(
+            new ScanRequest(new DiscoveryOptions { Roots = [dir.Combine("s")] }, Ai: new AiScanOptions(new AiScriptAnalyzer(provider, "m"))),
+            store,
+            ct: Ct);
+
+        Assert.Equal(12, provider.Requests.Count); // Un nouvel essai par script.
+        Assert.Equal(6, summary.Issues.Count(i => i.Kind == "AiFailed"));
+        Assert.DoesNotContain(summary.Issues, i => i.Kind == "AiDisabled");
+    }
+
+    [Fact]
+    public void Answer_cut_by_the_token_limit_keeps_its_complete_elements()
+    {
+        const string finding = """{"category":"bug","severity":"low","line":2,"title":"T {[","explanation":"a \"b\" }","fix":"f"}""";
+        var full = $$"""{"summary":"Résumé.","risk":"high","findings":[{{finding}},{{finding}}],"reviews":[{"ruleId":"R1","line":1,"verdict":"confirmed","explanation":"oui"},{"ruleId":"R1","line":3,"verdict":"uncertain","explanation":"bof"}]}""";
+        var rules = new HashSet<string> { "R1" };
+        var first = full.IndexOf(",\"risk\"", StringComparison.Ordinal) + 1;
+        for (var cut = first; cut < full.Length; cut++)
+        {
+            Assert.Equal("Résumé.", AiResponseParser.Parse(full[..cut], 10, rules).Summary);
+        }
+
+        var a = AiResponseParser.Parse(full[..^20], 10, rules);
+        Assert.Equal(2, a.Findings.Count);
+        Assert.Single(a.Reviews);
+    }
+
+    [Fact]
     public async Task Max_files_and_only_findings_limit_model_calls()
     {
         using var dir = new TempDir();

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
 
 namespace ScriptDeepView.AI.Analysis;
@@ -25,7 +26,7 @@ public static class AiResponseParser
     public static AiScriptAnalysis Parse(string text, int lineCount, IReadOnlySet<string> staticRuleIds)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var json = ExtractJsonObject(text) ?? throw new LlmException("Réponse du modèle sans objet JSON.");
+        var json = ExtractJsonObject(text) ?? CloseTruncated(text) ?? throw Unreadable();
         JsonDocument doc;
         try
         {
@@ -33,7 +34,15 @@ public static class AiResponseParser
         }
         catch (JsonException ex)
         {
-            throw new LlmException("Réponse du modèle : JSON invalide.", ex);
+            // Cas courant : réponse coupée par la limite de jetons. Les éléments complets restent utilisables.
+            try
+            {
+                doc = JsonDocument.Parse(CloseTruncated(text) ?? throw Unreadable(ex), Options);
+            }
+            catch (JsonException)
+            {
+                throw Unreadable(ex);
+            }
         }
 
         using (doc)
@@ -41,13 +50,13 @@ public static class AiResponseParser
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                throw new LlmException("Réponse du modèle : objet JSON attendu.");
+                throw Unreadable();
             }
 
             var summary = Clean(GetString(root, "summary"), MaxSummaryChars, keepNewLines: true);
             if (summary.Length == 0)
             {
-                throw new LlmException("Réponse du modèle sans description.");
+                throw Unreadable();
             }
 
             Severity? risk = ParseSeverity(GetString(root, "risk"));
@@ -117,19 +126,97 @@ public static class AiResponseParser
         }
     }
 
+    private static LlmException Unreadable(Exception? inner = null)
+    {
+        var message = Strings.Get("Ai.Error.Unreadable");
+        return inner is null ? new LlmException(message) { IsScriptSpecific = true } : new LlmException(message, inner) { IsScriptSpecific = true };
+    }
+
+    /// <summary>
+    /// Referme un objet JSON coupé en cours de route, après le dernier élément complet. <c>null</c> si rien n'est récupérable.
+    /// </summary>
+    internal static string? CloseTruncated(string text)
+    {
+        var t = WithoutReasoning(text);
+        var start = t.IndexOf('{', StringComparison.Ordinal);
+        if (start < 0)
+        {
+            return null;
+        }
+
+        var open = new Stack<char>();
+        var (safeEnd, closers) = (-1, string.Empty);
+        var inString = false;
+        for (var i = start; i < t.Length; i++)
+        {
+            var c = t[i];
+            if (inString)
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == '"')
+                {
+                    inString = false;
+                }
+
+                continue;
+            }
+
+            switch (c)
+            {
+                case '"':
+                    inString = true;
+                    break;
+                case '{' or '[':
+                    open.Push(c == '{' ? '}' : ']');
+                    if (open.Count > Options.MaxDepth)
+                    {
+                        return null;
+                    }
+
+                    if (c == '[')
+                    {
+                        (safeEnd, closers) = (i + 1, string.Concat(open));
+                    }
+
+                    break;
+                case '}' or ']':
+                    if (open.Count == 0 || open.Pop() != c)
+                    {
+                        return null;
+                    }
+
+                    (safeEnd, closers) = (i + 1, string.Concat(open));
+                    if (open.Count == 0)
+                    {
+                        return t[start..safeEnd];
+                    }
+
+                    break;
+                case ',' when open.Count == 1:
+                    (safeEnd, closers) = (i, string.Concat(open));
+                    break;
+            }
+        }
+
+        return safeEnd < 0 ? null : t[start..safeEnd] + closers;
+    }
+
+    private static string WithoutReasoning(string text)
+    {
+        var end = text.LastIndexOf("</think>", StringComparison.OrdinalIgnoreCase);
+        return end >= 0 ? text[(end + "</think>".Length)..] : text;
+    }
+
     /// <summary>
     /// Isole l'objet JSON : retire un éventuel raisonnement (<c>&lt;think&gt;…&lt;/think&gt;</c>) et les clôtures Markdown,
     /// puis prend du premier « { » au dernier « } ».
     /// </summary>
     internal static string? ExtractJsonObject(string text)
     {
-        var t = text;
-        var end = t.LastIndexOf("</think>", StringComparison.OrdinalIgnoreCase);
-        if (end >= 0)
-        {
-            t = t[(end + "</think>".Length)..];
-        }
-
+        var t = WithoutReasoning(text);
         var start = t.IndexOf('{', StringComparison.Ordinal);
         var last = t.LastIndexOf('}');
         return start >= 0 && last > start ? t[start..(last + 1)] : null;
