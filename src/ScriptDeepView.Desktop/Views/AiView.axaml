@@ -51,7 +51,7 @@
                 <Grid ColumnDefinitions="260,130,*" Margin="0,2">
                   <TextBlock Text="{Binding Name}" />
                   <TextBlock Grid.Column="1" Text="{Binding State}" FontWeight="SemiBold" Foreground="{Binding Available, Converter={x:Static vm:AvailabilityBrush.Instance}}" />
-                  <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="muted" />
+                  <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="muted" TextWrapping="Wrap" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

@@ -12,9 +12,9 @@ using ScriptDeepView.Desktop.Services;
 namespace ScriptDeepView.Desktop.ViewModels;
 
 /// <summary>État d'un fournisseur d'IA.</summary>
-public sealed record ProviderRow(string Id, string Name, bool Available, string Detail)
+public sealed record ProviderRow(string Id, string Name, bool Available, string Detail, bool NeedsModel = false)
 {
-    public string State => Available ? Loc.Get("Ai.Available") : Loc.Get("Ai.NotAvailable");
+    public string State => Loc.Get(Available ? "Ai.Available" : NeedsModel ? "Ai.NeedsModel" : "Ai.NotAvailable");
 }
 
 /// <summary>Modèle du catalogue (moteur intégré), avec son état d'installation.</summary>
@@ -184,8 +184,8 @@ public sealed partial class AiViewModel : ViewModelBase
             Providers.Clear();
             foreach (var s in _statuses)
             {
-                var detail = s.Error ?? (s.Available ? Loc.Format("Ai.ModelCount", s.Models.Count) : string.Empty);
-                Providers.Add(new ProviderRow(s.Id, s.DisplayName, s.Available, detail));
+                var detail = s.NeedsModel ? Loc.Get("Ai.NeedsModelHint") : s.Error ?? (s.Available ? Loc.Format("Ai.ModelCount", s.Models.Count) : string.Empty);
+                Providers.Add(new ProviderRow(s.Id, s.DisplayName, s.Available, detail, s.NeedsModel));
             }
 
             RebuildModelChoices();

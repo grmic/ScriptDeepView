@@ -47,7 +47,11 @@ public sealed record AiPreparation(AiScanOptions? Options, string? Error, string
 }
 
 /// <summary>État d'un fournisseur d'IA (pour un écran de configuration ou <c>sdv ai status</c>).</summary>
-public sealed record AiProviderStatus(string Id, string DisplayName, bool Available, IReadOnlyList<LlmModelInfo> Models, string? Error);
+public sealed record AiProviderStatus(string Id, string DisplayName, bool Available, IReadOnlyList<LlmModelInfo> Models, string? Error)
+{
+    /// <summary>Le moteur intégré fonctionne, il ne lui manque qu'un modèle.</summary>
+    public bool NeedsModel { get; init; }
+}
 
 /// <summary>Choix du fournisseur et du modèle d'IA, indépendant de l'interface.</summary>
 public static class AiSetup
@@ -83,7 +87,7 @@ public static class AiSetup
             if (!await provider.IsAvailableAsync(ct).ConfigureAwait(false))
             {
                 var unavailable = provider is EmbeddedLlmProvider embedded
-                    ? Strings.Format("Cli.Ai.NoEmbeddedModel", embedded.ModelsDirectory)
+                    ? embedded.UnavailableReason!
                     : Strings.Format("Cli.Ai.Unavailable", provider.DisplayName);
                 (provider as IDisposable)?.Dispose();
                 if (!auto)
@@ -165,7 +169,10 @@ public static class AiSetup
             {
                 var available = await p.IsAvailableAsync(ct).ConfigureAwait(false);
                 IReadOnlyList<LlmModelInfo> models = available ? await p.ListModelsAsync(ct).ConfigureAwait(false) : [];
-                result.Add(new AiProviderStatus(id, p.DisplayName, available, models, null));
+                result.Add(new AiProviderStatus(id, p.DisplayName, available, models, (p as EmbeddedLlmProvider)?.UnavailableReason)
+                {
+                    NeedsModel = p is EmbeddedLlmProvider { HasModel: false } engine && engine.CheckEngine() is null,
+                });
             }
             catch (LlmException ex)
             {

@@ -103,6 +103,15 @@ public class AiProviderTests
     }
 
     [Fact]
+    public async Task Embedded_engine_loads_and_only_needs_a_model()
+    {
+        var empty = Path.Combine(Path.GetTempPath(), "sdv-tests-" + Guid.NewGuid().ToString("N"));
+        var embedded = (await Application.AiSetup.ProbeProvidersAsync(modelsDirectory: empty, ct: Ct)).Single(s => s.Id == "embedded");
+        Assert.False(embedded.Available);
+        Assert.True(embedded.NeedsModel, embedded.Error);
+    }
+
+    [Fact]
     public async Task Http_errors_carry_the_service_message()
     {
         using var p = new OllamaProvider(new HttpProviderOptions { BaseUrl = "http://localhost:11434" }, FakeHandler.Json("""{"error":"model 'x' not found"}""", HttpStatusCode.NotFound));

@@ -49,6 +49,8 @@ Mandatory rules:
   <data name="Cli.Ai.Hint" xml:space="preserve"><value>Install a built-in model (sdv ai download), or start Ollama or LM Studio. Status: sdv ai status.</value></data>
   <data name="Cli.Ai.MaxFiles" xml:space="preserve"><value>Maximum number of new scripts sent to the AI.</value></data>
   <data name="Cli.Ai.Model" xml:space="preserve"><value>Model to use (default: the one recommended for this machine if installed). Also: SDV_AI_MODEL.</value></data>
+  <data name="Cli.Ai.EngineError" xml:space="preserve"><value>The built-in engine cannot be loaded: {0}</value></data>
+  <data name="Cli.Ai.EngineErrorWindows" xml:space="preserve"><value>The built-in engine cannot be loaded: {0} Install the Microsoft Visual C++ runtime (https://aka.ms/vs/17/release/vc_redist.x64.exe), then restart the program.</value></data>
   <data name="Cli.Ai.NoEmbeddedModel" xml:space="preserve"><value>No GGUF model in {0}. Install one with "sdv ai download".</value></data>
   <data name="Cli.Ai.NoModel" xml:space="preserve"><value>No model installed in {0}. See: sdv ai status.</value></data>
   <data name="Cli.Ai.NoRedact" xml:space="preserve"><value>Does not mask secrets (passwords, tokens) before sending to the AI.</value></data>
@@ -68,6 +70,7 @@ Mandatory rules:
   <data name="Cli.Ai.Status.Description" xml:space="preserve"><value>Shows the hardware, the recommended model and the available providers.</value></data>
   <data name="Cli.Ai.Status.Hardware" xml:space="preserve"><value>Machine: {0} of memory, {1} cores, acceleration {2} {3}</value></data>
   <data name="Cli.Ai.Status.Installed" xml:space="preserve"><value>installed (built-in engine)</value></data>
+  <data name="Cli.Ai.Status.NeedsModel" xml:space="preserve"><value>engine ready, model to install (sdv ai download)</value></data>
   <data name="Cli.Ai.Status.NotAvailable" xml:space="preserve"><value>unavailable</value></data>
   <data name="Cli.Ai.Status.Providers" xml:space="preserve"><value>Providers:</value></data>
   <data name="Cli.Ai.Status.Recommended" xml:space="preserve"><value>Recommended model: {0} (Ollama: {1})</value></data>

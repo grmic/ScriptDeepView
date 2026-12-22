@@ -88,7 +88,7 @@ Identifiants d'exécution courants : `win-x64`, `win-arm64`, `osx-arm64`, `linux
 | macOS Apple Silicon | `sdv-<version>-osx-arm64.tar.gz` | `ScriptDeepView-<version>-osx-arm64.zip` |
 | Linux x64 | `sdv-<version>-linux-x64.tar.gz` | `ScriptDeepView-<version>-linux-x64.tar.gz` |
 
-`SHA256SUMS.txt` contient les sommes de contrôle. .NET est inclus : rien d'autre à installer.
+`SHA256SUMS.txt` contient les sommes de contrôle. .NET, le moteur IA (llama.cpp) et, sous Windows, le runtime Visual C++ sont inclus : rien d'autre à installer. Seul le modèle d'IA se télécharge à part, depuis l'écran « IA locale » ou avec `sdv ai download`. Le workflow vérifie que le moteur se charge sur chaque système (`sdv ai status`), sous Windows dans un conteneur sans Visual C++.
 
 - Le tag doit pointer sur un commit qui contient `release.yml`, sinon rien ne se déclenche. Un simple brouillon ne déclenche rien non plus.
 - En cas d'échec, relancer le workflow depuis l'onglet **Actions** : les fichiers déjà joints sont remplacés.

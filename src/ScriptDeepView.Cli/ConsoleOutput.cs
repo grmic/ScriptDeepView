@@ -106,10 +106,12 @@ internal static class ConsoleOutput
         Console.WriteLine("  " + Strings.Format(recommendation.ReasonKey, AiCommands.Gb(recommendation.BudgetBytes)));
     }
 
-    public static void PrintProvider(AI.ILlmProvider provider, bool available, IReadOnlyList<AI.LlmModelInfo> models)
+    public static void PrintProvider(AI.ILlmProvider provider, bool available, IReadOnlyList<AI.LlmModelInfo> models, bool needsModel = false)
     {
         Console.Write($"  {provider.DisplayName,-30} ");
-        WriteColored(available ? ConsoleColor.Green : ConsoleColor.DarkGray, available ? Strings.Get("Cli.Ai.Status.Available") : Strings.Get("Cli.Ai.Status.NotAvailable"));
+        WriteColored(
+            available ? ConsoleColor.Green : needsModel ? ConsoleColor.Yellow : ConsoleColor.DarkGray,
+            Strings.Get(available ? "Cli.Ai.Status.Available" : needsModel ? "Cli.Ai.Status.NeedsModel" : "Cli.Ai.Status.NotAvailable"));
         foreach (var m in models.Take(30))
         {
             Console.WriteLine($"      {Safe(m.Id)}{(m.SizeBytes is { } s ? "  " + AiCommands.Gb(s) : string.Empty)}");

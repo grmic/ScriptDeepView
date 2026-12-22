@@ -57,6 +57,15 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      # llama.dll dépend du runtime Visual C++, absent d'un Windows neuf : on le joint, à côté de chaque variante de la bibliothèque.
+      - name: Runtime Visual C++ (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          redist="$(ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT | sort -V | tail -1)"
+          mkdir vcruntime
+          cp "$redist"/{msvcp140,vcruntime140,vcruntime140_1}.dll "${redist%.CRT}.OpenMP/vcomp140.dll" vcruntime/
+          ls -l vcruntime
+
       - name: Ligne de commande (sdv)
         run: |
           dotnet publish src/ScriptDeepView.Cli -c Release -r "$RID" --self-contained -o "out/sdv-$VERSION-$RID"
@@ -71,6 +80,26 @@ jobs:
           else
             dotnet publish src/ScriptDeepView.Desktop -c Release -r "$RID" --self-contained -o "out/ScriptDeepView-$VERSION-$RID"
           fi
+
+      - name: Ajout du runtime Visual C++ (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          for dir in out/*/runtimes/win-x64/native/*/; do
+            cp vcruntime/*.dll "$dir"
+          done
+
+      # « ai status » charge vraiment llama.cpp et échoue si c'est impossible.
+      - name: Le moteur IA intégré se charge
+        if: runner.os != 'Windows'
+        run: '"out/sdv-$VERSION-$RID/sdv" ai status'
+
+      # Sous Windows, dans un conteneur sans Visual C++ : le runner l'a déjà et masquerait un oubli.
+      - name: Le moteur IA intégré se charge (Windows sans Visual C++)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          docker run --rm -v "${PWD}\out\sdv-$env:VERSION-$env:RID:C:\sdv" mcr.microsoft.com/windows/servercore:ltsc2025 cmd /c "(if exist C:\Windows\System32\msvcp140.dll exit 3) & C:\sdv\sdv.exe ai status"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # tar et ditto conservent le droit d'exécution et la signature.
       - name: Archives

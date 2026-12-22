@@ -49,6 +49,8 @@ Règles impératives :
   <data name="Cli.Ai.Hint" xml:space="preserve"><value>Installez un modèle intégré (sdv ai download), ou lancez Ollama ou LM Studio. État : sdv ai status.</value></data>
   <data name="Cli.Ai.MaxFiles" xml:space="preserve"><value>Nombre maximal de nouveaux scripts envoyés à l'IA.</value></data>
   <data name="Cli.Ai.Model" xml:space="preserve"><value>Modèle à utiliser (par défaut : celui recommandé pour cette machine s'il est installé). Également : SDV_AI_MODEL.</value></data>
+  <data name="Cli.Ai.EngineError" xml:space="preserve"><value>Le moteur intégré ne se charge pas : {0}</value></data>
+  <data name="Cli.Ai.EngineErrorWindows" xml:space="preserve"><value>Le moteur intégré ne se charge pas : {0} Installez le composant Microsoft Visual C++ (https://aka.ms/vs/17/release/vc_redist.x64.exe), puis relancez le programme.</value></data>
   <data name="Cli.Ai.NoEmbeddedModel" xml:space="preserve"><value>Aucun modèle GGUF dans {0}. Installez-en un avec « sdv ai download ».</value></data>
   <data name="Cli.Ai.NoModel" xml:space="preserve"><value>Aucun modèle installé dans {0}. Voir : sdv ai status.</value></data>
   <data name="Cli.Ai.NoRedact" xml:space="preserve"><value>N'efface pas les secrets (mots de passe, jetons) avant l'envoi à l'IA.</value></data>
@@ -68,6 +70,7 @@ Règles impératives :
   <data name="Cli.Ai.Status.Description" xml:space="preserve"><value>Affiche le matériel, le modèle recommandé et les fournisseurs disponibles.</value></data>
   <data name="Cli.Ai.Status.Hardware" xml:space="preserve"><value>Machine : {0} de mémoire, {1} cœurs, accélération {2} {3}</value></data>
   <data name="Cli.Ai.Status.Installed" xml:space="preserve"><value>installé (moteur intégré)</value></data>
+  <data name="Cli.Ai.Status.NeedsModel" xml:space="preserve"><value>moteur prêt, modèle à installer (sdv ai download)</value></data>
   <data name="Cli.Ai.Status.NotAvailable" xml:space="preserve"><value>indisponible</value></data>
   <data name="Cli.Ai.Status.Providers" xml:space="preserve"><value>Fournisseurs :</value></data>
   <data name="Cli.Ai.Status.Recommended" xml:space="preserve"><value>Modèle recommandé : {0} (Ollama : {1})</value></data>

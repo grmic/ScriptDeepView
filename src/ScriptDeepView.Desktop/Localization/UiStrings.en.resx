@@ -59,6 +59,8 @@
   <data name="Rules.PickFile" xml:space="preserve"><value>Choose a YAML rule file</value></data>
   <data name="Common.Gb" xml:space="preserve"><value>{0} GB</value></data>
   <data name="Ai.Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Ai.NeedsModel" xml:space="preserve"><value>Model to install</value></data>
+  <data name="Ai.NeedsModelHint" xml:space="preserve"><value>The engine is ready. Download a model from the list below.</value></data>
   <data name="Ai.NotAvailable" xml:space="preserve"><value>Unavailable</value></data>
   <data name="Ai.Recommended" xml:space="preserve"><value>Recommended</value></data>
   <data name="Ai.TooBig" xml:space="preserve"><value>Too big for this computer</value></data>

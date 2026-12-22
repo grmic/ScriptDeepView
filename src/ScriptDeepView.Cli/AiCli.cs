@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using ScriptDeepView.AI;
 using ScriptDeepView.AI.Analysis;
+using ScriptDeepView.AI.Embedded;
 using ScriptDeepView.AI.Hardware;
 using ScriptDeepView.AI.Models;
 using ScriptDeepView.Application;
@@ -122,6 +123,7 @@ internal static class AiCommands
             var rec = new ModelAdvisor().Recommend(hardware);
             ConsoleOutput.PrintHardware(hardware, rec);
 
+            var exitCode = CliCommands.ExitOk;
             Console.WriteLine();
             Console.WriteLine(Strings.Get("Cli.Ai.Status.Providers"));
             foreach (var id in LlmProviderFactory.ProviderIds)
@@ -131,7 +133,14 @@ internal static class AiCommands
                 {
                     var available = await p.IsAvailableAsync(ct);
                     IReadOnlyList<LlmModelInfo> models = available ? await p.ListModelsAsync(ct) : [];
-                    ConsoleOutput.PrintProvider(p, available, models);
+                    var embedded = p as EmbeddedLlmProvider;
+                    var engineError = embedded?.CheckEngine();
+                    ConsoleOutput.PrintProvider(p, available, models, needsModel: embedded is { HasModel: false } && engineError is null);
+                    if (engineError is not null)
+                    {
+                        ConsoleOutput.Error("    " + ConsoleOutput.Safe(embedded!.UnavailableReason!));
+                        exitCode = CliCommands.ExitError;
+                    }
                 }
                 catch (LlmException ex)
                 {
@@ -153,7 +162,7 @@ internal static class AiCommands
                 Console.WriteLine($" {mark} {m.Id,-12} {Gb(m.SizeBytes),8}  ollama: {m.OllamaTag,-12} {(installed ? Strings.Get("Cli.Ai.Status.Installed") : string.Empty)}");
             }
 
-            return CliCommands.ExitOk;
+            return exitCode;
         });
         return command;
     }

@@ -25,6 +25,7 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
 
     private static readonly Lock NativeConfigLock = new();
     private static bool _nativeConfigured;
+    private static readonly Lazy<string?> EngineError = new(LoadEngine);
 
     public EmbeddedLlmProvider(string modelsDirectory, HardwareProfile hardware)
     {
@@ -73,7 +74,33 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
     public bool IsLocal => true;
 
     public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(Directory.Exists(_modelsDirectory) && Directory.EnumerateFiles(_modelsDirectory, "*.gguf").Any());
+        Task.FromResult(HasModel && CheckEngine() is null);
+
+    /// <summary>Vrai si au moins un modèle GGUF est présent.</summary>
+    public bool HasModel => Directory.Exists(_modelsDirectory) && Directory.EnumerateFiles(_modelsDirectory, "*.gguf").Any();
+
+    /// <summary>Charge la bibliothèque llama.cpp (une seule fois). Renvoie la cause de l'échec, ou <c>null</c> si le moteur fonctionne.</summary>
+    public string? CheckEngine() => EngineError.Value;
+
+    /// <summary>Raison pour laquelle le moteur n'est pas utilisable (bibliothèque non chargée ou aucun modèle), ou <c>null</c>.</summary>
+    public string? UnavailableReason =>
+        CheckEngine() is { } error ? Core.Localization.Strings.Format(OperatingSystem.IsWindows() ? "Cli.Ai.EngineErrorWindows" : "Cli.Ai.EngineError", error)
+        : HasModel ? null
+        : Core.Localization.Strings.Format("Cli.Ai.NoEmbeddedModel", _modelsDirectory);
+
+    private static string? LoadEngine()
+    {
+        try
+        {
+            _ = NativeApi.llama_max_devices();
+            return null;
+        }
+        catch (Exception ex) when (ex is TypeInitializationException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or LLama.Exceptions.RuntimeError)
+        {
+            // Première ligne seulement : LLamaSharp ajoute de longs conseils destinés aux développeurs.
+            return (ex.InnerException ?? ex).Message.Split('\n')[0].Trim();
+        }
+    }
 
     public Task<IReadOnlyList<LlmModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
     {
