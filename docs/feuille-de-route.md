@@ -32,6 +32,5 @@
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.
-- Moteur intégré avec CUDA ou Vulkan (paquets LLamaSharp dédiés).
 
 - **Interface web** (ASP.NET Core / Blazor) réutilisant `ScanService` : à cadrer (authentification, emplacements autorisés côté serveur, multi-utilisateur).

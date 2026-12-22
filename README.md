@@ -6,7 +6,7 @@ ScriptDeepView découvre tous les scripts présents dans les emplacements choisi
 - l'analyse du point de vue de la **sécurité** (exécution dynamique, téléchargement puis exécution, désactivation des protections…) ;
 - détecte les **secrets** : mots de passe, clés et jetons d'API, chaînes de connexion, clés privées. Leurs valeurs sont masquées partout ;
 - repère le **code bogué ou peu optimisé** ;
-- rédige une **description de sa fonction** et donne un second avis grâce à une **IA locale** : moteur intégré (llama.cpp, Metal sur Apple Silicon), Ollama ou LM Studio, avec un modèle recommandé selon la machine ;
+- rédige une **description de sa fonction** et donne un second avis grâce à une **IA locale** : moteur intégré (llama.cpp, Metal sur Apple Silicon, Vulkan sur carte NVIDIA ou AMD), Ollama ou LM Studio, avec un modèle recommandé selon la machine ;
 - **apprend** les langages que vous lui indiquez pour les scripts qu'il ne reconnaît pas.
 
 Les résultats sont enregistrés dans une base **SQLite** : historique des scans, et un fichier dont le contenu n'a pas changé n'est pas réanalysé.

@@ -185,6 +185,11 @@ public sealed partial class AiViewModel : ViewModelBase
             foreach (var s in _statuses)
             {
                 var detail = s.NeedsModel ? Loc.Get("Ai.NeedsModelHint") : s.Error ?? (s.Available ? Loc.Format("Ai.ModelCount", s.Models.Count) : string.Empty);
+                if (s.Device is not null)
+                {
+                    detail = $"{s.Device} · {detail}";
+                }
+
                 Providers.Add(new ProviderRow(s.Id, s.DisplayName, s.Available, detail, s.NeedsModel));
             }
 

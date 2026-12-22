@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using ScriptDeepView.AI;
+using ScriptDeepView.AI.Hardware;
 using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.AI.Providers;
 
@@ -109,6 +110,25 @@ public class AiProviderTests
         var embedded = (await Application.AiSetup.ProbeProvidersAsync(modelsDirectory: empty, ct: Ct)).Single(s => s.Id == "embedded");
         Assert.False(embedded.Available);
         Assert.True(embedded.NeedsModel, embedded.Error);
+    }
+
+    [Theory]
+    [InlineData(6.0, 2.5, true)]
+    [InlineData(6.0, 5.2, false)]
+    [InlineData(12.0, 5.2, true)]
+    public void Gpu_is_used_only_when_the_model_fits_with_its_working_memory(double gpuGiB, double modelGiB, bool fits)
+    {
+        const long GiB = 1024L * 1024 * 1024;
+        var gpu = new ScriptDeepView.AI.Embedded.EngineDevice("Vulkan0", "RTX", (long)(gpuGiB * GiB));
+        Assert.Equal(fits, gpu.Fits((long)(modelGiB * GiB)));
+    }
+
+    [Fact]
+    public void Embedded_engine_reports_metal_on_apple_silicon()
+    {
+        var empty = Path.Combine(Path.GetTempPath(), "sdv-tests-" + Guid.NewGuid().ToString("N"));
+        using var p = new ScriptDeepView.AI.Embedded.EmbeddedLlmProvider(empty, new HardwareProfile(16L << 30, 6L << 30, Accelerator.Metal, 8, "Apple M3"));
+        Assert.Contains("Apple M3", p.DescribeDevice(), StringComparison.Ordinal);
     }
 
     [Fact]

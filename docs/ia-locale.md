@@ -13,7 +13,7 @@ L'analyse statique reste la référence : elle est déterministe, rapide, et c'e
 
 | Fournisseur | Option | Adresse par défaut | Remarques |
 |---|---|---|---|
-| Moteur intégré | `--ai-provider embedded` | — | llama.cpp via [LLamaSharp](https://github.com/SciSharp/LLamaSharp), modèles GGUF. Metal sur Apple Silicon, CPU ailleurs. Aucun service à installer. |
+| Moteur intégré | `--ai-provider embedded` | — | llama.cpp via [LLamaSharp](https://github.com/SciSharp/LLamaSharp), modèles GGUF. Metal sur Apple Silicon ; sous Windows et Linux, Vulkan sur une carte graphique dédiée (NVIDIA, AMD), sinon CPU. Aucun service à installer. |
 | [Ollama](https://ollama.com) | `--ai-provider ollama` | `http://localhost:11434` | API native `/api/chat`, sortie structurée par schéma JSON. |
 | [LM Studio](https://lmstudio.ai) | `--ai-provider lmstudio` | `http://localhost:1234/v1` | API compatible OpenAI ; fonctionne aussi avec llama.cpp server, vLLM, LocalAI… |
 
@@ -117,5 +117,6 @@ Tests : `AiSecurityTests`, `AiProviderTests`, `AiAnalysisTests`.
 
 - La qualité dépend du modèle : un 2B décrit correctement un script simple mais rate des subtilités ; un 9B ou plus est conseillé.
 - Sur CPU seul, compter de quelques secondes à plus d'une minute par script.
-- Le moteur intégré inclut Metal (macOS) et le CPU. Pour CUDA ou Vulkan, utilisez Ollama ou LM Studio (le paquet `LLamaSharp.Backend.Cuda12` pourra être ajouté plus tard).
+- Le moteur intégré utilise Metal (macOS) ou Vulkan (Windows, Linux) : le pilote de la carte graphique suffit. La carte dédiée la plus dotée en mémoire est choisie ; un GPU intégré au processeur est ignoré. Si le modèle plus 1,5 Go ne tient pas dans 90 % de la mémoire vidéo, le processeur est utilisé.
+- Le matériel réellement utilisé s'affiche dans l'écran « IA locale », dans `sdv ai status` et au début de chaque scan. `SDV_LLAMA_GPU=0` impose le processeur (à définir avant de lancer le programme).
 - `sdv ai analyze` ne relit pas les entrées d'archives : relancez un scan avec `--ai --archives`.

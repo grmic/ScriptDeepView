@@ -69,7 +69,7 @@ Les 117 règles livrées et vos règles personnelles, filtrables par texte, fami
 
 ![Écran IA locale](images/5-ia.png)
 
-- **Cette machine** : mémoire, cœurs, accélération (Metal, CUDA ou processeur) et **modèle recommandé**.
+- **Cette machine** : mémoire, cœurs, accélération (Metal, GPU NVIDIA ou processeur) et **modèle recommandé**.
 - **Réglages** : utilisation de l'IA lors des scans, fournisseur (automatique, moteur intégré, Ollama, LM Studio), modèle (automatique = le modèle recommandé s'il est installé), adresse du service, limites. Une **adresse distante** demande une confirmation explicite : le contenu des scripts quitterait alors la machine.
 - **Fournisseurs** : « Tester les fournisseurs » indique lesquels répondent et combien de modèles ils proposent.
 - **Modèles pour le moteur intégré** : téléchargement après confirmation (taille, source Hugging Face, dossier), avec avancement et annulation ; l'empreinte SHA-256 est vérifiée. Pour Ollama, le nom à utiliser avec `ollama pull` est indiqué.

@@ -1,0 +1,9 @@
+<Project>
+  <!-- Publication pour un système précis : retire les bibliothèques llama.cpp des autres systèmes (archives bien plus légères). -->
+  <Target Name="RemoveForeignLlamaRuntimes" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != '' and '$(PublishDir)' != ''">
+    <ItemGroup>
+      <_ForeignRid Include="linux-arm64;linux-musl-x64;linux-x64;osx-arm64;osx-x64;win-arm64;win-x64" Exclude="$(RuntimeIdentifier)" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_ForeignRid->'$(PublishDir)runtimes/%(Identity)')" />
+  </Target>
+</Project>

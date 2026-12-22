@@ -6,6 +6,8 @@
     <!-- Moteur llama.cpp. Le paquet CPU contient aussi Metal pour macOS Apple Silicon. -->
     <PackageReference Include="LLamaSharp" />
     <PackageReference Include="LLamaSharp.Backend.Cpu" />
+    <!-- GPU NVIDIA et AMD sous Windows et Linux, sans runtime à installer (contrairement à CUDA) : le pilote suffit. -->
+    <PackageReference Include="LLamaSharp.Backend.Vulkan" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ScriptDeepView.Tests" />

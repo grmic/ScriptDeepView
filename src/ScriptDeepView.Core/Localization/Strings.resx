@@ -49,6 +49,9 @@ Règles impératives :
   <data name="Cli.Ai.Hint" xml:space="preserve"><value>Installez un modèle intégré (sdv ai download), ou lancez Ollama ou LM Studio. État : sdv ai status.</value></data>
   <data name="Cli.Ai.MaxFiles" xml:space="preserve"><value>Nombre maximal de nouveaux scripts envoyés à l'IA.</value></data>
   <data name="Cli.Ai.Model" xml:space="preserve"><value>Modèle à utiliser (par défaut : celui recommandé pour cette machine s'il est installé). Également : SDV_AI_MODEL.</value></data>
+  <data name="Cli.Ai.Device.Cpu" xml:space="preserve"><value>processeur (CPU)</value></data>
+  <data name="Cli.Ai.Device.Gpu" xml:space="preserve"><value>carte graphique {0} ({1})</value></data>
+  <data name="Cli.Ai.Device.TooBig" xml:space="preserve"><value>processeur (CPU) : modèle trop gros pour la carte graphique {0}</value></data>
   <data name="Cli.Ai.EngineError" xml:space="preserve"><value>Le moteur intégré ne se charge pas : {0}</value></data>
   <data name="Cli.Ai.EngineErrorWindows" xml:space="preserve"><value>Le moteur intégré ne se charge pas : {0} Installez le composant Microsoft Visual C++ (https://aka.ms/vs/17/release/vc_redist.x64.exe), puis relancez le programme.</value></data>
   <data name="Cli.Ai.NoEmbeddedModel" xml:space="preserve"><value>Aucun modèle GGUF dans {0}. Installez-en un avec « sdv ai download ».</value></data>
@@ -157,7 +160,7 @@ Règles impératives :
   <data name="Cli.Warning.PathNotFound" xml:space="preserve"><value>Emplacement introuvable : {0}</value></data>
   <data name="Cli.Yes" xml:space="preserve"><value>o</value></data>
   <data name="Enum.Accelerator.Cpu" xml:space="preserve"><value>CPU</value></data>
-  <data name="Enum.Accelerator.Cuda" xml:space="preserve"><value>CUDA (GPU NVIDIA)</value></data>
+  <data name="Enum.Accelerator.Cuda" xml:space="preserve"><value>GPU NVIDIA</value></data>
   <data name="Enum.Accelerator.Metal" xml:space="preserve"><value>Metal (GPU Apple)</value></data>
   <data name="Enum.AiVerdict.Confirmed" xml:space="preserve"><value>confirmé</value></data>
   <data name="Enum.AiVerdict.FalsePositive" xml:space="preserve"><value>faux positif probable</value></data>

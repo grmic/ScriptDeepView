@@ -93,6 +93,14 @@ jobs:
         if: runner.os != 'Windows'
         run: '"out/sdv-$VERSION-$RID/sdv" ai status'
 
+      # Les runners n'ont pas de carte graphique : un GPU Vulkan logiciel (Mesa) vérifie que le moteur GPU se charge et trouve une carte.
+      - name: Le moteur GPU se charge (Linux, Vulkan logiciel)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1
+          GGML_VK_VISIBLE_DEVICES=0 "out/sdv-$VERSION-$RID/sdv" ai status | tee gpu.txt
+          grep -q '(Vulkan)' gpu.txt
+
       # Sous Windows, dans un conteneur sans Visual C++ : le runner l'a déjà et masquerait un oubli.
       - name: Le moteur IA intégré se charge (Windows sans Visual C++)
         if: runner.os == 'Windows'

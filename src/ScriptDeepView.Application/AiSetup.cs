@@ -39,8 +39,10 @@ public sealed record AiPreparation(AiScanOptions? Options, string? Error, string
 {
     public bool Succeeded => Options is not null;
 
-    /// <summary>Nom du fournisseur retenu.</summary>
-    public string? ProviderName => Options?.Analyzer.Provider.DisplayName;
+    /// <summary>Nom du fournisseur retenu, avec le matériel réellement utilisé pour le moteur intégré.</summary>
+    public string? ProviderName => Options?.Analyzer.Provider is EmbeddedLlmProvider embedded
+        ? $"{embedded.DisplayName}, {embedded.DescribeDevice(Model)}"
+        : Options?.Analyzer.Provider.DisplayName;
 
     /// <summary>Modèle retenu.</summary>
     public string? Model => Options?.Analyzer.Model;
@@ -51,6 +53,9 @@ public sealed record AiProviderStatus(string Id, string DisplayName, bool Availa
 {
     /// <summary>Le moteur intégré fonctionne, il ne lui manque qu'un modèle.</summary>
     public bool NeedsModel { get; init; }
+
+    /// <summary>Matériel utilisé par le moteur intégré (carte graphique ou processeur), ou <c>null</c>.</summary>
+    public string? Device { get; init; }
 }
 
 /// <summary>Choix du fournisseur et du modèle d'IA, indépendant de l'interface.</summary>
@@ -172,6 +177,7 @@ public static class AiSetup
                 result.Add(new AiProviderStatus(id, p.DisplayName, available, models, (p as EmbeddedLlmProvider)?.UnavailableReason)
                 {
                     NeedsModel = p is EmbeddedLlmProvider { HasModel: false } engine && engine.CheckEngine() is null,
+                    Device = p is EmbeddedLlmProvider e && e.CheckEngine() is null ? e.DescribeDevice() : null,
                 });
             }
             catch (LlmException ex)

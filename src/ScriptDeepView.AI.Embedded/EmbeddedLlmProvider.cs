@@ -11,7 +11,8 @@ namespace ScriptDeepView.AI.Embedded;
 
 /// <summary>
 /// Moteur embarqué : llama.cpp via LLamaSharp, modèles GGUF stockés localement. Aucun service externe, aucune connexion réseau.
-/// Les couches sont placées sur le GPU avec Metal (Apple Silicon) ; sur CPU sinon.
+/// Les couches sont placées sur le GPU avec Metal (Apple Silicon) ou Vulkan (carte dédiée, si le modèle y tient) ; sur CPU sinon.
+/// <c>SDV_LLAMA_GPU=0</c> impose le processeur.
 /// La sortie est contrainte par une grammaire JSON (GBNF) : le modèle ne peut produire qu'un objet JSON.
 /// </summary>
 public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
@@ -26,6 +27,7 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
     private static readonly Lock NativeConfigLock = new();
     private static bool _nativeConfigured;
     private static readonly Lazy<string?> EngineError = new(LoadEngine);
+    private static readonly Lazy<EngineDevice?> Gpu = new(EngineDevice.FindDiscreteGpu);
 
     public EmbeddedLlmProvider(string modelsDirectory, HardwareProfile hardware)
     {
@@ -48,6 +50,11 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             }
 
             _nativeConfigured = true;
+            if (GpuDisabled)
+            {
+                NativeLibraryConfig.All.WithVulkan(false);
+            }
+
             if (Environment.GetEnvironmentVariable("SDV_LLAMA_LOG") == "1")
             {
                 return;
@@ -87,6 +94,28 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
         CheckEngine() is { } error ? Core.Localization.Strings.Format(OperatingSystem.IsWindows() ? "Cli.Ai.EngineErrorWindows" : "Cli.Ai.EngineError", error)
         : HasModel ? null
         : Core.Localization.Strings.Format("Cli.Ai.NoEmbeddedModel", _modelsDirectory);
+
+    /// <summary>Matériel qui exécutera ce modèle, tel que le moteur le voit : carte graphique ou processeur.</summary>
+    public string DescribeDevice(string? model = null)
+    {
+        if (UseMetal)
+        {
+            return Core.Localization.Strings.Format("Cli.Ai.Device.Gpu", _hardware.GpuName ?? "Apple Silicon", "Metal");
+        }
+
+        if (CheckEngine() is not null || Gpu.Value is not { } gpu)
+        {
+            return Core.Localization.Strings.Get("Cli.Ai.Device.Cpu");
+        }
+
+        return model is null || gpu.Fits(new FileInfo(ResolveModelPath(model)).Length)
+            ? Core.Localization.Strings.Format("Cli.Ai.Device.Gpu", gpu.Description, "Vulkan")
+            : Core.Localization.Strings.Format("Cli.Ai.Device.TooBig", gpu.Description);
+    }
+
+    private static bool GpuDisabled => Environment.GetEnvironmentVariable("SDV_LLAMA_GPU") == "0";
+
+    private bool UseMetal => _hardware.Accelerator == Accelerator.Metal && !GpuDisabled;
 
     private static string? LoadEngine()
     {
@@ -194,13 +223,26 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
 
         _weights?.Dispose();
         _weights = null;
+        var gpu = !UseMetal && CheckEngine() is null && Gpu.Value is { } device && device.Fits(new FileInfo(path).Length) ? device : null;
         _params = new ModelParams(path)
         {
             ContextSize = (uint)contextLength,
-            // Metal / CUDA : tout le modèle sur le GPU ; CPU : aucune couche.
-            GpuLayerCount = _hardware.Accelerator == Accelerator.Cpu ? 0 : 999,
+            // Tout le modèle sur le GPU (Metal, ou carte Vulkan dédiée où il tient), ou aucune couche.
+            GpuLayerCount = gpu is not null || UseMetal ? 999 : 0,
             Threads = Math.Max(1, Environment.ProcessorCount - 1),
         };
+        if (gpu is not null)
+        {
+            // Une seule carte, choisie explicitement : un PC portable a souvent aussi un GPU intégré.
+            _params.Devices.Add(gpu.Id);
+            _params.SplitMode = GPUSplitMode.None;
+        }
+        else if (!UseMetal)
+        {
+            // Sans cela, llama.cpp déporterait quand même une partie des calculs sur un GPU Vulkan.
+            _params.OpOffload = false;
+            _params.NoKqvOffload = true;
+        }
 
         try
         {

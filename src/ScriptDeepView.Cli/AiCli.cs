@@ -136,6 +136,11 @@ internal static class AiCommands
                     var embedded = p as EmbeddedLlmProvider;
                     var engineError = embedded?.CheckEngine();
                     ConsoleOutput.PrintProvider(p, available, models, needsModel: embedded is { HasModel: false } && engineError is null);
+                    if (embedded is not null && engineError is null)
+                    {
+                        Console.WriteLine("      " + ConsoleOutput.Safe(embedded.DescribeDevice()));
+                    }
+
                     if (engineError is not null)
                     {
                         ConsoleOutput.Error("    " + ConsoleOutput.Safe(embedded!.UnavailableReason!));
