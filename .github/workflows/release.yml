@@ -22,6 +22,8 @@ jobs:
   build:
     name: Exécutables (${{ matrix.rid }})
     strategy:
+      # Un système en échec n'arrête pas les autres.
+      fail-fast: false
       matrix:
         include:
           - { os: windows-latest, rid: win-x64 }
@@ -141,7 +143,8 @@ jobs:
 
   publish:
     name: Ajout à la release
-    if: github.event_name == 'release'
+    # Même si un système a échoué (machine macOS indisponible…), les autres fichiers sont joints. Relancer les jobs en échec complète la release.
+    if: github.event_name == 'release' && !cancelled()
     needs: build
     runs-on: ubuntu-latest
     permissions:
