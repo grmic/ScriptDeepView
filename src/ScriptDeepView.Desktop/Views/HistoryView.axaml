@@ -9,6 +9,7 @@
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
         <Button Content="{loc:Tr History.Open}" Command="{Binding OpenCommand}" Classes="accent" />
         <Button Content="{loc:Tr Common.Delete}" Command="{Binding DeleteCommand}" />
+        <Button Content="{loc:Tr History.DeleteAll}" Command="{Binding DeleteAllCommand}" />
         <Button Content="{loc:Tr Common.Refresh}" Command="{Binding RefreshCommand}" Margin="0" />
       </StackPanel>
       <TextBlock Classes="h1" Text="{loc:Tr History.Title}" />

@@ -64,7 +64,17 @@ public class HeadlessUiTests
                 await Settle(800);
                 Assert.Same(vm.Results, vm.SelectedPage.Page);
                 Assert.NotEmpty(vm.Results.Findings);
+                vm.Results.Selected!.Annotation.Status = Storage.Entities.FindingStatus.Positive;
+                vm.Results.Selected.Annotation.Comment = "Vu avec l'équipe : à remplacer par le paquet officiel.";
+                vm.Results.Selected.Script!.IsChecked = true;
+                await Settle();
                 Capture(window, screenshots, "2-resultats");
+
+                var tabs = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<TabControl>().Single();
+                tabs.SelectedIndex = 1;
+                await Settle();
+                Capture(window, screenshots, "2b-scripts");
+                tabs.SelectedIndex = 0;
 
                 // Second scan après correction d'un script, pour la comparaison.
                 File.WriteAllText(dir.Combine("scripts/maintenance.ps1"), "Write-Output 'ok'\n");
@@ -86,6 +96,17 @@ public class HeadlessUiTests
                 vm.Navigate(vm.Ai);
                 await Settle(1500);
                 Capture(window, screenshots, "5-ia");
+
+                await using (var store = await env.OpenStoreAsync())
+                {
+                    await store.AddBenchmarkAsync(Benchmark("qwen3.5-9b", "NVIDIA GeForce RTX 3060 Laptop GPU (Vulkan)", 38.4));
+                    await store.AddBenchmarkAsync(Benchmark("qwen3.5-9b", "processeur", 6.2));
+                }
+
+                vm.Navigate(vm.Benchmarks);
+                await Settle(500);
+                Assert.Equal(2, vm.Benchmarks.Summaries.Count);
+                Capture(window, screenshots, "10-performances");
 
                 vm.Navigate(vm.Languages, reload: false);
                 await vm.Languages.LoadAsync(scanId);
@@ -113,6 +134,19 @@ public class HeadlessUiTests
             TestContext.Current.CancellationToken);
         Assert.True(ok);
     }
+
+    private static Storage.Entities.AiBenchmarkEntity Benchmark(string model, string device, double speed) => new()
+    {
+        CreatedAtUtc = DateTime.UtcNow,
+        Provider = "embedded",
+        Model = model,
+        Device = device,
+        ToolVersion = "0.5.0",
+        Scripts = 4,
+        CompletionTokens = 1600,
+        GenerationMs = (long)(1600 / speed * 1000),
+        TokensPerSecond = speed,
+    };
 
     private static async Task Settle(int ms = 200)
     {

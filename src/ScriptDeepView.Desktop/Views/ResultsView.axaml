@@ -8,6 +8,8 @@
     <StackPanel Grid.Row="0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <CheckBox Content="{loc:Tr Results.ExportSelectionOnly}" IsChecked="{Binding ExportSelectionOnly}" IsEnabled="{Binding HasChecked}"
+                    ToolTip.Tip="{loc:Tr Results.ExportSelectionHelp}" Margin="0,0,12,0" />
           <TextBlock Text="{loc:Tr Results.Export}" VerticalAlignment="Center" Margin="0,0,8,0" />
           <Button Content="HTML" Command="{Binding ExportCommand}" CommandParameter="Html" ToolTip.Tip="{loc:Tr Results.ExportHtml}" />
           <Button Content="JSON" Command="{Binding ExportCommand}" CommandParameter="Json" />
@@ -15,7 +17,10 @@
         </StackPanel>
         <TextBlock Classes="h1" Text="{loc:Tr Results.Title}" />
       </DockPanel>
-      <TextBlock Text="{Binding Header}" Classes="muted" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{Binding SourceText}" Command="{Binding BackToSourceCommand}" IsVisible="{Binding HasSource}" Margin="0,4,0,0" />
+        <TextBlock Text="{Binding Header}" Classes="muted" VerticalAlignment="Center" />
+      </DockPanel>
       <TextBlock Text="{loc:Tr Results.Empty}" Classes="muted" IsVisible="{Binding !HasReport}" Margin="0,8" />
       <ItemsControl ItemsSource="{Binding SeverityTotals}" Margin="0,8,0,0">
         <ItemsControl.ItemsPanel>
@@ -39,15 +44,39 @@
       <ComboBox ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding Category}" Width="140" Margin="0,0,12,4" />
       <TextBlock Text="{loc:Tr Results.Language}" VerticalAlignment="Center" Margin="0,0,6,4" />
       <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" Width="140" Margin="0,0,12,4" />
-      <CheckBox Content="{loc:Tr Results.IncludeAi}" IsChecked="{Binding IncludeAi}" Margin="0,0,0,4" />
+      <CheckBox Content="{loc:Tr Results.IncludeAi}" IsChecked="{Binding IncludeAi}" Margin="0,0,12,4" />
+      <CheckBox Content="{loc:Tr Results.ShowFalsePositives}" IsChecked="{Binding ShowFalsePositives}" Margin="0,0,0,4" />
     </WrapPanel>
-    <TextBlock Grid.Row="2" Text="{Binding CountText}" Classes="muted" FontSize="12" Margin="0,0,0,4" />
+    <WrapPanel Grid.Row="2" Margin="0,0,0,4" IsEnabled="{Binding HasReport}">
+      <TextBlock Text="{Binding CheckedText}" VerticalAlignment="Center" Margin="0,0,12,4" />
+      <Button Content="{loc:Tr Results.AnalyzeWithoutAi}" Command="{Binding AnalyzeCommand}" CommandParameter="static" ToolTip.Tip="{loc:Tr Results.AnalyzeHelp}" Margin="0,0,8,4" />
+      <Button Content="{loc:Tr Results.AnalyzeWithAi}" Command="{Binding AnalyzeCommand}" CommandParameter="ai" ToolTip.Tip="{loc:Tr Results.AnalyzeHelp}" Margin="0,0,8,4" />
+      <DropDownButton Content="{loc:Tr Results.Delete}" Margin="0,0,0,4">
+        <DropDownButton.Flyout>
+          <MenuFlyout>
+            <MenuItem Header="{loc:Tr Results.DeleteChecked}" Command="{Binding DeleteCheckedCommand}" />
+            <MenuItem Header="{loc:Tr Results.DeleteScan}" Command="{Binding DeleteScanCommand}" />
+            <MenuItem Header="{loc:Tr Results.DeleteAll}" Command="{Binding DeleteAllCommand}" />
+          </MenuFlyout>
+        </DropDownButton.Flyout>
+      </DropDownButton>
+    </WrapPanel>
 
-    <Grid Grid.Row="3" RowDefinitions="*,6,Auto">
-      <DataGrid Grid.Row="0" ItemsSource="{Binding Findings}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+    <TabControl Grid.Row="3" Padding="0">
+    <TabItem Header="{loc:Tr Results.Tab.Findings}" FontSize="15" MinHeight="34">
+    <Grid RowDefinitions="Auto,*,6,Auto">
+      <TextBlock Grid.Row="0" Text="{Binding CountText}" Classes="muted" FontSize="12" Margin="0,4" />
+      <DataGrid Grid.Row="1" ItemsSource="{Binding Findings}" SelectedItem="{Binding Selected}" IsReadOnly="True"
                 CanUserReorderColumns="True" CanUserResizeColumns="True" CanUserSortColumns="True"
                 GridLinesVisibility="Horizontal" HeadersVisibility="Column">
         <DataGrid.Columns>
+          <DataGridTemplateColumn Width="44" CanUserResize="False">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:FindingRow">
+                <CheckBox IsChecked="{Binding Script.IsChecked}" HorizontalAlignment="Center" MinWidth="0" Padding="0" ToolTip.Tip="{loc:Tr Results.CheckScript}" />
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
           <DataGridTemplateColumn Header="{loc:Tr Results.Col.Severity}" SortMemberPath="Severity" Width="110">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate x:DataType="vm:FindingRow">
@@ -59,14 +88,15 @@
           </DataGridTemplateColumn>
           <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Status}" Binding="{Binding Annotation.StatusLabel}" Width="125" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Line}" Binding="{Binding Line}" Width="72" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Category}" Binding="{Binding CategoryLabel}" Width="100" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Rule}" Binding="{Binding RuleId}" Width="130" />
         </DataGrid.Columns>
       </DataGrid>
-      <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent" />
-      <Border Grid.Row="2" Classes="card" IsVisible="{Binding HasSelection}" MaxHeight="360" Margin="0">
+      <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="Transparent" />
+      <Border Grid.Row="3" Classes="card" IsVisible="{Binding HasSelection}" MaxHeight="300" Margin="0">
         <ScrollViewer>
           <StackPanel Spacing="4" DataContext="{Binding Selected}" x:DataType="vm:FindingRow">
             <DockPanel>
@@ -77,6 +107,18 @@
               <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
             </DockPanel>
             <SelectableTextBlock Text="{Binding Path}" Classes="mono" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                <Button Content="{loc:Tr Results.StatusToReview}" Classes.accent="{Binding Annotation.IsToReview}" CommandParameter="ToReview"
+                        Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).SetFindingStatusCommand}" Margin="0,0,4,0" />
+                <Button Content="{loc:Tr Results.StatusPositive}" Classes.accent="{Binding Annotation.IsPositive}" CommandParameter="Positive"
+                        Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).SetFindingStatusCommand}" Margin="0,0,4,0" />
+                <Button Content="{loc:Tr Results.StatusFalsePositive}" Classes.accent="{Binding Annotation.IsFalsePositive}" CommandParameter="FalsePositive"
+                        Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).SetFindingStatusCommand}" Margin="0,0,12,0" />
+              </StackPanel>
+              <TextBox Grid.Column="1" Text="{Binding Annotation.Comment}" PlaceholderText="{loc:Tr Results.Comment}" AcceptsReturn="True" TextWrapping="Wrap"
+                       MaxLength="4000" MaxHeight="110" ToolTip.Tip="{loc:Tr Results.AnnotationHelp}" />
+            </Grid>
             <TextBlock Classes="muted" FontSize="12">
               <Run Text="{Binding RuleId}" /><Run Text=" · " /><Run Text="{Binding Source}" /><Run Text=" · " /><Run Text="{Binding LanguageLabel}" />
             </TextBlock>
@@ -94,6 +136,33 @@
         </ScrollViewer>
       </Border>
     </Grid>
+    </TabItem>
+    <TabItem Header="{loc:Tr Results.Tab.Scripts}" FontSize="15" MinHeight="34">
+      <Grid RowDefinitions="Auto,*">
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
+          <Button Content="{loc:Tr Results.CheckAll}" Command="{Binding CheckAllCommand}" />
+          <Button Content="{loc:Tr Results.UncheckAll}" Command="{Binding UncheckAllCommand}" />
+        </StackPanel>
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Scripts}" IsReadOnly="True" CanUserSortColumns="True" CanUserResizeColumns="True"
+                  GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Width="44" CanUserResize="False">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:ScriptItemViewModel">
+                  <CheckBox IsChecked="{Binding IsChecked}" HorizontalAlignment="Center" MinWidth="0" Padding="0" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" />
+            <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
+            <DataGridTextColumn Header="{loc:Tr Results.Col.FindingCount}" Binding="{Binding FindingCount}" Width="100" />
+            <DataGridTextColumn Header="{loc:Tr Results.AiSummary}" Binding="{Binding Summary}" Width="2*" />
+            <DataGridTextColumn Header="{loc:Tr Results.Col.Path}" Binding="{Binding Path}" Width="2*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Grid>
+    </TabItem>
+    </TabControl>
     <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,6,0,0" />
   </Grid>
 </UserControl>

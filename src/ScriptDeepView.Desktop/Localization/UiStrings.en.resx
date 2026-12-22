@@ -222,4 +222,59 @@
   <data name="About.Description" xml:space="preserve"><value>Discovers scripts, identifies their language and version, describes what they do and finds security problems, bugs and inefficient code. Static analysis and local AI: nothing leaves the computer.</value></data>
   <data name="About.Runtime" xml:space="preserve"><value>.NET {0} · {1} · {2}</value></data>
   <data name="About.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Nav.Benchmarks" xml:space="preserve"><value>Performance</value></data>
+  <data name="Bench.Title" xml:space="preserve"><value>AI performance</value></data>
+  <data name="Bench.Intro" xml:space="preserve"><value>Generation speed measured during each AI scan, in tokens per second. With LM Studio, which only reports total time, reading the script is included.</value></data>
+  <data name="Bench.Empty" xml:space="preserve"><value>No measurement yet: run a scan with AI.</value></data>
+  <data name="Bench.Summary" xml:space="preserve"><value>By model and hardware</value></data>
+  <data name="Bench.History" xml:space="preserve"><value>All measurements</value></data>
+  <data name="Bench.Col.Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Bench.Col.Engine" xml:space="preserve"><value>Engine and hardware</value></data>
+  <data name="Bench.Col.Average" xml:space="preserve"><value>Average (tokens/s)</value></data>
+  <data name="Bench.Col.Best" xml:space="preserve"><value>Best</value></data>
+  <data name="Bench.Col.Runs" xml:space="preserve"><value>Runs</value></data>
+  <data name="Bench.Col.Scripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Bench.Col.Speed" xml:space="preserve"><value>Tokens/s</value></data>
+  <data name="Bench.Col.Tokens" xml:space="preserve"><value>Generated tokens</value></data>
+  <data name="Bench.Col.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Scan.Speed" xml:space="preserve"><value>{0} tokens/s</value></data>
+  <data name="Scan.SpeedAverage" xml:space="preserve"><value>{0} tokens/s on average</value></data>
+  <data name="Scan.SelectionWithAi" xml:space="preserve"><value>Analysis with AI of {0} script(s) selected in scan #{1}</value></data>
+  <data name="Scan.SelectionWithoutAi" xml:space="preserve"><value>Analysis without AI of {0} script(s) selected in scan #{1}</value></data>
+  <data name="Scan.SelectionMissing" xml:space="preserve"><value>{0} selected script(s) missing or unreadable.</value></data>
+  <data name="Results.Checked" xml:space="preserve"><value>{0} of {1} script(s) checked</value></data>
+  <data name="Results.NoneChecked" xml:space="preserve"><value>Check scripts to analyse them:</value></data>
+  <data name="Results.BackToSource" xml:space="preserve"><value>Back to scan #{0}</value></data>
+  <data name="Results.HiddenFalsePositives" xml:space="preserve"><value>{0} false positive(s) hidden</value></data>
+  <data name="Results.ScanRunning" xml:space="preserve"><value>A scan is running: wait for it to finish or cancel it.</value></data>
+  <data name="Results.AnnotationFailed" xml:space="preserve"><value>Status or comment not saved: {0}</value></data>
+  <data name="Results.DeleteTitle" xml:space="preserve"><value>Delete results</value></data>
+  <data name="Results.DeleteCheckedConfirm" xml:space="preserve"><value>Remove {0} script(s) from the results of scan #{1}? The files themselves are not touched.</value></data>
+  <data name="Results.DeletedChecked" xml:space="preserve"><value>{0} script(s) removed from the results.</value></data>
+  <data name="History.DeleteAll" xml:space="preserve"><value>Delete all…</value></data>
+  <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Permanently delete all scans and AI descriptions? Your scripts, statuses, comments, learned languages and performance measurements are kept.</value></data>
+  <data name="History.DeletedAll" xml:space="preserve"><value>All results have been deleted.</value></data>
+  <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Selection only</value></data>
+  <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limits the report to the checked scripts.</value></data>
+  <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Show false positives</value></data>
+  <data name="Results.AnalyzeWithoutAi" xml:space="preserve"><value>Analyse without AI</value></data>
+  <data name="Results.AnalyzeWithAi" xml:space="preserve"><value>Analyse with AI</value></data>
+  <data name="Results.AnalyzeHelp" xml:space="preserve"><value>Analyses the checked scripts again in a new scan; the displayed scan is not modified.</value></data>
+  <data name="Results.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Results.DeleteChecked" xml:space="preserve"><value>The checked scripts of this scan…</value></data>
+  <data name="Results.DeleteScan" xml:space="preserve"><value>This scan…</value></data>
+  <data name="Results.DeleteAll" xml:space="preserve"><value>All scans…</value></data>
+  <data name="Results.Tab.Findings" xml:space="preserve"><value>Findings</value></data>
+  <data name="Results.Tab.Scripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Results.CheckScript" xml:space="preserve"><value>Check this script</value></data>
+  <data name="Results.CheckAll" xml:space="preserve"><value>Check all</value></data>
+  <data name="Results.UncheckAll" xml:space="preserve"><value>Uncheck all</value></data>
+  <data name="Results.Col.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Results.Col.FindingCount" xml:space="preserve"><value>Findings</value></data>
+  <data name="Results.Col.Path" xml:space="preserve"><value>Path</value></data>
+  <data name="Results.StatusToReview" xml:space="preserve"><value>To review</value></data>
+  <data name="Results.StatusPositive" xml:space="preserve"><value>Positive</value></data>
+  <data name="Results.StatusFalsePositive" xml:space="preserve"><value>False positive</value></data>
+  <data name="Results.Comment" xml:space="preserve"><value>Comment (saved automatically)</value></data>
+  <data name="Results.AnnotationHelp" xml:space="preserve"><value>Status and comment are kept from one scan to the next as long as the code concerned does not change.</value></data>
 </root>

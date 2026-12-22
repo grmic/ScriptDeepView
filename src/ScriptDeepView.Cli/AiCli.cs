@@ -290,6 +290,11 @@ internal static class AiCommands
 
             ConsoleOutput.PrintIssues(summary.Issues);
             Console.WriteLine(Strings.Format("Cli.Ai.Analyze.Done", summary.ScanId, summary.Analyzed, summary.NewAnalyses));
+            if (summary.TokensPerSecond is { } speed)
+            {
+                Console.WriteLine(Strings.Format("Ai.Speed", speed.ToString("0.0", CultureInfo.CurrentCulture)));
+            }
+
             return CliCommands.ExitOk;
         });
         return command;

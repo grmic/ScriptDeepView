@@ -26,12 +26,12 @@ public sealed class AiScriptAnalyzer(ILlmProvider provider, string model, AiAnal
 
     public string Model { get; } = model;
 
-    public async Task<AiAnalysisOutcome> AnalyzeAsync(ScriptPromptInput input, CancellationToken ct = default)
+    public async Task<AiAnalysisOutcome> AnalyzeAsync(ScriptPromptInput input, IProgress<double>? speed = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(input);
         var (system, user, truncated) = ScriptPromptBuilder.Build(input, _options.Prompt);
         var ruleIds = input.StaticFindings.Select(f => f.RuleId).ToHashSet(StringComparer.Ordinal);
-        var request = new LlmRequest(Model, system, user, _options.Temperature, _options.MaxTokens, JsonOutput: true, ScriptPromptBuilder.JsonSchema, _options.ContextLength);
+        var request = new LlmRequest(Model, system, user, _options.Temperature, _options.MaxTokens, JsonOutput: true, ScriptPromptBuilder.JsonSchema, _options.ContextLength) { Speed = speed };
 
         LlmException? last = null;
         for (var attempt = 0; attempt < 2; attempt++)

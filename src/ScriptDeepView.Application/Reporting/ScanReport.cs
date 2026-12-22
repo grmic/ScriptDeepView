@@ -9,6 +9,8 @@ using ScriptDeepView.Storage.Entities;
 namespace ScriptDeepView.Application.Reporting;
 
 /// <summary>Rapport d'un scan, prêt à être sérialisé (JSON) ou affiché. Textes des règles localisés.</summary>
+/// <param name="HiddenFalsePositives">Constats retirés parce que l'utilisateur les a marqués « faux positif ».</param>
+/// <param name="SelectedFrom">Rapport limité à une sélection : nombre de fichiers du scan complet.</param>
 public sealed record ScanReport(
     long ScanId,
     DateTime StartedAtUtc,
@@ -20,7 +22,9 @@ public sealed record ScanReport(
     ScanTotals Totals,
     IReadOnlyList<FileReport> Files,
     string? AiProvider = null,
-    string? AiModel = null);
+    string? AiModel = null,
+    int? HiddenFalsePositives = null,
+    int? SelectedFrom = null);
 
 public sealed record ScanTotals(
     int Files,
@@ -50,7 +54,17 @@ public sealed record AiReport(
     IReadOnlyList<AiFindingReport> Findings,
     IReadOnlyList<AiReviewReport> Reviews);
 
-public sealed record AiFindingReport(string Category, string Severity, int Line, string Title, string Explanation, string Fix);
+public sealed record AiFindingReport(string Category, string Severity, int Line, string Title, string Explanation, string Fix)
+{
+    /// <summary>Identité du constat pour l'avis de l'utilisateur (<see cref="FindingKey"/>).</summary>
+    [JsonIgnore]
+    public string? Key { get; init; }
+
+    /// <summary>Statut donné par l'utilisateur (<c>Positive</c>, <c>FalsePositive</c>) ; <c>null</c> = à vérifier.</summary>
+    public string? UserStatus { get; init; }
+
+    public string? UserComment { get; init; }
+}
 
 public sealed record AiReviewReport(string RuleId, int Line, string Verdict, string Explanation);
 
@@ -62,7 +76,17 @@ public sealed record FindingReport(
     int Column,
     string Title,
     string Fix,
-    string Snippet);
+    string Snippet)
+{
+    /// <summary>Identité du constat pour l'avis de l'utilisateur (<see cref="FindingKey"/>).</summary>
+    [JsonIgnore]
+    public string? Key { get; init; }
+
+    /// <summary>Statut donné par l'utilisateur (<c>Positive</c>, <c>FalsePositive</c>) ; <c>null</c> = à vérifier.</summary>
+    public string? UserStatus { get; init; }
+
+    public string? UserComment { get; init; }
+}
 
 public static class ScanReportBuilder
 {
@@ -91,8 +115,33 @@ public static class ScanReportBuilder
         var files = await store.GetFilesAsync(scanId, ct).ConfigureAwait(false);
         var culture = (ScriptDeepView.Core.Localization.Strings.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
         var ai = await store.GetAiAnalysesForScanAsync(scan, culture, ct).ConfigureAwait(false);
-        return Build(scan, files, describe, minimumSeverity, ai);
+        var report = Build(scan, files, describe, minimumSeverity, ai);
+        var keys = report.Files.SelectMany(f => f.Findings.Select(x => x.Key).Concat(f.Ai?.Findings.Select(x => x.Key) ?? [])).OfType<string>().ToList();
+        var annotations = await store.FindAnnotationsAsync(keys, ct).ConfigureAwait(false);
+        return annotations.Count == 0 ? report : Annotate(report, annotations);
     }
+
+    private static ScanReport Annotate(ScanReport report, Dictionary<string, FindingAnnotationEntity> annotations)
+    {
+        return report with
+        {
+            Files = [.. report.Files.Select(f => f with
+            {
+                Findings = [.. f.Findings.Select(x => annotations.TryGetValue(x.Key!, out var a) ? x with { UserStatus = Status(a), UserComment = Comment(a) } : x)],
+                Ai = f.Ai is null ? null : f.Ai with
+                {
+                    Findings = [.. f.Ai.Findings.Select(x => annotations.TryGetValue(x.Key!, out var a) ? x with { UserStatus = Status(a), UserComment = Comment(a) } : x)],
+                },
+            })],
+        };
+
+        static string? Status(FindingAnnotationEntity a) => a.Status == FindingStatus.ToReview ? null : a.Status.ToString();
+        static string? Comment(FindingAnnotationEntity a) => a.Comment.Length == 0 ? null : a.Comment;
+    }
+
+    /// <summary>Constats du fichier avec leur clé, calculée avant tout filtre de gravité.</summary>
+    private static IEnumerable<(FindingEntity Finding, string Key)> WithKeys(ScriptFileEntity f) =>
+        f.Findings.Zip(FindingKey.ForStatic(f.Path, f.Sha256, [.. f.Findings.Select(x => (x.RuleId, x.Line, x.Column, x.Snippet))]));
 
     public static ScanReport Build(ScanEntity scan, IReadOnlyList<ScriptFileEntity> files, Func<string, RuleDescriptor?> describe, Severity minimumSeverity = Severity.Info, IReadOnlyDictionary<string, AiAnalysisEntity>? ai = null)
     {
@@ -106,28 +155,21 @@ public static class ScanReportBuilder
             f.SizeBytes,
             f.LineCount,
             f.Reused,
-            f.Findings
-                .Where(x => x.Severity >= minimumSeverity)
-                .OrderByDescending(x => x.Severity).ThenBy(x => x.Line)
-                .Select(x => new FindingReport(
-                    x.RuleId,
-                    x.Category.ToString(),
-                    x.Severity.ToString(),
-                    x.Line,
-                    x.Column,
-                    describe(x.RuleId)?.Title ?? x.RuleId,
-                    describe(x.RuleId)?.Fix ?? string.Empty,
-                    x.Snippet))
+            WithKeys(f)
+                .Where(p => p.Finding.Severity >= minimumSeverity)
+                .OrderByDescending(p => p.Finding.Severity).ThenBy(p => p.Finding.Line)
+                .Select(p => (x: p.Finding, p.Key))
+                .Select(p => new FindingReport(
+                    p.x.RuleId,
+                    p.x.Category.ToString(),
+                    p.x.Severity.ToString(),
+                    p.x.Line,
+                    p.x.Column,
+                    describe(p.x.RuleId)?.Title ?? p.x.RuleId,
+                    describe(p.x.RuleId)?.Fix ?? string.Empty,
+                    p.x.Snippet) { Key = p.Key })
                 .ToList(),
-            ai is not null && ai.TryGetValue(f.Sha256, out var a) ? ToReport(a, minimumSeverity) : null)).ToList();
-
-        var all = fileReports.SelectMany(f => f.Findings).ToList();
-        var totals = new ScanTotals(
-            files.Count,
-            files.Count(f => f.Reused),
-            all.Count,
-            Enum.GetValues<Severity>().Reverse().ToDictionary(s => s.ToString(), s => all.Count(x => x.Severity == s.ToString())),
-            files.GroupBy(f => f.Language.ToString()).OrderByDescending(g => g.Count()).ToDictionary(g => g.Key, g => g.Count()));
+            ai is not null && ai.TryGetValue(f.Sha256, out var a) ? ToReport(a, f.Path, minimumSeverity) : null)).ToList();
 
         return new ScanReport(
             scan.Id,
@@ -137,13 +179,13 @@ public static class ScanReportBuilder
             scan.Roots.Split('\n', StringSplitOptions.RemoveEmptyEntries),
             scan.ToolVersion,
             scan.RulesetVersion,
-            totals,
+            ReportFilter.Totals(fileReports),
             fileReports,
             scan.AiProvider,
             scan.AiModel);
     }
 
-    private static AiReport ToReport(AiAnalysisEntity a, Severity minimumSeverity)
+    private static AiReport ToReport(AiAnalysisEntity a, string path, Severity minimumSeverity)
     {
         var details = AiEnricher.ReadDetails(a.FindingsJson);
         return new AiReport(
@@ -153,7 +195,10 @@ public static class ScanReportBuilder
             details.Findings
                 .Where(f => f.Severity >= minimumSeverity)
                 .OrderByDescending(f => f.Severity).ThenBy(f => f.Line)
-                .Select(f => new AiFindingReport(f.Category.ToString(), f.Severity.ToString(), f.Line, f.Title, f.Explanation, f.Fix))
+                .Select(f => new AiFindingReport(f.Category.ToString(), f.Severity.ToString(), f.Line, f.Title, f.Explanation, f.Fix)
+                {
+                    Key = FindingKey.ForAi(path, a.Sha256, f.Line, f.Title, f.Explanation),
+                })
                 .ToList(),
             details.Reviews.Select(r => new AiReviewReport(r.RuleId, r.Line, r.Verdict.ToString(), r.Explanation)).ToList());
     }

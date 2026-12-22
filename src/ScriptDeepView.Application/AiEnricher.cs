@@ -16,6 +16,9 @@ namespace ScriptDeepView.Application;
 /// <param name="Analyzer">Analyseur configuré (fournisseur + modèle).</param>
 public sealed record AiScanOptions(AiScriptAnalyzer Analyzer)
 {
+    /// <summary>Matériel utilisé, noté avec les mesures de vitesse ; <c>null</c> si inconnu.</summary>
+    public string? Device { get; init; }
+
     /// <summary>Nombre maximal de nouveaux scripts envoyés au modèle ; <c>null</c> = tous.</summary>
     public int? MaxFiles { get; init; }
 
@@ -74,7 +77,60 @@ public sealed class AiEnricher
 
     public bool Disabled { get; private set; }
 
-    public async Task ProcessAsync(IEnumerable<AiCandidate> candidates, ScanStore store, Action<ScanIssue> report, Action<string>? onAnalyzing, CancellationToken ct)
+    private int _measured;
+    private long _promptTokens;
+    private long _completionTokens;
+    private TimeSpan _generation;
+    private TimeSpan _total;
+
+    /// <summary>Vitesse moyenne des analyses de ce scan, en jetons par seconde ; <c>null</c> sans mesure.</summary>
+    public double? AverageTokensPerSecond => _generation > TimeSpan.Zero ? _completionTokens / _generation.TotalSeconds : null;
+
+    private void Measure(LlmCompletion completion)
+    {
+        // LM Studio ne donne que la durée totale : la vitesse inclut alors la lecture du prompt.
+        var generation = completion.GenerationDuration ?? completion.Duration;
+        if (completion.CompletionTokens is not > 0 || generation <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        _measured++;
+        _promptTokens += completion.PromptTokens ?? 0;
+        _completionTokens += completion.CompletionTokens.Value;
+        _generation += generation;
+        _total += completion.Duration;
+    }
+
+    /// <summary>Enregistre la vitesse mesurée ; sans effet si aucun script n'a été envoyé au modèle.</summary>
+    public async Task SaveBenchmarkAsync(long scanId, ScanStore store, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        if (AverageTokensPerSecond is not { } speed)
+        {
+            return;
+        }
+
+        await store.AddBenchmarkAsync(
+            new AiBenchmarkEntity
+            {
+                CreatedAtUtc = DateTime.UtcNow,
+                ScanId = scanId,
+                Provider = ProviderId,
+                Model = Model,
+                Device = _options.Device,
+                ToolVersion = ScanService.ToolVersion,
+                Scripts = _measured,
+                PromptTokens = _promptTokens,
+                CompletionTokens = _completionTokens,
+                GenerationMs = (long)_generation.TotalMilliseconds,
+                TotalMs = (long)_total.TotalMilliseconds,
+                TokensPerSecond = speed,
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    public async Task ProcessAsync(IEnumerable<AiCandidate> candidates, ScanStore store, Action<ScanIssue> report, Action<string, double?>? onAnalyzing, CancellationToken ct)
     {
         if (Disabled)
         {
@@ -108,13 +164,16 @@ public sealed class AiEnricher
                 continue;
             }
 
-            onAnalyzing?.Invoke(c.Source.Path);
+            var path = c.Source.Path;
+            onAnalyzing?.Invoke(path, AverageTokensPerSecond);
+            var speed = onAnalyzing is null ? null : new SpeedProgress(v => onAnalyzing(path, v));
             var sw = Stopwatch.StartNew();
             try
             {
-                var outcome = await _options.Analyzer.AnalyzeAsync(new ScriptPromptInput(c.Source, c.LanguageVersion, c.Findings), ct).ConfigureAwait(false);
+                var outcome = await _options.Analyzer.AnalyzeAsync(new ScriptPromptInput(c.Source, c.LanguageVersion, c.Findings), speed, ct).ConfigureAwait(false);
                 await store.SaveAiAnalysisAsync(ToEntity(c.Sha256, outcome, sw.Elapsed), ct).ConfigureAwait(false);
                 _done.Add(c.Sha256);
+                Measure(outcome.Completion);
                 _newAnalyses++;
                 _consecutiveFailures = 0;
                 _consecutiveUnreadable = 0;
@@ -172,6 +231,12 @@ public sealed class AiEnricher
             Disabled = true;
             report(new ScanIssue(string.Empty, "AiDisabled", ex.Message));
         }
+    }
+
+    /// <summary>Transmission directe : <see cref="Progress{T}"/> changerait de thread et pourrait inverser l'ordre.</summary>
+    private sealed class SpeedProgress(Action<double> report) : IProgress<double>
+    {
+        public void Report(double value) => report(value);
     }
 
     private AiAnalysisEntity ToEntity(string sha, AiAnalysisOutcome outcome, TimeSpan elapsed) => new()

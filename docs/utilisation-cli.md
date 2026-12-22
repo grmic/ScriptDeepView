@@ -33,6 +33,7 @@ Scanne un ou plusieurs dossiers ou fichiers et enregistre le résultat.
 | `--html <fichier>` | — | Exporte le rapport en HTML : un seul fichier, styles intégrés, aucun script ([rapports](rapports.md)). |
 | `--sarif <fichier>` | — | Exporte le rapport en SARIF 2.1.0 (GitHub code scanning, Azure DevOps, VS Code…). |
 | `--sarif-base <dossier>` | — | Racine du dépôt : chemins relatifs dans le SARIF, comme l'attend GitHub. |
+| `--include-false-positives` | — | Inclut les constats marqués « faux positif » dans l'application (masqués par défaut, jamais pris en compte par `--fail-on`). |
 | `-s`, `--min-severity <niveau>` | Info | Gravité minimale affichée/exportée : `Info`, `Low`, `Medium`, `High`, `Critical`. |
 | `--fail-on <niveau>` | — | Code de sortie 1 si un constat atteint ce niveau. |
 | `-p`, `--parallel <N>` | nb de cœurs | Fichiers analysés en parallèle. |
@@ -61,7 +62,7 @@ Liste les derniers scans : identifiant, date, statut, nombre de fichiers, fichie
 
 ## `sdv show <id>`
 
-Réaffiche le rapport d'un scan enregistré. Options : `--json <fichier>`, `--html <fichier>`, `--sarif <fichier>`, `--sarif-base <dossier>`, `-s`, `--min-severity`. Avec un export, le rapport n'est pas affiché dans la console.
+Réaffiche le rapport d'un scan enregistré. Options : `--json <fichier>`, `--html <fichier>`, `--sarif <fichier>`, `--sarif-base <dossier>`, `--include-false-positives`, `-s`, `--min-severity`. Avec un export, le rapport n'est pas affiché dans la console.
 
 ## `sdv diff <ancien> <récent>`
 

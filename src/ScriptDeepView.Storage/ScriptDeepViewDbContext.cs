@@ -16,6 +16,10 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
 
     public DbSet<LanguageCorrectionEntity> LanguageCorrections => Set<LanguageCorrectionEntity>();
 
+    public DbSet<FindingAnnotationEntity> FindingAnnotations => Set<FindingAnnotationEntity>();
+
+    public DbSet<AiBenchmarkEntity> AiBenchmarks => Set<AiBenchmarkEntity>();
+
     /// <summary>SQLite ne conserve pas le type de date : toutes les dates sont stockées et relues en UTC.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -80,6 +84,25 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
             e.Property(x => x.Features).HasMaxLength(8192);
             e.Property(x => x.Sample).HasMaxLength(4096);
             e.HasIndex(x => x.Sha256).IsUnique();
+        });
+
+        modelBuilder.Entity<FindingAnnotationEntity>(e =>
+        {
+            e.ToTable("FindingAnnotations");
+            e.Property(x => x.Key).HasMaxLength(64).IsRequired();
+            e.Property(x => x.RuleId).HasMaxLength(32);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Comment).HasMaxLength(ScanStore.MaxCommentLength);
+            e.HasIndex(x => x.Key).IsUnique();
+        });
+
+        modelBuilder.Entity<AiBenchmarkEntity>(e =>
+        {
+            e.ToTable("AiBenchmarks");
+            e.Property(x => x.Provider).HasMaxLength(32);
+            e.Property(x => x.Model).HasMaxLength(128);
+            e.Property(x => x.Device).HasMaxLength(256);
+            e.Property(x => x.ToolVersion).HasMaxLength(32);
         });
     }
 }

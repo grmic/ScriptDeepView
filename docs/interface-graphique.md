@@ -44,10 +44,15 @@ Les emplacements et les options sont mémorisés d'une session à l'autre.
 ![Écran Résultats](images/2-resultats.png)
 
 - Synthèse du scan : nombre de fichiers et de constats par gravité, fournisseur et modèle d'IA utilisés.
-- **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA. Les colonnes se trient d'un clic.
+- **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA, faux positifs (masqués par défaut). Les colonnes se trient d'un clic.
 - **Détail** du constat sélectionné : chemin complet, règle, extrait, correction proposée, avis de l'IA sur ce constat, **description de la fonction du script** par l'IA, et **extrait du fichier** autour de la ligne concernée (secrets masqués). Le fichier est relu sur le disque pour l'extrait : un avertissement s'affiche s'il a changé depuis le scan.
+- **Statut et commentaire** : « À vérifier », « Positif » ou « Faux positif », avec un commentaire libre, enregistrés automatiquement. Ils sont conservés d'un scan à l'autre tant que le code concerné ne change pas ([détails](stockage.md#statuts-et-commentaires)). Un faux positif reste affiché jusqu'au prochain filtre, pour pouvoir le commenter.
+- **Sélection** : cochez des scripts dans l'onglet **Constats** ou dans l'onglet **Scripts**, qui liste aussi ceux sans constat. **Analyser sans IA** ou **Analyser avec IA** les réanalyse dans un nouveau scan ; le scan complet n'est pas modifié et un bouton permet d'y revenir.
+- **Effacer** : les scripts cochés, ce scan ou tous les scans, après confirmation. Les fichiers de scripts ne sont jamais touchés.
 - **Corriger le langage…** envoie le fichier vers l'écran **Langages**.
-- **Exporter** : HTML, JSON ou SARIF ([rapports](rapports.md)).
+- **Exporter** : HTML, JSON ou SARIF, pour tout le scan ou pour la sélection ([rapports](rapports.md)).
+
+![Onglet Scripts](images/2b-scripts.png)
 
 L'application **n'ouvre jamais** un script avec le programme associé du système : sous Windows ou macOS, cela pourrait l'exécuter. Seuls l'extrait affiché et la copie du chemin sont proposés.
 
@@ -55,7 +60,7 @@ L'application **n'ouvre jamais** un script avec le programme associé du systèm
 
 ![Écran Historique](images/3-historique.png)
 
-Liste des scans enregistrés (date, état, fichiers, constats, IA, emplacements). Double-clic ou **Ouvrir** pour afficher un scan, **Supprimer** pour l'effacer (après confirmation).
+Liste des scans enregistrés (date, état, fichiers, constats, IA, emplacements). Double-clic ou **Ouvrir** pour afficher un scan, **Supprimer** pour l'effacer, **Tout effacer…** pour vider l'historique (après confirmation).
 
 **Comparer deux scans** : choisissez la référence (le plus ancien) et le scan comparé. Le bilan donne les constats nouveaux, corrigés et inchangés, et les fichiers ajoutés, supprimés ou modifiés ; la liste détaille les constats nouveaux et corrigés.
 
@@ -75,6 +80,12 @@ Les 117 règles livrées et vos règles personnelles, filtrables par texte, fami
 - **Modèles pour le moteur intégré** : téléchargement après confirmation (taille, source Hugging Face, dossier), avec avancement et annulation ; l'empreinte SHA-256 est vérifiée. Pour Ollama, le nom à utiliser avec `ollama pull` est indiqué.
 
 Détails sur les fournisseurs et les modèles : [IA locale](ia-locale.md).
+
+### Performances
+
+![Écran Performances](images/10-performances.png)
+
+Vitesse de l'IA en tokens par seconde : moyenne et meilleure valeur par modèle et par matériel, puis toutes les mesures. Pendant un scan, la vitesse s'affiche aussi à côté du moteur utilisé.
 
 ### Langages
 

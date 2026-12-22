@@ -222,4 +222,59 @@
   <data name="About.Description" xml:space="preserve"><value>Découvre les scripts, identifie leur langage et leur version, décrit leur fonction et repère les problèmes de sécurité, les bugs et le code peu optimisé. Analyse statique et IA locale : rien ne quitte la machine.</value></data>
   <data name="About.Runtime" xml:space="preserve"><value>.NET {0} · {1} · {2}</value></data>
   <data name="About.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Nav.Benchmarks" xml:space="preserve"><value>Performances</value></data>
+  <data name="Bench.Title" xml:space="preserve"><value>Performances de l'IA</value></data>
+  <data name="Bench.Intro" xml:space="preserve"><value>Vitesse de génération mesurée à chaque scan avec IA, en tokens par seconde. Avec LM Studio, qui ne donne que la durée totale, la lecture du script est comprise.</value></data>
+  <data name="Bench.Empty" xml:space="preserve"><value>Aucune mesure : lancez un scan avec l'IA.</value></data>
+  <data name="Bench.Summary" xml:space="preserve"><value>Par modèle et matériel</value></data>
+  <data name="Bench.History" xml:space="preserve"><value>Toutes les mesures</value></data>
+  <data name="Bench.Col.Model" xml:space="preserve"><value>Modèle</value></data>
+  <data name="Bench.Col.Engine" xml:space="preserve"><value>Moteur et matériel</value></data>
+  <data name="Bench.Col.Average" xml:space="preserve"><value>Moyenne (tokens/s)</value></data>
+  <data name="Bench.Col.Best" xml:space="preserve"><value>Meilleure</value></data>
+  <data name="Bench.Col.Runs" xml:space="preserve"><value>Mesures</value></data>
+  <data name="Bench.Col.Scripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Bench.Col.Speed" xml:space="preserve"><value>Tokens/s</value></data>
+  <data name="Bench.Col.Tokens" xml:space="preserve"><value>Tokens générés</value></data>
+  <data name="Bench.Col.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Scan.Speed" xml:space="preserve"><value>{0} tokens/s</value></data>
+  <data name="Scan.SpeedAverage" xml:space="preserve"><value>{0} tokens/s en moyenne</value></data>
+  <data name="Scan.SelectionWithAi" xml:space="preserve"><value>Analyse avec IA de {0} script(s) choisi(s) dans le scan n° {1}</value></data>
+  <data name="Scan.SelectionWithoutAi" xml:space="preserve"><value>Analyse sans IA de {0} script(s) choisi(s) dans le scan n° {1}</value></data>
+  <data name="Scan.SelectionMissing" xml:space="preserve"><value>{0} script(s) de la sélection introuvable(s) ou illisible(s).</value></data>
+  <data name="Results.Checked" xml:space="preserve"><value>{0} script(s) coché(s) sur {1}</value></data>
+  <data name="Results.NoneChecked" xml:space="preserve"><value>Cochez des scripts pour les analyser :</value></data>
+  <data name="Results.BackToSource" xml:space="preserve"><value>Revenir au scan n° {0}</value></data>
+  <data name="Results.HiddenFalsePositives" xml:space="preserve"><value>{0} faux positif(s) masqué(s)</value></data>
+  <data name="Results.ScanRunning" xml:space="preserve"><value>Un scan est en cours : attendez sa fin ou annulez-le.</value></data>
+  <data name="Results.AnnotationFailed" xml:space="preserve"><value>Statut ou commentaire non enregistré : {0}</value></data>
+  <data name="Results.DeleteTitle" xml:space="preserve"><value>Effacer des résultats</value></data>
+  <data name="Results.DeleteCheckedConfirm" xml:space="preserve"><value>Retirer {0} script(s) des résultats du scan n° {1} ? Les fichiers eux-mêmes ne sont pas touchés.</value></data>
+  <data name="Results.DeletedChecked" xml:space="preserve"><value>{0} script(s) retiré(s) des résultats.</value></data>
+  <data name="History.DeleteAll" xml:space="preserve"><value>Tout effacer…</value></data>
+  <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Effacer définitivement tous les scans et les descriptions de l'IA ? Vos scripts, statuts, commentaires, langages appris et mesures de performances sont conservés.</value></data>
+  <data name="History.DeletedAll" xml:space="preserve"><value>Tous les résultats sont effacés.</value></data>
+  <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Sélection seulement</value></data>
+  <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limite le rapport aux scripts cochés.</value></data>
+  <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Afficher les faux positifs</value></data>
+  <data name="Results.AnalyzeWithoutAi" xml:space="preserve"><value>Analyser sans IA</value></data>
+  <data name="Results.AnalyzeWithAi" xml:space="preserve"><value>Analyser avec IA</value></data>
+  <data name="Results.AnalyzeHelp" xml:space="preserve"><value>Réanalyse les scripts cochés dans un nouveau scan ; le scan affiché n'est pas modifié.</value></data>
+  <data name="Results.Delete" xml:space="preserve"><value>Effacer</value></data>
+  <data name="Results.DeleteChecked" xml:space="preserve"><value>Les scripts cochés de ce scan…</value></data>
+  <data name="Results.DeleteScan" xml:space="preserve"><value>Ce scan…</value></data>
+  <data name="Results.DeleteAll" xml:space="preserve"><value>Tous les scans…</value></data>
+  <data name="Results.Tab.Findings" xml:space="preserve"><value>Constats</value></data>
+  <data name="Results.Tab.Scripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Results.CheckScript" xml:space="preserve"><value>Cocher ce script</value></data>
+  <data name="Results.CheckAll" xml:space="preserve"><value>Tout cocher</value></data>
+  <data name="Results.UncheckAll" xml:space="preserve"><value>Tout décocher</value></data>
+  <data name="Results.Col.Status" xml:space="preserve"><value>Statut</value></data>
+  <data name="Results.Col.FindingCount" xml:space="preserve"><value>Constats</value></data>
+  <data name="Results.Col.Path" xml:space="preserve"><value>Chemin</value></data>
+  <data name="Results.StatusToReview" xml:space="preserve"><value>À vérifier</value></data>
+  <data name="Results.StatusPositive" xml:space="preserve"><value>Positif</value></data>
+  <data name="Results.StatusFalsePositive" xml:space="preserve"><value>Faux positif</value></data>
+  <data name="Results.Comment" xml:space="preserve"><value>Commentaire (enregistré automatiquement)</value></data>
+  <data name="Results.AnnotationHelp" xml:space="preserve"><value>Statut et commentaire sont conservés d'un scan à l'autre tant que le code concerné ne change pas.</value></data>
 </root>

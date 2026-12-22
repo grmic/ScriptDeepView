@@ -21,6 +21,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         History = new HistoryViewModel(env, dialogs);
         Rules = new RulesViewModel(env, dialogs);
         Ai = new AiViewModel(env, dialogs, probe);
+        Benchmarks = new BenchmarksViewModel(env);
         Languages = new LanguagesViewModel(env, dialogs);
         Settings = new SettingsViewModel(env);
 
@@ -31,12 +32,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new(Loc.Get("Nav.History"), "↺", History),
             new(Loc.Get("Nav.Rules"), "✓", Rules),
             new(Loc.Get("Nav.Ai"), "✦", Ai),
+            new(Loc.Get("Nav.Benchmarks"), "≈", Benchmarks),
             new(Loc.Get("Nav.Languages"), "?", Languages),
             new(Loc.Get("Nav.Settings"), "⚙", Settings),
         ];
         SelectedPage = Pages[0];
 
-        Scan.ScanCompleted += async (_, id) => await OpenResultsAsync(id);
+        Results.IsScanRunning = History.IsScanRunning = () => Scan.IsRunning;
+        Scan.ScanCompleted += async (_, id) =>
+        {
+            var source = Scan.LastScanSourceId;
+            await OpenResultsAsync(id);
+            if (Results.Report?.ScanId == id)
+            {
+                Results.SourceScanId = source;
+            }
+        };
+        Results.AnalyzeRequested += async (_, request) =>
+        {
+            Navigate(Scan, reload: false);
+            await Scan.RunSelectionAsync(request);
+        };
+        History.ScanDeleted += (_, deleted) => Results.OnScanDeleted(deleted.Id);
         History.OpenRequested += async (_, id) => await OpenResultsAsync(id);
         Results.TeachLanguageRequested += (_, path) =>
         {
@@ -61,6 +78,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public RulesViewModel Rules { get; }
 
     public AiViewModel Ai { get; }
+
+    public BenchmarksViewModel Benchmarks { get; }
 
     public LanguagesViewModel Languages { get; }
 
@@ -100,6 +119,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             case HistoryViewModel h:
                 _ = h.RefreshAsync();
+                break;
+            case BenchmarksViewModel b:
+                _ = b.RefreshAsync();
                 break;
             case RulesViewModel r:
                 r.Reload();

@@ -178,3 +178,68 @@ public sealed class LanguageCorrectionEntity
 
     public DateTime CreatedAtUtc { get; set; }
 }
+
+/// <summary>Avis de l'utilisateur sur un constat.</summary>
+public enum FindingStatus
+{
+    ToReview = 0,
+    Positive = 1,
+    FalsePositive = 2,
+}
+
+/// <summary>
+/// Statut et commentaire donnés par l'utilisateur à un constat. Indépendants des scans : la clé identifie le fichier, la règle
+/// et le code concerné, si bien que l'avis est retrouvé au scan suivant tant que ce code n'a pas changé.
+/// </summary>
+public sealed class FindingAnnotationEntity
+{
+    public long Id { get; set; }
+
+    /// <summary>Empreinte du constat (<c>FindingKey</c>).</summary>
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Fichier concerné (information).</summary>
+    public string Path { get; set; } = string.Empty;
+
+    public string RuleId { get; set; } = string.Empty;
+
+    public FindingStatus Status { get; set; }
+
+    public string Comment { get; set; } = string.Empty;
+
+    public DateTime UpdatedAtUtc { get; set; }
+}
+
+/// <summary>Mesure de vitesse de l'IA : une ligne par scan ayant produit de nouvelles analyses.</summary>
+public sealed class AiBenchmarkEntity
+{
+    public long Id { get; set; }
+
+    public DateTime CreatedAtUtc { get; set; }
+
+    /// <summary>Scan mesuré (information : la mesure survit à la suppression du scan).</summary>
+    public long ScanId { get; set; }
+
+    public string Provider { get; set; } = string.Empty;
+
+    public string Model { get; set; } = string.Empty;
+
+    /// <summary>Matériel utilisé par le moteur intégré ; <c>null</c> pour un service externe, qui ne l'indique pas.</summary>
+    public string? Device { get; set; }
+
+    public string ToolVersion { get; set; } = string.Empty;
+
+    public int Scripts { get; set; }
+
+    public long PromptTokens { get; set; }
+
+    public long CompletionTokens { get; set; }
+
+    /// <summary>Durée de génération des jetons, hors chargement du modèle quand le fournisseur la distingue.</summary>
+    public long GenerationMs { get; set; }
+
+    /// <summary>Durée totale des analyses.</summary>
+    public long TotalMs { get; set; }
+
+    public double TokensPerSecond { get; set; }
+}

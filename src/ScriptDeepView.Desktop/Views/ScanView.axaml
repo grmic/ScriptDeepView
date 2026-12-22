@@ -75,6 +75,8 @@
         <Button Content="{loc:Tr Scan.OpenResults}" Command="{Binding OpenResultsCommand}" />
       </StackPanel>
 
+      <SelectableTextBlock Text="{Binding AiStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"
+                           IsVisible="{Binding AiStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <StackPanel IsVisible="{Binding IsRunning}" Spacing="4" Margin="0,0,0,12">
         <ProgressBar IsIndeterminate="True" />
         <TextBlock Text="{Binding ProgressText}" />

@@ -10,6 +10,8 @@ using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
 using ScriptDeepView.Desktop.Localization;
 using ScriptDeepView.Desktop.Services;
+using ScriptDeepView.Storage;
+using ScriptDeepView.Storage.Entities;
 
 namespace ScriptDeepView.Desktop.ViewModels;
 
@@ -26,6 +28,12 @@ public sealed record FindingRow(
     bool FromAi,
     string? Review)
 {
+    /// <summary>Statut et commentaire de l'utilisateur.</summary>
+    public AnnotationViewModel Annotation { get; init; } = new(null, null, null);
+
+    /// <summary>Script du constat, à cocher pour la sélection.</summary>
+    public ScriptItemViewModel? Script { get; init; }
+
     public string Path => File.Path;
 
     public string FileName => System.IO.Path.GetFileName(File.Path.Replace("!/", "/", StringComparison.Ordinal));
@@ -51,6 +59,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
     private readonly AppEnvironment _env;
     private readonly IDialogService _dialogs;
     private List<FindingRow> _all = [];
+    private List<ScriptItemViewModel> _scripts = [];
     private StaticAnalyzer? _analyzer;
     private CancellationTokenSource? _previewCts;
 
@@ -69,6 +78,12 @@ public sealed partial class ResultsViewModel : ViewModelBase
     /// <summary>Demande d'indiquer le langage d'un fichier (écran « Langages »).</summary>
     public event EventHandler<string>? TeachLanguageRequested;
 
+    /// <summary>Demande d'analyse des scripts cochés (écran « Scanner », qui affiche l'avancement).</summary>
+    public event EventHandler<SelectionRequest>? AnalyzeRequested;
+
+    /// <summary>Indique si un scan est en cours : rien n'est alors effacé.</summary>
+    public Func<bool> IsScanRunning { get; set; } = () => false;
+
     public IReadOnlyList<Choice<Severity>> SeverityChoices { get; }
 
     public IReadOnlyList<Choice<FindingCategory?>> CategoryChoices { get; }
@@ -77,12 +92,16 @@ public sealed partial class ResultsViewModel : ViewModelBase
 
     public ObservableCollection<FindingRow> Findings { get; } = [];
 
+    /// <summary>Scripts du scan (filtrés par le texte et le langage), avec ou sans constat.</summary>
+    public ObservableCollection<ScriptItemViewModel> Scripts { get; } = [];
+
     /// <summary>Compteurs par gravité du scan affiché (pastilles de synthèse).</summary>
     public ObservableCollection<SeverityTotal> SeverityTotals { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReport))]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteScanCommand))]
     public partial ScanReport? Report { get; set; }
 
     public bool HasReport => Report is not null;
@@ -105,6 +124,36 @@ public sealed partial class ResultsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IncludeAi { get; set; } = true;
 
+    /// <summary>Affiche et exporte aussi les constats marqués « faux positif ».</summary>
+    [ObservableProperty]
+    public partial bool ShowFalsePositives { get; set; }
+
+    /// <summary>Limite l'export aux scripts cochés.</summary>
+    [ObservableProperty]
+    public partial bool ExportSelectionOnly { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChecked))]
+    [NotifyPropertyChangedFor(nameof(CheckedText))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCheckedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UncheckAllCommand))]
+    public partial int CheckedCount { get; set; }
+
+    public bool HasChecked => CheckedCount > 0;
+
+    public string CheckedText => CheckedCount == 0 ? Loc.Get("Results.NoneChecked") : Loc.Format("Results.Checked", CheckedCount, _scripts.Count);
+
+    /// <summary>Scan complet d'où vient la sélection affichée, pour y revenir.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSource))]
+    [NotifyPropertyChangedFor(nameof(SourceText))]
+    public partial long? SourceScanId { get; set; }
+
+    public bool HasSource => SourceScanId is not null;
+
+    public string? SourceText => SourceScanId is { } id ? Loc.Format("Results.BackToSource", id) : null;
+
     [ObservableProperty]
     public partial string? CountText { get; set; }
 
@@ -112,6 +161,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyCanExecuteChangedFor(nameof(CopyPathCommand))]
     [NotifyCanExecuteChangedFor(nameof(TeachLanguageCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SetFindingStatusCommand))]
     public partial FindingRow? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
@@ -132,8 +182,10 @@ public sealed partial class ResultsViewModel : ViewModelBase
     {
         IsBusy = true;
         SetStatus(null);
+        SourceScanId = null;
         try
         {
+            await FlushAnnotationsAsync();
             _analyzer = _env.CreateAnalyzer(out _);
             var analyzer = _analyzer;
             var report = await Task.Run(
@@ -178,16 +230,21 @@ public sealed partial class ResultsViewModel : ViewModelBase
             Header += " · " + Loc.Format("Results.HeaderAi", report.AiProvider, report.AiModel);
         }
 
-        SeverityTotals.Clear();
-        foreach (var (sev, count) in report.Totals.BySeverity)
+        _scripts = [.. report.Files.Select(f => new ScriptItemViewModel(f, UpdateChecked))];
+        UpdateChecked();
+        // Un même chemin n'apparaît normalement qu'une fois par scan ; une archive peut contenir deux entrées de même nom.
+        var byFile = new Dictionary<object, ScriptItemViewModel>(ReferenceEqualityComparer.Instance);
+        foreach (var s in _scripts)
         {
-            if (Enum.TryParse<Severity>(sev, out var s))
-            {
-                SeverityTotals.Add(new SeverityTotal(sev, $"{Strings.ForEnum(s)} : {count.ToString(culture)}"));
-            }
+            byFile[s.File] = s;
         }
 
-        _all = [.. BuildRows(report)];
+        _all = [.. BuildRows(report).Select(r => r with { Script = byFile[r.File] })];
+        foreach (var row in _all)
+        {
+            row.Annotation.Changed += (_, _) => OnAnnotationChanged(row);
+        }
+
         var current = Language.Value;
         LanguageChoices.Clear();
         LanguageChoices.Add(new Choice<string?>(null, Loc.Get("Common.All")));
@@ -217,7 +274,10 @@ public sealed partial class ResultsViewModel : ViewModelBase
                     f.Fix,
                     f.Snippet,
                     FromAi: false,
-                    review is null ? null : $"{Strings.TryGet("Enum.AiVerdict." + review.Verdict) ?? review.Verdict} : {review.Explanation}");
+                    review is null ? null : $"{Strings.TryGet("Enum.AiVerdict." + review.Verdict) ?? review.Verdict} : {review.Explanation}")
+                {
+                    Annotation = new AnnotationViewModel(f.Key, f.UserStatus, f.UserComment),
+                };
             }
 
             foreach (var a in file.Ai?.Findings ?? [])
@@ -232,7 +292,10 @@ public sealed partial class ResultsViewModel : ViewModelBase
                     a.Fix,
                     a.Explanation,
                     FromAi: true,
-                    null);
+                    null)
+                {
+                    Annotation = new AnnotationViewModel(a.Key, a.UserStatus, a.UserComment),
+                };
             }
         }
     }
@@ -246,6 +309,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
                 && (Category.Value is null || r.Category == Category.Value)
                 && (Language.Value is null || r.File.Language == Language.Value)
                 && (IncludeAi || !r.FromAi)
+                && (ShowFalsePositives || !r.Annotation.IsFalsePositive)
                 && (search.Length == 0
                     || r.Path.Contains(search, StringComparison.OrdinalIgnoreCase)
                     || r.RuleId.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -262,7 +326,281 @@ public sealed partial class ResultsViewModel : ViewModelBase
             Findings.Add(r);
         }
 
-        CountText = Loc.Format("Results.Count", filtered.Count, _all.Count);
+        Scripts.Clear();
+        foreach (var s in _scripts.Where(s =>
+            (Language.Value is null || s.File.Language == Language.Value)
+            && (search.Length == 0 || s.Path.Contains(search, StringComparison.OrdinalIgnoreCase) || (s.Summary?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false))))
+        {
+            Scripts.Add(s);
+        }
+
+        UpdateTotals();
+    }
+
+    /// <summary>Compteurs affichés ; les faux positifs masqués n'y figurent pas.</summary>
+    private void UpdateTotals()
+    {
+        var hidden = ShowFalsePositives ? 0 : _all.Count(r => r.Annotation.IsFalsePositive);
+        CountText = Loc.Format("Results.Count", Findings.Count, _all.Count);
+        if (hidden > 0)
+        {
+            CountText += " · " + Loc.Format("Results.HiddenFalsePositives", hidden);
+        }
+
+        SeverityTotals.Clear();
+        foreach (var s in Enum.GetValues<Severity>().Reverse())
+        {
+            var count = _all.Count(r => !r.FromAi && r.Severity == s && (ShowFalsePositives || !r.Annotation.IsFalsePositive));
+            SeverityTotals.Add(new SeverityTotal(s.ToString(), $"{Strings.ForEnum(s)} : {count.ToString(Strings.EffectiveCulture)}"));
+        }
+    }
+
+    private void UpdateChecked()
+    {
+        CheckedCount = _scripts.Count(s => s.IsChecked);
+        OnPropertyChanged(nameof(CheckedText));
+        if (CheckedCount == 0)
+        {
+            ExportSelectionOnly = false;
+        }
+    }
+
+    /// <summary>Coche les scripts affichés dans la liste (filtres compris).</summary>
+    [RelayCommand]
+    private void CheckAll()
+    {
+        foreach (var s in Scripts)
+        {
+            s.IsChecked = true;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasChecked))]
+    private void UncheckAll()
+    {
+        foreach (var s in _scripts)
+        {
+            s.IsChecked = false;
+        }
+    }
+
+    /// <summary>Analyse les scripts cochés, avec (<c>ai</c>) ou sans IA.</summary>
+    [RelayCommand(CanExecute = nameof(HasChecked))]
+    private void Analyze(string? mode)
+    {
+        if (Report is null)
+        {
+            return;
+        }
+
+        if (IsScanRunning())
+        {
+            SetStatus(Loc.Get("Results.ScanRunning"), error: true);
+            return;
+        }
+
+        AnalyzeRequested?.Invoke(this, new SelectionRequest(SourceScanId ?? Report.ScanId, [.. _scripts.Where(s => s.IsChecked).Select(s => s.File)], mode == "ai"));
+    }
+
+    [RelayCommand]
+    private Task BackToSourceAsync() => SourceScanId is { } id ? LoadAsync(id) : Task.CompletedTask;
+
+    // ---- Statuts et commentaires -------------------------------------------------------------------------------------
+
+    private readonly Dictionary<string, FindingAnnotationEntity> _pending = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _saving = new(1, 1);
+    private int _saveVersion;
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void SetFindingStatus(string? status)
+    {
+        if (Selected is not null && Enum.TryParse<FindingStatus>(status, out var s))
+        {
+            Selected.Annotation.Status = s;
+        }
+    }
+
+    private void OnAnnotationChanged(FindingRow row)
+    {
+        if (row.Annotation.Key is not { } key)
+        {
+            return;
+        }
+
+        lock (_pending)
+        {
+            _pending[key] = new FindingAnnotationEntity
+            {
+                Key = key,
+                Path = row.Path,
+                RuleId = row.RuleId,
+                Status = row.Annotation.Status,
+                Comment = row.Annotation.Comment.Trim(),
+            };
+        }
+
+        // Le constat reste affiché jusqu'au prochain filtre : on peut encore le commenter ou revenir en arrière.
+        UpdateTotals();
+        _ = SaveSoonAsync(++_saveVersion);
+    }
+
+    /// <summary>Enregistre après une courte pause dans la saisie.</summary>
+    private async Task SaveSoonAsync(int version)
+    {
+        await Task.Delay(400);
+        if (version == _saveVersion)
+        {
+            await FlushAnnotationsAsync();
+        }
+    }
+
+    /// <summary>Enregistre les avis en attente ; une erreur est affichée et les avis restent en attente.</summary>
+    public async Task FlushAnnotationsAsync()
+    {
+        try
+        {
+            await Task.Run(WritePendingAsync);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            SetStatus(Loc.Format("Results.AnnotationFailed", ex.Message), error: true);
+        }
+    }
+
+    /// <summary>Écriture seule, sans toucher à l'affichage (utilisable à la fermeture de la fenêtre).</summary>
+    internal async Task WritePendingAsync()
+    {
+        await _saving.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            List<FindingAnnotationEntity> batch;
+            lock (_pending)
+            {
+                batch = [.. _pending.Values];
+            }
+
+            if (batch.Count == 0)
+            {
+                return;
+            }
+
+            await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+            foreach (var a in batch)
+            {
+                await store.SaveAnnotationAsync(a).ConfigureAwait(false);
+                lock (_pending)
+                {
+                    // Conservé s'il a été modifié entre-temps.
+                    if (_pending.TryGetValue(a.Key, out var latest) && ReferenceEquals(latest, a))
+                    {
+                        _pending.Remove(a.Key);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            _saving.Release();
+        }
+    }
+
+    // ---- Effacement (base seulement, jamais les fichiers) ------------------------------------------------------------
+
+    [RelayCommand(CanExecute = nameof(HasChecked))]
+    private async Task DeleteCheckedAsync()
+    {
+        if (Report is not { } report)
+        {
+            return;
+        }
+
+        var paths = _scripts.Where(s => s.IsChecked).Select(s => s.Path).ToList();
+        var source = SourceScanId;
+        if (await DeleteAsync(Loc.Format("Results.DeleteCheckedConfirm", paths.Count, report.ScanId), store => store.DeleteFilesAsync(report.ScanId, paths)))
+        {
+            await LoadAsync(report.ScanId);
+            SourceScanId = source;
+            SetStatus(Loc.Format("Results.DeletedChecked", paths.Count));
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasReport))]
+    private async Task DeleteScanAsync()
+    {
+        if (Report is { } report && await DeleteAsync(Loc.Format("History.DeleteConfirm", report.ScanId), store => store.DeleteScanAsync(report.ScanId)))
+        {
+            Clear();
+            SetStatus(Loc.Format("History.Deleted", report.ScanId));
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteAllAsync()
+    {
+        if (await DeleteAsync(Loc.Get("History.DeleteAllConfirm"), store => store.DeleteAllScansAsync()))
+        {
+            Clear();
+            SetStatus(Loc.Get("History.DeletedAll"));
+        }
+    }
+
+    private async Task<bool> DeleteAsync(string question, Func<ScanStore, Task> delete)
+    {
+        if (IsScanRunning())
+        {
+            SetStatus(Loc.Get("Results.ScanRunning"), error: true);
+            return false;
+        }
+
+        if (!await _dialogs.ConfirmAsync(Loc.Get("Results.DeleteTitle"), question))
+        {
+            return false;
+        }
+
+        try
+        {
+            await FlushAnnotationsAsync();
+            await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                await delete(store).ConfigureAwait(false);
+            });
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
+            return false;
+        }
+    }
+
+    /// <summary>Un scan (ou tous, si <c>null</c>) a été effacé ailleurs : ne plus l'afficher.</summary>
+    public void OnScanDeleted(long? scanId)
+    {
+        if (scanId is null || Report?.ScanId == scanId)
+        {
+            Clear();
+        }
+        else if (SourceScanId == scanId)
+        {
+            SourceScanId = null;
+        }
+    }
+
+    private void Clear()
+    {
+        Selected = null;
+        Report = null;
+        Header = null;
+        SourceScanId = null;
+        _all = [];
+        _scripts = [];
+        Findings.Clear();
+        Scripts.Clear();
+        UpdateChecked();
+        SeverityTotals.Clear();
+        CountText = null;
+        SetStatus(null);
     }
 
     partial void OnMinSeverityChanged(Choice<Severity> value) => ApplyFilters();
@@ -280,6 +618,8 @@ public sealed partial class ResultsViewModel : ViewModelBase
     partial void OnSearchTextChanged(string value) => ApplyFilters();
 
     partial void OnIncludeAiChanged(bool value) => ApplyFilters();
+
+    partial void OnShowFalsePositivesChanged(bool value) => ApplyFilters();
 
     partial void OnSelectedChanged(FindingRow? value)
     {
@@ -364,8 +704,9 @@ public sealed partial class ResultsViewModel : ViewModelBase
             return;
         }
 
+        var selection = ExportSelectionOnly ? _scripts.Where(s => s.IsChecked).Select(s => s.Path).ToHashSet(StringComparer.Ordinal) : null;
         var ext = ReportExporter.Extension(f);
-        var path = await _dialogs.SaveFileAsync(Loc.Get("Results.ExportTitle"), $"scriptdeepview-scan-{Report.ScanId}.{ext}", ext);
+        var path = await _dialogs.SaveFileAsync(Loc.Get("Results.ExportTitle"), $"scriptdeepview-scan-{Report.ScanId}{(selection is null ? string.Empty : "-selection")}.{ext}", ext);
         if (path is null)
         {
             return;
@@ -373,10 +714,19 @@ public sealed partial class ResultsViewModel : ViewModelBase
 
         try
         {
-            var written = await ReportExporter.WriteFileAsync(Report, f, path);
+            // Relu depuis la base : le rapport contient les derniers statuts et commentaires.
+            await FlushAnnotationsAsync();
+            var shown = Report;
+            var analyzer = _analyzer ??= _env.CreateAnalyzer(out _);
+            var current = await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                return await ScanReportBuilder.BuildAsync(store, shown.ScanId, analyzer.Describe).ConfigureAwait(false);
+            });
+            var written = await ReportExporter.WriteFileAsync(ReportFilter.Apply(current ?? shown, ShowFalsePositives, selection), f, path);
             SetStatus(Loc.Format("Results.Exported", written));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
         {
             SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
         }

@@ -134,7 +134,7 @@ internal static class CliCommands
         var command = new Command("scan", Strings.Get("Cli.Scan.Description"))
         {
             paths, depth, depthFor, archives, archiveDepth, exclude, excludeDir, noDefaultExcludes, maxSize, noExtensionless,
-            force, json, exports.Html, exports.Sarif, exports.SarifBase, minSeverity, failOn, parallel, quiet, ai,
+            force, json, exports.Html, exports.Sarif, exports.SarifBase, exports.IncludeFalsePositives, minSeverity, failOn, parallel, quiet, ai,
         };
         foreach (var o in aiOptions.All)
         {
@@ -216,6 +216,7 @@ internal static class CliCommands
                 return ExitError;
             }
 
+            report = ReportFilter.Apply(report, parse.GetValue(exports.IncludeFalsePositives));
             if (!isQuiet)
             {
                 ConsoleOutput.PrintReport(report);
@@ -241,7 +242,7 @@ internal static class CliCommands
             }
 
             var threshold = parse.GetValue(failOn);
-            return threshold is { } t && report.Files.SelectMany(f => f.Findings).Any(f => Enum.Parse<Severity>(f.Severity) >= t) ? ExitFindings : ExitOk;
+            return threshold is { } t && report.Files.SelectMany(f => f.Findings).Any(f => !ReportFilter.IsFalsePositive(f.UserStatus) && Enum.Parse<Severity>(f.Severity) >= t) ? ExitFindings : ExitOk;
         });
         return command;
     }
@@ -265,7 +266,7 @@ internal static class CliCommands
         var json = new Option<FileInfo?>("--json") { Description = Strings.Get("Cli.Option.Json"), HelpName = "fichier" };
         var minSeverity = MinSeverityOption();
         var exports = new ExportOptions();
-        var command = new Command("show", Strings.Get("Cli.Show.Description")) { id, json, exports.Html, exports.Sarif, exports.SarifBase, minSeverity };
+        var command = new Command("show", Strings.Get("Cli.Show.Description")) { id, json, exports.Html, exports.Sarif, exports.SarifBase, exports.IncludeFalsePositives, minSeverity };
         command.SetAction(async (parse, ct) =>
         {
             var analyzer = rules.LoadAnalyzer(parse);
@@ -282,6 +283,7 @@ internal static class CliCommands
                 return ExitError;
             }
 
+            report = ReportFilter.Apply(report, parse.GetValue(exports.IncludeFalsePositives));
             var exported = await exports.WriteAsync(parse, report);
             if (parse.GetValue(json) is { } file)
             {
@@ -391,7 +393,7 @@ internal static class CliCommands
                 return ExitError;
             }
 
-            var diff = ScanComparison.Compare(a, b);
+            var diff = ScanComparison.Compare(ReportFilter.Apply(a), ReportFilter.Apply(b));
             ConsoleOutput.PrintDiff(diff);
             return diff.NewFindings.Count > 0 ? ExitFindings : ExitOk;
         });
@@ -406,6 +408,8 @@ internal static class CliCommands
         public Option<FileInfo?> Sarif { get; } = new("--sarif") { Description = Strings.Get("Cli.Option.Sarif"), HelpName = "fichier" };
 
         public Option<DirectoryInfo?> SarifBase { get; } = new("--sarif-base") { Description = Strings.Get("Cli.Option.SarifBase"), HelpName = "dossier" };
+
+        public Option<bool> IncludeFalsePositives { get; } = new("--include-false-positives") { Description = Strings.Get("Cli.Option.IncludeFalsePositives") };
 
         /// <summary>Écrit les exports demandés ; vrai si au moins un fichier a été écrit.</summary>
         public async Task<bool> WriteAsync(ParseResult parse, ScanReport report)

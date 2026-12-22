@@ -82,9 +82,10 @@ public sealed class ScanService
         if (state.Ai is { } ai)
         {
             await store.SetScanAiAsync(scan.Id, ai.ProviderId, ai.Model, ai.Analyzed, CancellationToken.None).ConfigureAwait(false);
+            await ai.SaveBenchmarkAsync(scan.Id, store, CancellationToken.None).ConfigureAwait(false);
         }
 
-        return new ScanSummary(scan.Id, status, state.Files, state.Reused, state.Findings, state.Errors, [.. state.Issues], stopwatch.Elapsed, state.Ai?.Analyzed ?? 0, state.Unknown);
+        return new ScanSummary(scan.Id, status, state.Files, state.Reused, state.Findings, state.Errors, [.. state.Issues], stopwatch.Elapsed, state.Ai?.Analyzed ?? 0, state.Unknown, state.Ai?.AverageTokensPerSecond);
     }
 
     private async Task ProcessBatchAsync(List<DiscoveredFile> batch, RunState state, ScanStore store, CancellationToken ct)
@@ -108,6 +109,11 @@ public sealed class ScanService
                 var explorer = new ArchiveExplorer(request.Discovery.Archives, request.Discovery.MaxFileSizeBytes, request.Discovery.IncludeExtensionlessFiles);
                 foreach (var entry in explorer.Explore(file.FullPath, warnings, token))
                 {
+                    if (request.OnlyPaths?.Contains(entry.VirtualPath) == false)
+                    {
+                        continue;
+                    }
+
                     Prepare(entry.VirtualPath, entry.Content, entry.LastWriteTimeUtc, inArchive: true, prepared, unknown, state.Learned);
                 }
 
@@ -253,9 +259,9 @@ public sealed class ScanService
                 aiCandidates.OrderBy(c => c.Source.Path, StringComparer.Ordinal),
                 store,
                 state.Issues.Add,
-                path => state.ReportAi(path),
+                state.ReportAi,
                 ct).ConfigureAwait(false);
-            state.ReportAi(null);
+            state.ReportAi(null, ai.AverageTokensPerSecond);
         }
     }
 
@@ -344,7 +350,7 @@ public sealed class ScanService
             progress?.Report(new ScanProgress(files, _reused, _findings, _errors, path, Ai?.Analyzed ?? 0));
         }
 
-        public void ReportAi(string? path) =>
-            progress?.Report(new ScanProgress(_files, _reused, _findings, _errors, null, Ai?.Analyzed ?? 0, path));
+        public void ReportAi(string? path, double? speed) =>
+            progress?.Report(new ScanProgress(_files, _reused, _findings, _errors, null, Ai?.Analyzed ?? 0, path, speed));
     }
 }

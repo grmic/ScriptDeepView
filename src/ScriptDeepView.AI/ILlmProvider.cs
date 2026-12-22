@@ -48,10 +48,18 @@ public sealed record LlmRequest(
     int MaxTokens = 1024,
     bool JsonOutput = true,
     string? JsonSchema = null,
-    int? ContextLength = null);
+    int? ContextLength = null)
+{
+    /// <summary>Reçoit la vitesse de génération pendant la réponse, si le fournisseur la connaît (moteur intégré).</summary>
+    public IProgress<double>? Speed { get; init; }
+}
 
 /// <summary>Réponse du modèle.</summary>
-public sealed record LlmCompletion(string Text, int? PromptTokens, int? CompletionTokens, TimeSpan Duration);
+public sealed record LlmCompletion(string Text, int? PromptTokens, int? CompletionTokens, TimeSpan Duration)
+{
+    /// <summary>Durée de la seule génération (sans le chargement du modèle ni la lecture du prompt) ; <c>null</c> si le fournisseur ne la donne pas.</summary>
+    public TimeSpan? GenerationDuration { get; init; }
+}
 
 /// <summary>Erreur d'un fournisseur d'IA (service absent, modèle inconnu, réponse invalide ou trop volumineuse…).</summary>
 public sealed class LlmException : Exception

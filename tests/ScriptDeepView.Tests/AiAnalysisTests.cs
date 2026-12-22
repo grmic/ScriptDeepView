@@ -52,7 +52,7 @@ public class AiAnalysisTests
     {
         var provider = new FakeLlmProvider("n'importe quoi", AiSamples.Valid);
         var analyzer = new AiScriptAnalyzer(provider, "m");
-        var outcome = await analyzer.AnalyzeAsync(new ScriptPromptInput(new ScriptSource("a.py", "import os\nos.system(x)\n", ScriptLanguage.Python), "3", []), Ct);
+        var outcome = await analyzer.AnalyzeAsync(new ScriptPromptInput(new ScriptSource("a.py", "import os\nos.system(x)\n", ScriptLanguage.Python), "3", []), ct: Ct);
         Assert.Equal(2, provider.Requests.Count);
         Assert.Equal(0, provider.Requests[1].Temperature);
         Assert.Equal("Copie des fichiers de sauvegarde.", outcome.Analysis.Summary);

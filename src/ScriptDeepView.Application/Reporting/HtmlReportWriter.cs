@@ -27,7 +27,7 @@ public static class HtmlReportWriter
         pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:4px 0}
         .sev{display:inline-block;border-radius:4px;padding:0 6px;color:#fff;font-size:12px;font-weight:600}
         .Critical{background:var(--crit)}.High{background:var(--high)}.Medium{background:var(--med)}.Low{background:var(--low)}.Info{background:var(--info)}
-        .ai{border-left:3px solid var(--low);padding-left:10px;margin:8px 0}.path{word-break:break-all}.fix{color:var(--muted)}
+        .ai{border-left:3px solid var(--low);padding-left:10px;margin:8px 0}.user{border-left:3px solid var(--med);padding-left:10px;margin:8px 0;white-space:pre-wrap}.path{word-break:break-all}.fix{color:var(--muted)}
         footer{max-width:1200px;margin:24px auto;padding:0 24px;color:var(--muted);font-size:12px}
         """;
 
@@ -77,7 +77,18 @@ public static class HtmlReportWriter
         w.Write(E(Strings.Get("Report.Roots")));
         w.Write(" ");
         w.Write(string.Join(" · ", report.Roots.Select(r => $"<code class=\"path\">{E(r)}</code>")));
-        w.Write("</div>\n</header>\n<main>\n");
+        w.Write("</div>\n");
+        if (report.SelectedFrom is { } total)
+        {
+            w.Write($"<div class=\"meta\">{E(Strings.Format("Report.Selection", report.Files.Count, total))}</div>\n");
+        }
+
+        if (report.HiddenFalsePositives is { } hidden)
+        {
+            w.Write($"<div class=\"meta\">{E(Strings.Format("Report.HiddenFalsePositives", hidden))}</div>\n");
+        }
+
+        w.Write("</header>\n<main>\n");
 
         // Synthèse.
         w.Write("<div class=\"cards\">");
@@ -161,6 +172,8 @@ public static class HtmlReportWriter
                         w.Write($"<div class=\"ai\">{E(Strings.TryGet($"Enum.AiVerdict.{review.Verdict}") ?? review.Verdict)} : {E(review.Explanation)}</div>");
                     }
 
+                    WriteUserReview(w, x.UserStatus, x.UserComment);
+
                     w.Write("</td></tr>");
                 }
 
@@ -172,6 +185,7 @@ public static class HtmlReportWriter
                         w.Write($"<div class=\"fix\">→ {E(x.Fix)}</div>");
                     }
 
+                    WriteUserReview(w, x.UserStatus, x.UserComment);
                     w.Write("</td></tr>");
                 }
 
@@ -184,6 +198,18 @@ public static class HtmlReportWriter
         w.Write("</main>\n<footer>");
         w.Write(E(Strings.Format("Report.Footer", report.ToolVersion)));
         w.Write("</footer>\n</body>\n</html>\n");
+    }
+
+    /// <summary>Statut et commentaire de l'utilisateur.</summary>
+    private static void WriteUserReview(TextWriter w, string? status, string? comment)
+    {
+        if (status is null && comment is null)
+        {
+            return;
+        }
+
+        var label = Strings.TryGet($"Enum.FindingStatus.{status ?? "ToReview"}") ?? status;
+        w.Write($"<div class=\"user\"><b>{E(label)}</b>{(comment is null ? string.Empty : " : " + E(comment))}</div>");
     }
 
     private static void Card(TextWriter w, string label, int value) =>

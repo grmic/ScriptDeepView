@@ -8,6 +8,9 @@ namespace ScriptDeepView.Storage;
 /// <summary>Accès à la base des scans. Une instance par opération ; non partagée entre threads.</summary>
 public sealed class ScanStore : IAsyncDisposable, IDisposable
 {
+    /// <summary>Longueur maximale d'un commentaire.</summary>
+    public const int MaxCommentLength = 4000;
+
     private readonly ScriptDeepViewDbContext _db;
 
     private ScanStore(ScriptDeepViewDbContext db) => _db = db;
@@ -237,6 +240,98 @@ public sealed class ScanStore : IAsyncDisposable, IDisposable
 
     public async Task<bool> DeleteScanAsync(long id, CancellationToken ct = default) =>
         await _db.Scans.Where(s => s.Id == id).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
+
+    /// <summary>
+    /// Retire des fichiers d'un scan (jamais du disque) et recalcule ses compteurs. Renvoie le nombre de fichiers retirés.
+    /// </summary>
+    public async Task<int> DeleteFilesAsync(long scanId, IReadOnlyCollection<string> paths, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var removed = 0;
+        foreach (var chunk in paths.Distinct().Chunk(500))
+        {
+            removed += await _db.ScriptFiles.Where(f => f.ScanId == scanId && chunk.Contains(f.Path)).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        }
+
+        // Comme à la fin d'un scan, les scripts non reconnus ne sont pas comptés.
+        var files = await _db.ScriptFiles.CountAsync(f => f.ScanId == scanId && f.Language != ScriptLanguage.Unknown, ct).ConfigureAwait(false);
+        var reused = await _db.ScriptFiles.CountAsync(f => f.ScanId == scanId && f.Reused, ct).ConfigureAwait(false);
+        var findings = await _db.Findings.CountAsync(x => x.ScriptFile!.ScanId == scanId, ct).ConfigureAwait(false);
+        await _db.Scans.Where(s => s.Id == scanId).ExecuteUpdateAsync(
+            s => s.SetProperty(x => x.FileCount, files).SetProperty(x => x.ReusedCount, reused).SetProperty(x => x.FindingCount, findings),
+            ct).ConfigureAwait(false);
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return removed;
+    }
+
+    /// <summary>
+    /// Efface tous les scans et les analyses de l'IA. Les avis de l'utilisateur, les langages appris et les mesures de vitesse
+    /// sont conservés. L'espace est rendu au disque : les données effacées ne restent pas dans le fichier.
+    /// </summary>
+    public async Task<int> DeleteAllScansAsync(CancellationToken ct = default)
+    {
+        int removed;
+        await using (var transaction = await _db.Database.BeginTransactionAsync(ct).ConfigureAwait(false))
+        {
+            removed = await _db.Scans.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            await _db.AiAnalyses.ExecuteDeleteAsync(ct).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+        }
+
+        await _db.Database.ExecuteSqlRawAsync("VACUUM;", ct).ConfigureAwait(false);
+        await _db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct).ConfigureAwait(false);
+        return removed;
+    }
+
+    /// <summary>Avis de l'utilisateur pour ces constats, par clé.</summary>
+    public async Task<Dictionary<string, FindingAnnotationEntity>> FindAnnotationsAsync(IReadOnlyCollection<string> keys, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var result = new Dictionary<string, FindingAnnotationEntity>(StringComparer.Ordinal);
+        foreach (var chunk in keys.Distinct().Chunk(500))
+        {
+            foreach (var a in await _db.FindingAnnotations.Where(a => chunk.Contains(a.Key)).ToListAsync(ct).ConfigureAwait(false))
+            {
+                result[a.Key] = a;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Enregistre (ou remplace) un avis ; un avis vide (à vérifier, sans commentaire) est supprimé.</summary>
+    public async Task SaveAnnotationAsync(FindingAnnotationEntity annotation, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(annotation);
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await _db.FindingAnnotations.Where(a => a.Key == annotation.Key).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        if (annotation.Status != FindingStatus.ToReview || annotation.Comment.Length > 0)
+        {
+            if (annotation.Comment.Length > MaxCommentLength)
+            {
+                annotation.Comment = annotation.Comment[..MaxCommentLength];
+            }
+
+            annotation.UpdatedAtUtc = DateTime.UtcNow;
+            _db.FindingAnnotations.Add(annotation);
+            await _db.SaveChangesAsync(ct).ConfigureAwait(false);
+            _db.ChangeTracker.Clear();
+        }
+
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task AddBenchmarkAsync(AiBenchmarkEntity benchmark, CancellationToken ct = default)
+    {
+        _db.AiBenchmarks.Add(benchmark);
+        await _db.SaveChangesAsync(ct).ConfigureAwait(false);
+        _db.ChangeTracker.Clear();
+    }
+
+    /// <summary>Mesures de vitesse, de la plus récente à la plus ancienne.</summary>
+    public Task<List<AiBenchmarkEntity>> ListBenchmarksAsync(CancellationToken ct = default) =>
+        _db.AiBenchmarks.OrderByDescending(b => b.Id).ToListAsync(ct);
 
     public void Dispose() => _db.Dispose();
 

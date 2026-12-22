@@ -127,6 +127,11 @@ public sealed class TerminalLog
             Write($"! {kind} {issue.Path} {issue.Detail}".TrimEnd(), TerminalKind.Warning);
         }
 
+        if (s.TokensPerSecond is { } speed)
+        {
+            Write(Strings.Format("Ai.Speed", BenchmarksViewModel.Format(speed)), TerminalKind.Muted);
+        }
+
         Write(
             Loc.Format("Terminal.Summary", s.Files, s.Findings, s.Reused, s.Errors, s.Duration.TotalSeconds.ToString("0.0", Strings.EffectiveCulture), s.ScanId),
             s.Status == Storage.Entities.ScanStatus.Completed ? TerminalKind.Success : TerminalKind.Error);

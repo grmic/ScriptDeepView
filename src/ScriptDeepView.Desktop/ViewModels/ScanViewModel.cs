@@ -109,6 +109,12 @@ public sealed partial class ScanViewModel : ViewModelBase
     [ObservableProperty]
     public partial string ProgressText { get; set; } = string.Empty;
 
+    /// <summary>Moteur et modèle d'IA utilisés, avec la vitesse mesurée.</summary>
+    [ObservableProperty]
+    public partial string? AiStatusText { get; set; }
+
+    private string? _aiLabel;
+
     [ObservableProperty]
     public partial string? CurrentPath { get; set; }
 
@@ -118,6 +124,9 @@ public sealed partial class ScanViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenResultsCommand))]
     public partial long? LastScanId { get; set; }
+
+    /// <summary>Scan complet d'où venait la sélection analysée ; <c>null</c> après un scan normal.</summary>
+    public long? LastScanSourceId { get; private set; }
 
     public ObservableCollection<string> Issues { get; } = [];
 
@@ -228,6 +237,64 @@ public sealed partial class ScanViewModel : ViewModelBase
         {
             Terminal.Write("! " + Loc.Format("Scan.MissingFolder", m), TerminalKind.Warning);
         }
+
+        var options = settings.ToDiscoveryOptions();
+        await RunAsync(
+            new ScanRequest(options with { Roots = [.. options.Roots.Where(r => !missing.Contains(r.Path))] }, Force),
+            UseAi ? settings.ToAiPreferences() with { Force = Force } : null,
+            sourceScanId: null);
+    }
+
+    /// <summary>
+    /// Analyse seulement les scripts choisis dans « Résultats », même s'ils sont déjà connus. Le résultat est un nouveau scan :
+    /// le scan complet d'origine n'est pas modifié.
+    /// </summary>
+    public async Task RunSelectionAsync(SelectionRequest selection)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        if (IsRunning || selection.Files.Count == 0)
+        {
+            return;
+        }
+
+        const string Separator = Core.Archives.ArchiveExplorer.Separator;
+        var settings = _env.Settings;
+        var archived = selection.Files.Select(f => f.Path).Where(p => p.Contains(Separator, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
+        var roots = selection.Files.Select(f => f.Path.Split(Separator)[0]).Distinct(StringComparer.Ordinal).Select(p => new Core.Discovery.ScanRoot(p));
+        var options = settings.ToDiscoveryOptions();
+        var request = new ScanRequest(
+            options with
+            {
+                Roots = [.. roots],
+                ExcludePatterns = [],
+                // Les limites du scan d'origine ont pu être plus larges que les réglages actuels.
+                MaxFileSizeBytes = Math.Max(options.MaxFileSizeBytes, selection.Files.Max(f => f.SizeBytes)),
+                Archives = new Core.Archives.ArchiveOptions
+                {
+                    Enabled = archived.Count > 0,
+                    MaxDepth = Math.Max(settings.ArchiveDepth, archived.Count == 0 ? 0 : archived.Max(p => p.Split(Separator).Length - 1)),
+                },
+            },
+            Force: true,
+            OnlyPaths: archived);
+
+        Issues.Clear();
+        SummaryText = null;
+        SetStatus(null);
+        Terminal.Clear();
+        _pending.Clear();
+        Terminal.Write(Loc.Format(selection.WithAi ? "Scan.SelectionWithAi" : "Scan.SelectionWithoutAi", selection.Files.Count, selection.SourceScanId), TerminalKind.Command);
+        // Choix explicite de l'utilisateur : les limites « nombre de scripts » et « seulement avec constats » ne s'appliquent pas.
+        await RunAsync(
+            request,
+            selection.WithAi ? settings.ToAiPreferences() with { Force = true, MaxFiles = null, OnlyWithFindings = false } : null,
+            selection.SourceScanId,
+            selection.Files.Count);
+    }
+
+    private async Task RunAsync(ScanRequest request, AiPreferences? preferences, long? sourceScanId, int? expected = null)
+    {
+        AiStatusText = _aiLabel = null;
         IsRunning = true;
         ProgressText = Loc.Get("Scan.Preparing");
         _cts = new CancellationTokenSource();
@@ -242,10 +309,10 @@ public sealed partial class ScanViewModel : ViewModelBase
                 Terminal.Write("! " + Loc.Format("Scan.RuleError", e.ToString()), TerminalKind.Warning);
             }
 
-            if (UseAi)
+            if (preferences is not null)
             {
                 ProgressText = Loc.Get("Scan.PreparingAi");
-                var prepared = await AiSetup.PrepareAsync(settings.ToAiPreferences() with { Force = Force, ModelsDirectory = _env.ModelsDirectory }, analyzer, ct: ct);
+                var prepared = await AiSetup.PrepareAsync(preferences with { ModelsDirectory = _env.ModelsDirectory }, analyzer, ct: ct);
                 if (!prepared.Succeeded)
                 {
                     Terminal.Write(prepared.Error ?? string.Empty, TerminalKind.Error);
@@ -259,11 +326,11 @@ public sealed partial class ScanViewModel : ViewModelBase
                     Issues.Add(w);
                 }
 
-                Issues.Add(Loc.Format("Scan.AiUsing", prepared.ProviderName, prepared.Model));
+                AiStatusText = _aiLabel = Loc.Format("Scan.AiUsing", prepared.ProviderName, prepared.Model);
                 Terminal.Write(Loc.Format("Scan.AiUsing", prepared.ProviderName, prepared.Model), TerminalKind.Muted);
             }
 
-            var request = new ScanRequest(settings.ToDiscoveryOptions() with { Roots = [.. settings.ToDiscoveryOptions().Roots.Where(r => !missing.Contains(r.Path))] }, Force, Ai: ai);
+            request = request with { Ai = ai };
             using var throttled = new ThrottledProgress<ScanProgress>(ApplyProgress, TimeSpan.FromMilliseconds(150));
             var progress = new TerminalProgress(throttled, _pending);
             var service = new ScanService(analyzer);
@@ -280,11 +347,17 @@ public sealed partial class ScanViewModel : ViewModelBase
             DrainTerminal();
             if (report is not null)
             {
-                Terminal.WriteReport(report);
+                Terminal.WriteReport(ReportFilter.Apply(report));
             }
 
             Terminal.WriteSummary(summary);
             ShowSummary(summary);
+            if (expected is { } count && summary.Status == ScanStatus.Completed && summary.Files + summary.Unknown < count)
+            {
+                Issues.Insert(0, Loc.Format("Scan.SelectionMissing", count - summary.Files - summary.Unknown));
+            }
+
+            LastScanSourceId = sourceScanId;
             LastScanId = summary.ScanId;
             ScanCompleted?.Invoke(this, summary.ScanId);
         }
@@ -362,6 +435,11 @@ public sealed partial class ScanViewModel : ViewModelBase
     {
         DrainTerminal();
         ProgressText = Loc.Format("Scan.Progress", p.Files, p.Findings, p.Reused, p.Errors);
+        if (p.TokensPerSecond is { } speed && _aiLabel is not null)
+        {
+            AiStatusText = $"{_aiLabel} · {Loc.Format("Scan.Speed", BenchmarksViewModel.Format(speed))}";
+        }
+
         if (p.AiCurrent is not null)
         {
             ProgressText += " · " + Loc.Format("Scan.ProgressAi", p.AiAnalyzed);
@@ -385,6 +463,11 @@ public sealed partial class ScanViewModel : ViewModelBase
         if (s.AiAnalyzed > 0)
         {
             SummaryText += " " + Loc.Format("Scan.SummaryAi", s.AiAnalyzed);
+        }
+
+        if (s.TokensPerSecond is { } speed)
+        {
+            AiStatusText = $"{_aiLabel} · {Loc.Format("Scan.SpeedAverage", BenchmarksViewModel.Format(speed))}";
         }
 
         if (s.Unknown > 0)

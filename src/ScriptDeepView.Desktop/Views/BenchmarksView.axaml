@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.BenchmarksView"
+             x:DataType="vm:BenchmarksViewModel">
+  <Grid RowDefinitions="Auto,Auto,*,Auto,2*,Auto">
+    <StackPanel Grid.Row="0">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{loc:Tr Common.Refresh}" Command="{Binding RefreshCommand}" Margin="0" />
+        <TextBlock Classes="h1" Text="{loc:Tr Bench.Title}" />
+      </DockPanel>
+      <TextBlock Classes="muted" Text="{loc:Tr Bench.Intro}" />
+      <TextBlock Text="{loc:Tr Bench.Empty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" Margin="0,8,0,0" />
+    </StackPanel>
+    <TextBlock Grid.Row="1" Classes="h2" Text="{loc:Tr Bench.Summary}" />
+    <DataGrid Grid.Row="2" ItemsSource="{Binding Summaries}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Engine}" Binding="{Binding Engine}" Width="3*" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Average}" Binding="{Binding AverageText}" SortMemberPath="Average" Width="180" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Best}" Binding="{Binding BestText}" SortMemberPath="Best" Width="110" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Runs}" Binding="{Binding Runs}" Width="100" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Scripts}" Binding="{Binding Scripts}" Width="90" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Grid.Row="3" Classes="h2" Text="{loc:Tr Bench.History}" />
+    <DataGrid Grid.Row="4" ItemsSource="{Binding Rows}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{loc:Tr History.Col.Date}" Binding="{Binding Date}" SortMemberPath="CreatedAtUtc" Width="150" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Engine}" Binding="{Binding Engine}" Width="3*" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Speed}" Binding="{Binding Speed}" SortMemberPath="TokensPerSecond" Width="110" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Tokens}" Binding="{Binding Tokens}" Width="140" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Scripts}" Binding="{Binding Scripts}" Width="90" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Version}" Binding="{Binding Version}" Width="90" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Grid.Row="5" Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap" Margin="0,6,0,0" />
+  </Grid>
+</UserControl>

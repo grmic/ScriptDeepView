@@ -110,6 +110,10 @@ public sealed class OllamaProvider : HttpLlmProvider
 
         int? promptTokens = root.TryGetProperty("prompt_eval_count", out var p) && p.TryGetInt32(out var pv) ? pv : null;
         int? completionTokens = root.TryGetProperty("eval_count", out var c) && c.TryGetInt32(out var cv) ? cv : null;
-        return new LlmCompletion(content.GetString()!, promptTokens, completionTokens, TimeSpan.Zero);
+        return new LlmCompletion(content.GetString()!, promptTokens, completionTokens, TimeSpan.Zero)
+        {
+            // Durée en nanosecondes.
+            GenerationDuration = root.TryGetProperty("eval_duration", out var d) && d.TryGetInt64(out var ns) && ns > 0 ? TimeSpan.FromMilliseconds(ns / 1e6) : null,
+        };
     }
 }

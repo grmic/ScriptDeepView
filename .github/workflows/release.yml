@@ -10,6 +10,8 @@ on:
     paths:
       - .github/workflows/release.yml
       - build/**
+      # Nouvelle version : la pull request fournit des fichiers à essayer avant la fusion.
+      - Directory.Build.props
 
 permissions:
   contents: read
@@ -139,7 +141,8 @@ jobs:
           path: assets/*
           if-no-files-found: error
           compression-level: 0
-          retention-days: 1
+          # Assez long pour essayer les fichiers d'une pull request.
+          retention-days: 14
 
   publish:
     name: Ajout à la release

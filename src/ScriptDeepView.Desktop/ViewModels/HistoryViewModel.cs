@@ -22,6 +22,9 @@ public sealed record ScanRow(long Id, DateTime StartedAtUtc, ScanStatus Status, 
     public override string ToString() => Label;
 }
 
+/// <summary>Scan effacé ; <c>null</c> = tous.</summary>
+public sealed record DeletedScan(long? Id);
+
 /// <summary>Ligne d'une comparaison : constat nouveau ou corrigé.</summary>
 public sealed record DiffRow(bool IsNew, Severity Severity, string Path, int Line, string RuleId, string Title)
 {
@@ -46,6 +49,12 @@ public sealed partial class HistoryViewModel : ViewModelBase
 
     /// <summary>Demande d'affichage d'un scan dans l'écran « Résultats ».</summary>
     public event EventHandler<long>? OpenRequested;
+
+    /// <summary>Un scan a été effacé (<c>null</c> = tous).</summary>
+    public event EventHandler<DeletedScan>? ScanDeleted;
+
+    /// <summary>Indique si un scan est en cours : rien n'est alors effacé.</summary>
+    public Func<bool> IsScanRunning { get; set; } = () => false;
 
     public ObservableCollection<ScanRow> Scans { get; } = [];
 
@@ -96,8 +105,9 @@ public sealed partial class HistoryViewModel : ViewModelBase
             }
 
             Selected = Scans.FirstOrDefault(s => s.Id == selected);
-            Current ??= Scans.FirstOrDefault();
-            Baseline ??= Scans.Skip(1).FirstOrDefault();
+            var (current, baseline) = (Current?.Id, Baseline?.Id);
+            Current = Scans.FirstOrDefault(s => s.Id == current) ?? Scans.FirstOrDefault();
+            Baseline = Scans.FirstOrDefault(s => s.Id == baseline) ?? Scans.Skip(1).FirstOrDefault();
             SetStatus(Scans.Count == 0 ? Loc.Get("History.Empty") : null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
@@ -124,6 +134,12 @@ public sealed partial class HistoryViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(HasSelected))]
     private async Task DeleteAsync()
     {
+        if (IsScanRunning())
+        {
+            SetStatus(Loc.Get("Results.ScanRunning"), error: true);
+            return;
+        }
+
         if (Selected is not { } s || !await _dialogs.ConfirmAsync(Loc.Get("History.DeleteTitle"), Loc.Format("History.DeleteConfirm", s.Id)))
         {
             return;
@@ -145,7 +161,44 @@ public sealed partial class HistoryViewModel : ViewModelBase
         }
 
         await RefreshAsync();
+        ScanDeleted?.Invoke(this, new DeletedScan(s.Id));
         SetStatus(Loc.Format("History.Deleted", s.Id));
+    }
+
+    [RelayCommand]
+    private async Task DeleteAllAsync()
+    {
+        if (IsScanRunning())
+        {
+            SetStatus(Loc.Get("Results.ScanRunning"), error: true);
+            return;
+        }
+
+        if (!await _dialogs.ConfirmAsync(Loc.Get("Results.DeleteTitle"), Loc.Get("History.DeleteAllConfirm")))
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                await store.DeleteAllScansAsync().ConfigureAwait(false);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
+            return;
+        }
+
+        Diff = null;
+        DiffRows.Clear();
+        DiffSummary = null;
+        await RefreshAsync();
+        ScanDeleted?.Invoke(this, new DeletedScan(null));
+        SetStatus(Loc.Get("History.DeletedAll"));
     }
 
     private bool CanCompare() => Baseline is not null && Current is not null && Baseline.Id != Current.Id;
@@ -167,7 +220,7 @@ public sealed partial class HistoryViewModel : ViewModelBase
                 await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
                 var before = await ScanReportBuilder.BuildAsync(store, a.Id, analyzer.Describe).ConfigureAwait(false);
                 var after = await ScanReportBuilder.BuildAsync(store, b.Id, analyzer.Describe).ConfigureAwait(false);
-                return before is null || after is null ? null : ScanComparison.Compare(before, after);
+                return before is null || after is null ? null : ScanComparison.Compare(ReportFilter.Apply(before), ReportFilter.Apply(after));
             });
             Diff = diff;
             DiffRows.Clear();

@@ -201,13 +201,27 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
 
             var sb = new StringBuilder();
             var generated = 0;
+            var firstToken = TimeSpan.Zero;
             await foreach (var piece in executor.InferAsync(prompt, inference, cancellationToken).ConfigureAwait(false))
             {
                 sb.Append(piece);
                 generated++;
+                if (generated == 1)
+                {
+                    // Le premier jeton arrive après le chargement du modèle et la lecture du prompt.
+                    firstToken = sw.Elapsed;
+                }
+                else if (generated % 8 == 0)
+                {
+                    request.Speed?.Report((generated - 1) / (sw.Elapsed - firstToken).TotalSeconds);
+                }
             }
 
-            return new LlmCompletion(sb.ToString(), promptTokens, generated, sw.Elapsed);
+            return new LlmCompletion(sb.ToString(), promptTokens, generated, sw.Elapsed)
+            {
+                // Intervalle mesuré entre le premier et le dernier jeton, ramené au nombre total de jetons.
+                GenerationDuration = generated > 1 ? (sw.Elapsed - firstToken) * ((double)generated / (generated - 1)) : null,
+            };
         }
         finally
         {

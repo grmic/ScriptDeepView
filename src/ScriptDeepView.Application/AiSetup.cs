@@ -143,6 +143,7 @@ public static class AiSetup
             };
             var options = new AiScanOptions(new AiScriptAnalyzer(provider, model, analyzerOptions))
             {
+                Device = (provider as EmbeddedLlmProvider)?.DescribeDevice(model),
                 MaxFiles = preferences.MaxFiles,
                 OnlyWithFindings = preferences.OnlyWithFindings,
                 Force = preferences.Force,

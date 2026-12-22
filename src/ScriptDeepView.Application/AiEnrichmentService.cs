@@ -5,7 +5,7 @@ using ScriptDeepView.Storage;
 namespace ScriptDeepView.Application;
 
 /// <summary>Bilan de l'analyse IA d'un scan existant.</summary>
-public sealed record AiEnrichmentSummary(long ScanId, int Analyzed, int NewAnalyses, IReadOnlyList<ScanIssue> Issues);
+public sealed record AiEnrichmentSummary(long ScanId, int Analyzed, int NewAnalyses, IReadOnlyList<ScanIssue> Issues, double? TokensPerSecond = null);
 
 /// <summary>
 /// Ajoute l'analyse IA à un scan déjà enregistré. Le contenu n'étant pas conservé en base, chaque fichier est relu et
@@ -68,10 +68,11 @@ public static class AiEnrichmentService
             candidates,
             store,
             issues.Add,
-            path => progress?.Report(new ScanProgress(files.Count, 0, 0, 0, null, enricher.Analyzed, path)),
+            (path, speed) => progress?.Report(new ScanProgress(files.Count, 0, 0, 0, null, enricher.Analyzed, path, speed)),
             ct).ConfigureAwait(false);
 
         await store.SetScanAiAsync(scanId, enricher.ProviderId, enricher.Model, enricher.Analyzed, CancellationToken.None).ConfigureAwait(false);
-        return new AiEnrichmentSummary(scanId, enricher.Analyzed, enricher.NewAnalyses, issues);
+        await enricher.SaveBenchmarkAsync(scanId, store, CancellationToken.None).ConfigureAwait(false);
+        return new AiEnrichmentSummary(scanId, enricher.Analyzed, enricher.NewAnalyses, issues, enricher.AverageTokensPerSecond);
     }
 }

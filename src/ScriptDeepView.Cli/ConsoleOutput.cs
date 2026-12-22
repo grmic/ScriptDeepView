@@ -38,6 +38,8 @@ internal static class ConsoleOutput
                     var verdict = Strings.ForEnum(Enum.Parse<AI.Analysis.AiVerdict>(review.Verdict));
                     WriteColored(review.Verdict == nameof(AI.Analysis.AiVerdict.FalsePositive) ? ConsoleColor.DarkYellow : ConsoleColor.DarkCyan, "             " + Strings.Format("Cli.Ai.Report.Review", verdict, Safe(review.Explanation.Replace('\n', ' '))));
                 }
+
+                PrintUserReview(f.UserStatus, f.UserComment);
             }
 
             if (file.Ai is { } ai)
@@ -48,6 +50,11 @@ internal static class ConsoleOutput
 
         Console.WriteLine();
         Console.WriteLine(Strings.Format("Cli.Report.Totals", report.Totals.Files, withFindings.Count, report.Totals.Findings));
+        if (report.HiddenFalsePositives is { } hidden)
+        {
+            Console.WriteLine(Strings.Format("Report.HiddenFalsePositives", hidden));
+        }
+
         foreach (var (severity, count) in report.Totals.BySeverity.Where(kv => kv.Value > 0))
         {
             var s = Enum.Parse<Severity>(severity);
@@ -59,6 +66,15 @@ internal static class ConsoleOutput
         if (report.Totals.ByLanguage.Count > 0)
         {
             Console.WriteLine(Strings.Format("Cli.Report.Languages", string.Join(", ", report.Totals.ByLanguage.Select(kv => $"{Strings.ForEnum(Enum.Parse<ScriptLanguage>(kv.Key))} ({kv.Value})"))));
+        }
+    }
+
+    private static void PrintUserReview(string? status, string? comment)
+    {
+        if (status is not null || comment is not null)
+        {
+            var label = Strings.TryGet($"Enum.FindingStatus.{status ?? "ToReview"}") ?? status;
+            WriteColored(ConsoleColor.Magenta, $"             ✎ {label}{(comment is null ? string.Empty : " : " + Safe(comment.Replace('\n', ' ')))}");
         }
     }
 
@@ -87,6 +103,8 @@ internal static class ConsoleOutput
             {
                 WriteColored(ConsoleColor.DarkGreen, "             → " + Safe(f.Fix.Replace('\n', ' ')));
             }
+
+            PrintUserReview(f.UserStatus, f.UserComment);
         }
     }
 
@@ -141,6 +159,11 @@ internal static class ConsoleOutput
             summary.Reused,
             summary.Errors,
             summary.Duration.TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture)));
+        if (summary.TokensPerSecond is { } speed)
+        {
+            Console.WriteLine(Strings.Format("Ai.Speed", speed.ToString("0.0", CultureInfo.CurrentCulture)));
+        }
+
         if (summary.Unknown > 0)
         {
             WriteColored(ConsoleColor.Yellow, Strings.Format("Cli.Lang.UnknownSummary", summary.Unknown));

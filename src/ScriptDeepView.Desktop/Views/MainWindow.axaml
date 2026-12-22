@@ -14,6 +14,7 @@
     <DataTemplate DataType="vm:HistoryViewModel"><v:HistoryView /></DataTemplate>
     <DataTemplate DataType="vm:RulesViewModel"><v:RulesView /></DataTemplate>
     <DataTemplate DataType="vm:AiViewModel"><v:AiView /></DataTemplate>
+    <DataTemplate DataType="vm:BenchmarksViewModel"><v:BenchmarksView /></DataTemplate>
     <DataTemplate DataType="vm:LanguagesViewModel"><v:LanguagesView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
   </Window.DataTemplates>

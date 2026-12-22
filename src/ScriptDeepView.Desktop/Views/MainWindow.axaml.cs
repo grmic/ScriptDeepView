@@ -14,6 +14,24 @@ public sealed partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
+    /// <summary>Un commentaire saisi juste avant la fermeture est encore enregistré (attente bornée si la base est occupée).</summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            try
+            {
+                Task.Run(vm.Results.WritePendingAsync).Wait(TimeSpan.FromSeconds(3));
+            }
+            catch (AggregateException)
+            {
+                // Base inaccessible : ne pas empêcher la fermeture.
+            }
+        }
+
+        base.OnClosing(e);
+    }
+
     /// <summary>Menu Aide → À propos (événement : les éléments de menu natifs ne portent pas de contexte de liaison fiable).</summary>
     private void OnAbout(object? sender, EventArgs e)
     {

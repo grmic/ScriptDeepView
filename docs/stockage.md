@@ -17,6 +17,8 @@ Option `--db <fichier>` pour en utiliser une autre. La base est créée et mise 
 ```text
 Scans 1───* ScriptFiles 1───* Findings          AiAnalyses (indexée par Sha256)
                                                  LanguageCorrections (indexée par Sha256)
+                                                 FindingAnnotations (indexée par Key)
+                                                 AiBenchmarks
 ```
 
 | Table | Colonnes principales |
@@ -26,10 +28,22 @@ Scans 1───* ScriptFiles 1───* Findings          AiAnalyses (indexée
 | `Findings` | `Id`, `ScriptFileId`, `RuleId`, `Category`, `Severity`, `Line`, `Column`, `Snippet` |
 | `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated`, `PromptTokens`, `CompletionTokens`, `DurationMs` |
 | `LanguageCorrections` | `Id`, `Sha256`, `Path`, `Extension`, `Interpreter`, `Language`, `Features`, `Sample` (secrets masqués), `CreatedAtUtc` ([détails](apprentissage-langages.md)) |
+| `FindingAnnotations` | `Id`, `Key`, `Path`, `RuleId`, `Status` (ToReview/Positive/FalsePositive), `Comment`, `UpdatedAtUtc` |
+| `AiBenchmarks` | `Id`, `CreatedAtUtc`, `ScanId`, `Provider`, `Model`, `Device`, `ToolVersion`, `Scripts`, `PromptTokens`, `CompletionTokens`, `GenerationMs`, `TotalMs`, `TokensPerSecond` |
 
 Les énumérations sont stockées en texte (`'High'`, `'PowerShell'`) pour rester lisibles en SQL. Les dates sont en UTC. Les textes des règles ne sont **pas** stockés : seul l'identifiant l'est, et le titre est traduit à l'affichage, ce qui permet de changer de langue sans réanalyser.
 
-La suppression d'un scan supprime ses fichiers et constats (cascade).
+La suppression d'un scan supprime ses fichiers et constats (cascade). « Tout effacer » supprime tous les scans et les analyses de l'IA, puis compacte le fichier (`VACUUM`) ; les statuts, commentaires, langages appris et mesures de vitesse sont conservés. Aucun effacement ne touche aux scripts eux-mêmes.
+
+## Statuts et commentaires
+
+Un avis n'est pas rattaché à un scan mais à une clé : empreinte du chemin, de la règle et de l'extrait de code. Il est donc retrouvé au scan suivant, même si des lignes ont été ajoutées ailleurs, et disparaît si le code concerné change.
+
+Quand l'extrait ne suffit pas à identifier le code (secret masqué, ligne tronquée, même extrait présent plusieurs fois, constat proposé par l'IA), la clé inclut l'empreinte du fichier : l'avis ne vaut que tant que le fichier entier est inchangé. Un faux positif ne peut donc pas masquer un autre code que celui qui a été vérifié.
+
+## Vitesse de l'IA
+
+Chaque scan qui envoie au moins un script au modèle ajoute une ligne à `AiBenchmarks` ; les analyses reprises ne comptent pas. La vitesse est le nombre de jetons générés divisé par le temps de génération : sans le chargement du modèle ni la lecture du script pour le moteur intégré et Ollama. LM Studio ne donne que la durée totale, qui sert alors de base.
 
 ## Réutilisation par hash
 

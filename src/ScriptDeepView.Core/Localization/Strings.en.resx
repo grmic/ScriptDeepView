@@ -234,4 +234,11 @@ Mandatory rules:
   <data name="Cli.Diff.Files" xml:space="preserve"><value>Files: {0} added, {1} removed, {2} changed</value></data>
   <data name="Cli.Diff.New" xml:space="preserve"><value>New findings:</value></data>
   <data name="Cli.Diff.Fixed" xml:space="preserve"><value>Fixed findings:</value></data>
+  <data name="Enum.FindingStatus.ToReview" xml:space="preserve"><value>To review</value></data>
+  <data name="Enum.FindingStatus.Positive" xml:space="preserve"><value>Positive</value></data>
+  <data name="Enum.FindingStatus.FalsePositive" xml:space="preserve"><value>False positive</value></data>
+  <data name="Report.Selection" xml:space="preserve"><value>Selection: {0} file(s) out of the {1} in the scan.</value></data>
+  <data name="Report.HiddenFalsePositives" xml:space="preserve"><value>{0} false positive(s) hidden.</value></data>
+  <data name="Ai.Speed" xml:space="preserve"><value>AI speed: {0} tokens/s</value></data>
+  <data name="Cli.Option.IncludeFalsePositives" xml:space="preserve"><value>Includes findings marked "false positive" in the application (hidden by default).</value></data>
 </root>

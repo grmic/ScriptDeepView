@@ -29,6 +29,12 @@
 - Logique partagée dans `ScriptDeepView.Application` (préparation de l'IA, réglages, rapports, comparaison, aperçu) pour la future interface web.
 - Tests des vues-modèles, rendu réel des écrans (Avalonia Headless), tests de sécurité des rapports, des réglages et de l'aperçu.
 
+## 0.5.0 : gestion des résultats (terminée)
+
+- Statut (positif, faux positif) et commentaire sur chaque constat, conservés d'un scan à l'autre ; faux positifs masqués.
+- Sélection de scripts : analyse avec ou sans IA, export, effacement.
+- Vitesse de l'IA en tokens par seconde, enregistrée et comparée par modèle et par matériel.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.
