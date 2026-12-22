@@ -335,4 +335,85 @@
   <data name="Settings.DeleteChatsConfirm" xml:space="preserve"><value>Permanently delete the {0} saved chat(s), for all scripts?</value></data>
   <data name="Settings.NoChats" xml:space="preserve"><value>No saved chat.</value></data>
   <data name="Settings.ChatsDeleted" xml:space="preserve"><value>All chats have been deleted.</value></data>
+  <data name="Nav.File" xml:space="preserve"><value>File</value></data>
+  <data name="Menu.Update" xml:space="preserve"><value>_Check for updates…</value></data>
+  <data name="File.Title" xml:space="preserve"><value>File</value></data>
+  <data name="File.Current" xml:space="preserve"><value>Current database</value></data>
+  <data name="File.Info" xml:space="preserve"><value>{0} · modified {1}</value></data>
+  <data name="File.NotCreated" xml:space="preserve"><value>This database will be created by the first scan.</value></data>
+  <data name="File.FolderMissing" xml:space="preserve"><value>This database's folder cannot be found (drive unplugged?). Reconnect it, or choose another location below.</value></data>
+  <data name="File.Risky" xml:space="preserve"><value>This folder seems to be on a network or synchronised online: the database may get damaged there. Move it to a local folder and keep this one for backups.</value></data>
+  <data name="File.InvalidSettings" xml:space="preserve"><value>The settings file was unreadable: defaults apply, including the database location. Your file is kept as {0}.</value></data>
+  <data name="File.Backup" xml:space="preserve"><value>Backup</value></data>
+  <data name="File.BackupHint" xml:space="preserve"><value>Copies the whole database to a single file: scans, statuses, comments, chats and learned languages. It contains paths and excerpts of your scripts.</value></data>
+  <data name="File.Encrypt" xml:space="preserve"><value>Encrypt with a password</value></data>
+  <data name="File.Password" xml:space="preserve"><value>Password</value></data>
+  <data name="File.PasswordAgain" xml:space="preserve"><value>Confirm the password</value></data>
+  <data name="File.PasswordHint" xml:space="preserve"><value>At least {0} characters. The password is not stored anywhere: if you lose it, the backup cannot be recovered.</value></data>
+  <data name="File.PasswordShort" xml:space="preserve"><value>The password must be at least {0} characters long.</value></data>
+  <data name="File.PasswordMismatch" xml:space="preserve"><value>The two passwords do not match.</value></data>
+  <data name="File.BackupButton" xml:space="preserve"><value>Back up…</value></data>
+  <data name="File.BackupPick" xml:space="preserve"><value>Save the backup</value></data>
+  <data name="File.BackupName" xml:space="preserve"><value>ScriptDeepView-backup-{0}</value></data>
+  <data name="File.BackupDone" xml:space="preserve"><value>Backup created: {0}</value></data>
+  <data name="File.BackupDoneEncrypted" xml:space="preserve"><value>Encrypted backup created: {0}</value></data>
+  <data name="File.Load" xml:space="preserve"><value>Load</value></data>
+  <data name="File.LoadHint" xml:space="preserve"><value>Replaces the current database with a backup. The file is first checked on a copy, and the current database is backed up. These checks cannot detect false results: only load databases you trust.</value></data>
+  <data name="File.LoadButton" xml:space="preserve"><value>Load a database…</value></data>
+  <data name="File.LoadPick" xml:space="preserve"><value>Choose the database to load</value></data>
+  <data name="File.LoadConfirmTitle" xml:space="preserve"><value>Load this database?</value></data>
+  <data name="File.LoadConfirm" xml:space="preserve"><value>Checks passed. This database contains {0} scan(s), the last one from {1}, {2} finding(s) with a status or comment and {3} chat(s).
+
+Replace the current database? It will be backed up first.</value></data>
+  <data name="File.NoScan" xml:space="preserve"><value>—</value></data>
+  <data name="File.LoadDone" xml:space="preserve"><value>Database loaded. The previous one is backed up in {0}</value></data>
+  <data name="File.LoadDoneNew" xml:space="preserve"><value>Database loaded.</value></data>
+  <data name="File.PasswordTitle" xml:space="preserve"><value>Encrypted database</value></data>
+  <data name="File.PasswordAsk" xml:space="preserve"><value>Password for {0}:</value></data>
+  <data name="File.Location" xml:space="preserve"><value>Database location</value></data>
+  <data name="File.LocationHint" xml:space="preserve"><value>"Move" takes the current database to the chosen folder. "Use another folder" leaves the current database where it is and uses the one in the chosen folder, or creates a new one. The "sdv" command follows this choice.</value></data>
+  <data name="File.MoveButton" xml:space="preserve"><value>Move the database…</value></data>
+  <data name="File.UseButton" xml:space="preserve"><value>Use another folder…</value></data>
+  <data name="File.DefaultButton" xml:space="preserve"><value>Return to the original folder</value></data>
+  <data name="File.MovePick" xml:space="preserve"><value>Choose the database's new folder</value></data>
+  <data name="File.UsePick" xml:space="preserve"><value>Choose the folder of the database to use</value></data>
+  <data name="File.RiskyTitle" xml:space="preserve"><value>Folder not recommended</value></data>
+  <data name="File.RiskyConfirm" xml:space="preserve"><value>{0}
+
+This folder seems to be on a network or synchronised online: the database may get damaged while in use. Continue anyway?</value></data>
+  <data name="File.MoveDone" xml:space="preserve"><value>Database moved to {0}</value></data>
+  <data name="File.MoveDoneOldLeft" xml:space="preserve"><value>Database moved to {0}. The old one could not be deleted: {1}</value></data>
+  <data name="File.MoveBackupsLeft" xml:space="preserve"><value>Automatic backups remain in {0}</value></data>
+  <data name="File.UseTitle" xml:space="preserve"><value>Switch database?</value></data>
+  <data name="File.UseExisting" xml:space="preserve"><value>Checks passed. Use the database in this folder ({0} scan(s))?
+
+{1}
+
+The current database stays where it is and is not deleted.</value></data>
+  <data name="File.UseNew" xml:space="preserve"><value>This folder contains no database. Create a new, empty one?
+
+{0}
+
+The current database stays where it is and is not deleted.</value></data>
+  <data name="File.UseDone" xml:space="preserve"><value>Database in use: {0}</value></data>
+  <data name="File.ScanRunning" xml:space="preserve"><value>A scan is running: wait for it to finish or cancel it.</value></data>
+  <data name="File.ChatsOpen" xml:space="preserve"><value>Close the chat windows first.</value></data>
+  <data name="File.Working" xml:space="preserve"><value>Working…</value></data>
+  <data name="Dialog.Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Update.Title" xml:space="preserve"><value>Update</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Checking GitHub…</value></data>
+  <data name="Update.Current" xml:space="preserve"><value>Installed version: {0}</value></data>
+  <data name="Update.None" xml:space="preserve"><value>You have the latest version.</value></data>
+  <data name="Update.Available" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="Update.NoFile" xml:space="preserve"><value>No file is available for this system. If the release is very recent, try again in a few minutes, or see the release page.</value></data>
+  <data name="Update.Download" xml:space="preserve"><value>Download ({0} MB)…</value></data>
+  <data name="Update.Page" xml:space="preserve"><value>Release page</value></data>
+  <data name="Update.Pick" xml:space="preserve"><value>Save the new version</value></data>
+  <data name="Update.Progress" xml:space="preserve"><value>Downloading: {0} / {1} MB</value></data>
+  <data name="Update.Cancelled" xml:space="preserve"><value>Download cancelled.</value></data>
+  <data name="Update.Done" xml:space="preserve"><value>File verified (SHA-256): {0}
+Close the application, then replace the old version with this one. Your database and settings are kept.</value></data>
+  <data name="Update.OpenFolder" xml:space="preserve"><value>Open the folder</value></data>
+  <data name="Update.Failed" xml:space="preserve"><value>Update failed: {0}</value></data>
+  <data name="File.Mb" xml:space="preserve"><value>{0} MB</value></data>
 </root>

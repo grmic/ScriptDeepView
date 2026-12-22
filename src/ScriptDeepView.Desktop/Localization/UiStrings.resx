@@ -335,4 +335,85 @@
   <data name="Settings.DeleteChatsConfirm" xml:space="preserve"><value>Effacer définitivement les {0} discussion(s) conservée(s), pour tous les scripts ?</value></data>
   <data name="Settings.NoChats" xml:space="preserve"><value>Aucune discussion conservée.</value></data>
   <data name="Settings.ChatsDeleted" xml:space="preserve"><value>Toutes les discussions sont effacées.</value></data>
+  <data name="Nav.File" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Menu.Update" xml:space="preserve"><value>_Rechercher une mise à jour…</value></data>
+  <data name="File.Title" xml:space="preserve"><value>Fichier</value></data>
+  <data name="File.Current" xml:space="preserve"><value>Base actuelle</value></data>
+  <data name="File.Info" xml:space="preserve"><value>{0} · modifiée le {1}</value></data>
+  <data name="File.NotCreated" xml:space="preserve"><value>Cette base sera créée au premier scan.</value></data>
+  <data name="File.FolderMissing" xml:space="preserve"><value>Le dossier de cette base est introuvable (disque débranché ?). Rebranchez-le, ou choisissez un autre emplacement ci-dessous.</value></data>
+  <data name="File.Risky" xml:space="preserve"><value>Ce dossier semble être sur le réseau ou synchronisé en ligne : la base peut s'y abîmer. Déplacez-la vers un dossier local et gardez ce dossier pour les sauvegardes.</value></data>
+  <data name="File.InvalidSettings" xml:space="preserve"><value>Le fichier de réglages était illisible : les valeurs par défaut s'appliquent, emplacement de la base compris. Votre fichier est conservé dans {0}.</value></data>
+  <data name="File.Backup" xml:space="preserve"><value>Sauvegarde</value></data>
+  <data name="File.BackupHint" xml:space="preserve"><value>Copie toute la base dans un seul fichier : scans, statuts, commentaires, discussions et langages appris. Elle contient des chemins et des extraits de vos scripts.</value></data>
+  <data name="File.Encrypt" xml:space="preserve"><value>Chiffrer avec un mot de passe</value></data>
+  <data name="File.Password" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="File.PasswordAgain" xml:space="preserve"><value>Confirmer le mot de passe</value></data>
+  <data name="File.PasswordHint" xml:space="preserve"><value>Au moins {0} caractères. Le mot de passe n'est enregistré nulle part : si vous le perdez, la sauvegarde est irrécupérable.</value></data>
+  <data name="File.PasswordShort" xml:space="preserve"><value>Le mot de passe doit contenir au moins {0} caractères.</value></data>
+  <data name="File.PasswordMismatch" xml:space="preserve"><value>Les deux mots de passe sont différents.</value></data>
+  <data name="File.BackupButton" xml:space="preserve"><value>Sauvegarder…</value></data>
+  <data name="File.BackupPick" xml:space="preserve"><value>Enregistrer la sauvegarde</value></data>
+  <data name="File.BackupName" xml:space="preserve"><value>ScriptDeepView-sauvegarde-{0}</value></data>
+  <data name="File.BackupDone" xml:space="preserve"><value>Sauvegarde créée : {0}</value></data>
+  <data name="File.BackupDoneEncrypted" xml:space="preserve"><value>Sauvegarde chiffrée créée : {0}</value></data>
+  <data name="File.Load" xml:space="preserve"><value>Charger</value></data>
+  <data name="File.LoadHint" xml:space="preserve"><value>Remplace la base actuelle par une sauvegarde. Le fichier est d'abord contrôlé sur une copie, et la base actuelle est sauvegardée. Ces contrôles ne détectent pas de faux résultats : ne chargez que des bases de confiance.</value></data>
+  <data name="File.LoadButton" xml:space="preserve"><value>Charger une base…</value></data>
+  <data name="File.LoadPick" xml:space="preserve"><value>Choisir la base à charger</value></data>
+  <data name="File.LoadConfirmTitle" xml:space="preserve"><value>Charger cette base ?</value></data>
+  <data name="File.LoadConfirm" xml:space="preserve"><value>Contrôles réussis. Cette base contient {0} scan(s), le dernier du {1}, {2} constat(s) avec statut ou commentaire et {3} discussion(s).
+
+Remplacer la base actuelle ? Elle sera d'abord sauvegardée.</value></data>
+  <data name="File.NoScan" xml:space="preserve"><value>—</value></data>
+  <data name="File.LoadDone" xml:space="preserve"><value>Base chargée. L'ancienne est sauvegardée dans {0}</value></data>
+  <data name="File.LoadDoneNew" xml:space="preserve"><value>Base chargée.</value></data>
+  <data name="File.PasswordTitle" xml:space="preserve"><value>Base chiffrée</value></data>
+  <data name="File.PasswordAsk" xml:space="preserve"><value>Mot de passe de {0} :</value></data>
+  <data name="File.Location" xml:space="preserve"><value>Emplacement de la base</value></data>
+  <data name="File.LocationHint" xml:space="preserve"><value>« Déplacer » emporte la base actuelle dans le dossier choisi. « Utiliser un autre dossier » laisse la base actuelle où elle est et se sert de celle du dossier choisi, ou en crée une nouvelle. La commande « sdv » suit ce choix.</value></data>
+  <data name="File.MoveButton" xml:space="preserve"><value>Déplacer la base…</value></data>
+  <data name="File.UseButton" xml:space="preserve"><value>Utiliser un autre dossier…</value></data>
+  <data name="File.DefaultButton" xml:space="preserve"><value>Revenir au dossier d'origine</value></data>
+  <data name="File.MovePick" xml:space="preserve"><value>Choisir le nouveau dossier de la base</value></data>
+  <data name="File.UsePick" xml:space="preserve"><value>Choisir le dossier de la base à utiliser</value></data>
+  <data name="File.RiskyTitle" xml:space="preserve"><value>Dossier déconseillé</value></data>
+  <data name="File.RiskyConfirm" xml:space="preserve"><value>{0}
+
+Ce dossier semble être sur le réseau ou synchronisé en ligne : la base peut s'y abîmer pendant l'utilisation. Continuer quand même ?</value></data>
+  <data name="File.MoveDone" xml:space="preserve"><value>Base déplacée vers {0}</value></data>
+  <data name="File.MoveDoneOldLeft" xml:space="preserve"><value>Base déplacée vers {0}. L'ancienne n'a pas pu être supprimée : {1}</value></data>
+  <data name="File.MoveBackupsLeft" xml:space="preserve"><value>Les sauvegardes automatiques restent dans {0}</value></data>
+  <data name="File.UseTitle" xml:space="preserve"><value>Changer de base ?</value></data>
+  <data name="File.UseExisting" xml:space="preserve"><value>Contrôles réussis. Utiliser la base de ce dossier ({0} scan(s)) ?
+
+{1}
+
+La base actuelle reste à sa place, sans être supprimée.</value></data>
+  <data name="File.UseNew" xml:space="preserve"><value>Ce dossier ne contient pas de base. En créer une nouvelle, vide ?
+
+{0}
+
+La base actuelle reste à sa place, sans être supprimée.</value></data>
+  <data name="File.UseDone" xml:space="preserve"><value>Base utilisée : {0}</value></data>
+  <data name="File.ScanRunning" xml:space="preserve"><value>Un scan est en cours : attendez la fin ou annulez-le.</value></data>
+  <data name="File.ChatsOpen" xml:space="preserve"><value>Fermez d'abord les fenêtres de discussion.</value></data>
+  <data name="File.Working" xml:space="preserve"><value>Opération en cours…</value></data>
+  <data name="Dialog.Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Update.Title" xml:space="preserve"><value>Mise à jour</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Recherche sur GitHub…</value></data>
+  <data name="Update.Current" xml:space="preserve"><value>Version installée : {0}</value></data>
+  <data name="Update.None" xml:space="preserve"><value>Vous avez la dernière version.</value></data>
+  <data name="Update.Available" xml:space="preserve"><value>La version {0} est disponible.</value></data>
+  <data name="Update.NoFile" xml:space="preserve"><value>Aucun fichier n'est disponible pour ce système. S'il vient d'être publié, réessayez dans quelques minutes, ou consultez la page de la version.</value></data>
+  <data name="Update.Download" xml:space="preserve"><value>Télécharger ({0} Mo)…</value></data>
+  <data name="Update.Page" xml:space="preserve"><value>Page de la version</value></data>
+  <data name="Update.Pick" xml:space="preserve"><value>Enregistrer la nouvelle version</value></data>
+  <data name="Update.Progress" xml:space="preserve"><value>Téléchargement : {0} / {1} Mo</value></data>
+  <data name="Update.Cancelled" xml:space="preserve"><value>Téléchargement annulé.</value></data>
+  <data name="Update.Done" xml:space="preserve"><value>Fichier vérifié (SHA-256) : {0}
+Fermez l'application, puis remplacez l'ancienne version par celle-ci. Votre base et vos réglages sont conservés.</value></data>
+  <data name="Update.OpenFolder" xml:space="preserve"><value>Ouvrir le dossier</value></data>
+  <data name="Update.Failed" xml:space="preserve"><value>Mise à jour impossible : {0}</value></data>
+  <data name="File.Mb" xml:space="preserve"><value>{0} Mo</value></data>
 </root>

@@ -10,7 +10,24 @@ Par défaut, `scans.db` dans le dossier de données locales de l'utilisateur, so
 | macOS | `~/Library/Application Support/ScriptDeepView/scans.db` |
 | Linux | `~/.local/share/ScriptDeepView/scans.db` |
 
-Option `--db <fichier>` pour en utiliser une autre. La base est créée et mise à jour automatiquement (migrations EF Core) à l'ouverture ; elle est en mode WAL.
+Un autre emplacement se choisit dans l'écran **Fichier** de l'application (réglage `database.path` de `settings.json`) ; la commande `sdv` le suit. L'option `--db <fichier>` reste prioritaire. Si le dossier choisi est absent (disque débranché), l'ouverture est refusée au lieu de créer une base vide. La base est créée et mise à jour automatiquement (migrations EF Core) à l'ouverture ; elle est en mode WAL.
+
+## Sauvegarde et chargement
+
+Une sauvegarde est faite avec la fonction de copie de SQLite : elle est cohérente même si la base est ouverte, et tient en un seul fichier. Ne copiez pas `scans.db` à la main pendant l'utilisation : les dernières écritures sont dans `scans.db-wal`.
+
+**Sauvegardes automatiques** : dans le dossier `backups`, à côté de la base, avant chaque mise à jour de sa structure (`…-update.db`) et avant chaque chargement (`…-load.db`). Les 5 dernières de chaque sorte sont gardées. Elles ne sont pas chiffrées, comme la base elle-même, et ne suivent pas la base quand elle est déplacée.
+
+**Chiffrement** (`.sdvbak`) : clé dérivée du mot de passe par PBKDF2-HMAC-SHA256 (600 000 itérations, sel aléatoire), contenu en AES-256-GCM par blocs de 1 Mio. En-tête, ordre des blocs et fin de fichier sont authentifiés : tout changement est détecté. La copie en clair intermédiaire reste à côté de la base, puis est supprimée.
+
+**Contrôles avant chargement**, sur une copie :
+
+1. signature SQLite et taille (4 Go au plus) ;
+2. structure identique à celle que créent les migrations de ScriptDeepView, à la même version : ni déclencheur, ni vue, ni table ou colonne inconnue ; une base plus récente que l'application est refusée ;
+3. intégrité du fichier (`integrity_check`) et des liens entre tables ;
+4. valeurs lisibles : types, énumérations, dates, taille des textes.
+
+Une base plus ancienne est mise à niveau sur la copie, avant l'échange. Ces contrôles ne détectent pas de **faux résultats** dans une base bien formée : ne chargez que des bases de confiance.
 
 ## Schéma
 

@@ -120,6 +120,23 @@ public class HeadlessUiTests
                 await Settle();
                 Capture(window, screenshots, "7-parametres");
 
+                vm.Navigate(vm.File);
+                vm.File.Encrypt = true;
+                await Settle();
+                Assert.Null(vm.File.StatusMessage);
+                Capture(window, screenshots, "12-fichier");
+
+                using (var update = new UpdateViewModel(new NullDialogService(), UpdateTests.Service("9.9.9")))
+                {
+                    await update.CheckAsync();
+                    var updateWindow = new UpdateWindow { DataContext = update };
+                    updateWindow.Show();
+                    await Settle();
+                    Assert.True(update.CanDownload);
+                    Capture(updateWindow, screenshots, "13-mise-a-jour");
+                    updateWindow.Close();
+                }
+
                 vm.Navigate(vm.Scan);
                 await Settle(500);
                 Assert.NotEmpty(vm.Scan.Terminal.Lines);

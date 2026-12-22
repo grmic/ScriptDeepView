@@ -44,6 +44,19 @@ public sealed record AiSettings
     public ChatTolerance ChatTolerance { get; init; } = ChatTolerance.Tolerant;
 }
 
+/// <summary>Emplacement et sauvegardes de la base des scans.</summary>
+public sealed record DatabaseSettings
+{
+    /// <summary>Plus petite longueur minimale acceptée pour le mot de passe d'une sauvegarde.</summary>
+    public const int PasswordLengthFloor = 8;
+
+    /// <summary>Fichier de la base (chemin complet) ; <c>null</c> = emplacement d'origine. Lu aussi par la commande <c>sdv</c>.</summary>
+    public string? Path { get; init; }
+
+    /// <summary>Longueur minimale du mot de passe d'une sauvegarde chiffrée. Le mot de passe n'est jamais enregistré.</summary>
+    public int MinPasswordLength { get; init; } = 10;
+}
+
 /// <summary>
 /// Réglages de l'utilisateur pour les interfaces graphiques (bureau, et plus tard web) : emplacements, options de scan,
 /// règles désactivées, IA, langue. Fichier JSON dans le dossier de données de l'utilisateur.
@@ -85,6 +98,8 @@ public sealed record AppSettings
     public bool UseUserRulesDirectory { get; init; } = true;
 
     public AiSettings Ai { get; init; } = new();
+
+    public DatabaseSettings Database { get; init; } = new();
 
     /// <summary>Options de découverte correspondant à ces réglages.</summary>
     public DiscoveryOptions ToDiscoveryOptions()
@@ -138,6 +153,11 @@ public sealed record AppSettings
             ExcludePatterns = Clean(ExcludePatterns),
             DisabledRules = Clean(DisabledRules),
             RulePaths = Clean(RulePaths),
+            Database = new DatabaseSettings
+            {
+                Path = Database?.Path is { Length: > 0 and <= 4096 } db && Path.IsPathFullyQualified(db) ? Path.GetFullPath(db) : null,
+                MinPasswordLength = Math.Clamp(Database?.MinPasswordLength ?? 10, DatabaseSettings.PasswordLengthFloor, 128),
+            },
             Ai = (Ai ?? new AiSettings()) with
             {
                 Provider = Ai?.Provider is "auto" or "embedded" or "ollama" or "lmstudio" ? Ai.Provider : "auto",
@@ -203,8 +223,15 @@ public static class AppSettingsStore
     }
 
     /// <summary>Charge les réglages ; renvoie les valeurs par défaut si le fichier est absent, trop gros ou illisible.</summary>
-    public static AppSettings Load(string path)
+    public static AppSettings Load(string path) => Load(path, out _);
+
+    /// <summary>
+    /// Charge les réglages. Si le JSON est invalide (erreur de saisie), le fichier est copié en <c>.invalid</c> avant que
+    /// l'application ne le réécrive, et <paramref name="invalidCopy"/> donne cette copie.
+    /// </summary>
+    public static AppSettings Load(string path, out string? invalidCopy)
     {
+        invalidCopy = null;
         try
         {
             var info = new FileInfo(path);
@@ -216,7 +243,21 @@ public static class AppSettingsStore
             using var stream = info.OpenRead();
             return (JsonSerializer.Deserialize<AppSettings>(stream, Options) ?? new AppSettings()).Normalize();
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (JsonException)
+        {
+            try
+            {
+                File.Copy(path, path + ".invalid", overwrite: true);
+                invalidCopy = path + ".invalid";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Copie impossible : les valeurs par défaut s'appliquent quand même.
+            }
+
+            return new AppSettings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
             return new AppSettings();
         }

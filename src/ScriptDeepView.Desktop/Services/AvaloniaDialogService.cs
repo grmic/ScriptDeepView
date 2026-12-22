@@ -66,6 +66,15 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
 
     public Task ShowAboutAsync() => new AboutWindow().ShowDialog(owner);
 
+    public Task<string?> AskPasswordAsync(string title, string message, string? error) =>
+        new PasswordDialog(title, message, error).ShowDialog<string?>(owner);
+
+    public Task ShowUpdateAsync(UpdateViewModel update) => new UpdateWindow { DataContext = update }.ShowDialog(owner);
+
+    public Task OpenFolderAsync(string folder) => owner.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
+
+    public Task OpenPageAsync(Uri page) => owner.Launcher.LaunchUriAsync(page);
+
     public async Task CopyToClipboardAsync(string text)
     {
         if (owner.Clipboard is { } clipboard)

@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+        xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+        x:Class="ScriptDeepView.Desktop.Views.UpdateWindow"
+        x:DataType="vm:UpdateViewModel"
+        Title="{loc:Tr Update.Title}"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="10">
+    <TextBlock Text="{Binding CurrentText}" Classes="muted" />
+    <SelectableTextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontWeight="SemiBold" />
+    <ProgressBar IsIndeterminate="{Binding !IsDownloading}" Value="{Binding Progress}" IsVisible="{Binding IsBusy}" />
+    <Border Classes="card" Margin="0" IsVisible="{Binding HasUpdate}">
+      <ScrollViewer MaxHeight="280">
+        <SelectableTextBlock Text="{Binding Notes}" TextWrapping="Wrap" />
+      </ScrollViewer>
+    </Border>
+    <WrapPanel HorizontalAlignment="Right">
+      <Button Content="{loc:Tr Update.Page}" Command="{Binding OpenPageCommand}" IsVisible="{Binding HasUpdate}" />
+      <Button Content="{Binding DownloadLabel}" Command="{Binding DownloadCommand}" IsVisible="{Binding CanDownload}" />
+      <Button Content="{loc:Tr Common.Cancel}" Command="{Binding DownloadCancelCommand}" IsVisible="{Binding IsDownloading}" />
+      <Button Content="{loc:Tr Update.OpenFolder}" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsDownloaded}" />
+      <Button Content="{loc:Tr About.Close}" Click="OnClose" IsCancel="True" Margin="0" />
+    </WrapPanel>
+  </StackPanel>
+</Window>

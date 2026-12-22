@@ -41,6 +41,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menu Aide → Rechercher une mise à jour.</summary>
+    private void OnUpdate(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            vm.ShowUpdateCommand.Execute(null);
+        }
+    }
+
     /// <summary>Glisser-déposer de dossiers ou de fichiers : ajoutés aux emplacements à scanner.</summary>
     private void OnDrop(object? sender, DragEventArgs e)
     {

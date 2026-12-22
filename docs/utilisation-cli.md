@@ -7,7 +7,7 @@ L'exécutable s'appelle `sdv` (`sdv.exe` sous Windows). Depuis les sources : `do
 | Option | Effet |
 |---|---|
 | `-l`, `--lang <fr\|en>` | Langue de l'interface. Sans option : variable `SDV_LANG`, sinon français. |
-| `--db <fichier>` | Base SQLite. Par défaut : `%LOCALAPPDATA%\ScriptDeepView\scans.db` (Windows), `~/.local/share/ScriptDeepView/scans.db` (Linux), `~/Library/Application Support/ScriptDeepView/scans.db` (macOS). |
+| `--db <fichier>` | Base SQLite. Par défaut, celle choisie dans l'écran **Fichier** de l'application, sinon : `%LOCALAPPDATA%\ScriptDeepView\scans.db` (Windows), `~/.local/share/ScriptDeepView/scans.db` (Linux), `~/Library/Application Support/ScriptDeepView/scans.db` (macOS). |
 | `-r`, `--rules <chemin>` | Dossier ou fichier de règles YAML supplémentaire (répétable). Le dossier de règles personnelles est chargé automatiquement ([format](regles-yaml.md)). |
 | `--disable-rule <id>` | Désactive une règle (répétable), ex. `--disable-rule SDV-JS-006`. |
 | `--no-user-rules` | Ne charge pas le dossier de règles personnelles. |

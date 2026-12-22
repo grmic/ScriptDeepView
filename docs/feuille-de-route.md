@@ -45,6 +45,12 @@
 - Discussion avec le modèle local sur un script ou un constat, avec tolérance réglable aux questions hors sujet.
 - Conservation des discussions au choix de l'utilisateur, par script ; relecture, export et effacement.
 
+## 0.7.0 : fichier et mise à jour (terminée)
+
+- Écran **Fichier** : sauvegarde (chiffrée au choix), chargement contrôlé, déplacement et choix de l'emplacement de la base.
+- Sauvegarde automatique avant une mise à jour de la base ou un chargement.
+- **Aide › Rechercher une mise à jour**, avec téléchargement vérifié.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.

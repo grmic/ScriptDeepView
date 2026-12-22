@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+             xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+             x:Class="ScriptDeepView.Desktop.Views.FileView"
+             x:DataType="vm:FileViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="h1" Text="{loc:Tr File.Title}" />
+    <!-- Résultat toujours visible, même si l'écran défile. -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <SelectableTextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" IsVisible="{Binding !StatusIsError}" />
+      <SelectableTextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Foreground="#C0392B" IsVisible="{Binding StatusIsError}" />
+    </StackPanel>
+    <ScrollViewer>
+      <StackPanel MaxWidth="900" HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}">
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h2" Margin="0" Text="{loc:Tr File.Current}" />
+            <SelectableTextBlock Text="{Binding DatabasePath}" Classes="mono" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Info}" Classes="muted" IsVisible="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Text="{Binding LocationWarning}" Classes="error"
+                       IsVisible="{Binding LocationWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h2" Margin="0" Text="{loc:Tr File.Backup}" />
+            <TextBlock Text="{loc:Tr File.BackupHint}" Classes="muted" />
+            <CheckBox Content="{loc:Tr File.Encrypt}" IsChecked="{Binding Encrypt}" />
+            <StackPanel Spacing="6" IsVisible="{Binding Encrypt}">
+              <TextBox Text="{Binding Password}" PasswordChar="•" PlaceholderText="{loc:Tr File.Password}" Width="320" HorizontalAlignment="Left" />
+              <TextBox Text="{Binding PasswordAgain}" PasswordChar="•" PlaceholderText="{loc:Tr File.PasswordAgain}" Width="320" HorizontalAlignment="Left" />
+              <TextBlock Text="{Binding PasswordHint}" Classes="muted" />
+            </StackPanel>
+            <Button Content="{loc:Tr File.BackupButton}" Command="{Binding BackupCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h2" Margin="0" Text="{loc:Tr File.Load}" />
+            <TextBlock Text="{loc:Tr File.LoadHint}" Classes="muted" />
+            <Button Content="{loc:Tr File.LoadButton}" Command="{Binding LoadCommand}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h2" Margin="0" Text="{loc:Tr File.Location}" />
+            <TextBlock Text="{loc:Tr File.LocationHint}" Classes="muted" />
+            <WrapPanel>
+              <Button Content="{loc:Tr File.MoveButton}" Command="{Binding MoveCommand}" />
+              <Button Content="{loc:Tr File.UseButton}" Command="{Binding UseFolderCommand}" />
+              <Button Content="{loc:Tr File.DefaultButton}" Command="{Binding UseDefaultCommand}" IsVisible="{Binding HasCustomLocation}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

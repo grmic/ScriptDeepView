@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 
 namespace ScriptDeepView.AI.Models;
 
@@ -58,7 +57,6 @@ public sealed class ModelDownloader : IDisposable
         ArgumentNullException.ThrowIfNull(model);
         Directory.CreateDirectory(modelsDirectory);
         var target = PathFor(model, modelsDirectory);
-        var partial = target + ".part";
 
         var (response, expectedSha, expectedSize) = await OpenAsync(SourceUri(model), ct).ConfigureAwait(false);
         using (response)
@@ -76,56 +74,7 @@ public sealed class ModelDownloader : IDisposable
                 throw new InvalidDataException($"Taille inattendue : {t} octets (attendu au plus {limit}).");
             }
 
-            string actual;
-            try
-            {
-            var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            await using (stream.ConfigureAwait(false))
-            {
-                var file = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous);
-                await using (file.ConfigureAwait(false))
-                {
-                    using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                    var buffer = new byte[1 << 20];
-                    long received = 0;
-                    long lastReport = 0;
-                    int read;
-                    while ((read = await stream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
-                    {
-                        received += read;
-                        if (received > limit)
-                        {
-                            throw new InvalidDataException($"Le fichier dépasse la taille attendue ({limit} octets).");
-                        }
-
-                        sha.AppendData(buffer, 0, read);
-                        await file.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-                        if (received - lastReport >= 8 << 20)
-                        {
-                            lastReport = received;
-                            progress?.Report(new DownloadProgress(received, total));
-                        }
-                    }
-
-                    progress?.Report(new DownloadProgress(received, total));
-                    actual = Convert.ToHexStringLower(sha.GetHashAndReset());
-                }
-            }
-            }
-            catch
-            {
-                // Téléchargement interrompu ou refusé : pas de fichier partiel laissé sur le disque.
-                File.Delete(partial);
-                throw;
-            }
-
-            if (!string.Equals(actual, expectedSha, StringComparison.OrdinalIgnoreCase))
-            {
-                File.Delete(partial);
-                throw new InvalidDataException($"Empreinte SHA-256 incorrecte : {actual} au lieu de {expectedSha}. Fichier supprimé.");
-            }
-
-            File.Move(partial, target, overwrite: true);
+            await VerifiedDownload.SaveAsync(response, target, expectedSha, limit, total, progress, ct).ConfigureAwait(false);
             return target;
         }
     }

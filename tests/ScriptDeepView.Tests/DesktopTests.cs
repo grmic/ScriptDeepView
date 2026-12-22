@@ -284,7 +284,7 @@ public partial class DesktopTests
     {
         using var dir = new TempDir();
         var vm = new MainWindowViewModel(NewEnvironment(dir), new NullDialogService(), new FixedProbe());
-        Assert.Equal(8, vm.Pages.Count);
+        Assert.Equal(9, vm.Pages.Count);
         Assert.Same(vm.Scan, vm.SelectedPage.Page);
         vm.Results.TeachLanguageCommand.Execute(null);
         vm.Navigate(vm.Settings);

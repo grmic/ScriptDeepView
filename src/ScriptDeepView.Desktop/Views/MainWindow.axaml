@@ -16,12 +16,14 @@
     <DataTemplate DataType="vm:AiViewModel"><v:AiView /></DataTemplate>
     <DataTemplate DataType="vm:BenchmarksViewModel"><v:BenchmarksView /></DataTemplate>
     <DataTemplate DataType="vm:LanguagesViewModel"><v:LanguagesView /></DataTemplate>
+    <DataTemplate DataType="vm:FileViewModel"><v:FileView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
   </Window.DataTemplates>
   <NativeMenu.Menu>
     <NativeMenu>
       <NativeMenuItem Header="{loc:Tr Menu.Help}">
         <NativeMenu>
+          <NativeMenuItem Header="{loc:Tr Menu.Update}" Click="OnUpdate" />
           <NativeMenuItem Header="{loc:Tr Menu.About}" Click="OnAbout" />
         </NativeMenu>
       </NativeMenuItem>

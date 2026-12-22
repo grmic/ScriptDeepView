@@ -28,7 +28,9 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
     }
 
     /// <summary>Ouvre (et crée ou met à jour si besoin) la base SQLite.</summary>
-    public static async Task<ScanStore> OpenAsync(string databasePath, CancellationToken ct = default)
+    public static Task<ScanStore> OpenAsync(string databasePath, CancellationToken ct = default) => OpenAsync(databasePath, automaticBackup: true, ct);
+
+    internal static async Task<ScanStore> OpenAsync(string databasePath, bool automaticBackup, CancellationToken ct)
     {
         var full = Path.GetFullPath(databasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -44,7 +46,24 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
             .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
             .Options;
         var db = new ScriptDeepViewDbContext(options);
-        await db.Database.MigrateAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (automaticBackup && File.Exists(full)
+                && (await db.Database.GetAppliedMigrationsAsync(ct).ConfigureAwait(false)).Any()
+                && (await db.Database.GetPendingMigrationsAsync(ct).ConfigureAwait(false)).Any())
+            {
+                // Mise à jour de la structure : l'état d'avant reste récupérable.
+                await DatabaseMaintenance.AutomaticBackupAsync(full, "update", ct).ConfigureAwait(false);
+            }
+
+            await db.Database.MigrateAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await db.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct).ConfigureAwait(false);
         return new ScanStore(db);
     }

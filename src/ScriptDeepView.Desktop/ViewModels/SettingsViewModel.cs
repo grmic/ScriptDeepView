@@ -40,7 +40,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _loading = false;
         UpdateContextTexts();
         // Le modèle choisi dans l'écran « IA locale » change la mémoire nécessaire.
-        env.SettingsChanged += (_, _) => UpdateContextTexts();
+        env.SettingsChanged += (_, _) =>
+        {
+            UpdateContextTexts();
+            OnPropertyChanged(nameof(DatabasePath));
+        };
     }
 
     /// <summary>Tailles de contexte proposées, en jetons (et la valeur du fichier de réglages si elle est autre).</summary>

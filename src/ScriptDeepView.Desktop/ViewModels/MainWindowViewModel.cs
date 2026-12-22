@@ -25,7 +25,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Ai = new AiViewModel(env, dialogs, probe);
         Benchmarks = new BenchmarksViewModel(env);
         Languages = new LanguagesViewModel(env, dialogs);
+        File = new FileViewModel(env, dialogs)
+        {
+            IsScanRunning = () => Scan.IsRunning,
+            HasOpenChats = () => _chats.Count > 0,
+            FlushPending = Results.WritePendingAsync,
+        };
         Settings = new SettingsViewModel(env, probe, dialogs);
+        env.DatabaseChanged += (_, _) =>
+        {
+            // Les résultats affichés viennent de l'ancienne base.
+            Results.OnScanDeleted(null);
+            Scan.LastScanId = null;
+        };
 
         Pages =
         [
@@ -36,6 +48,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new(Loc.Get("Nav.Ai"), "✦", Ai),
             new(Loc.Get("Nav.Benchmarks"), "≈", Benchmarks),
             new(Loc.Get("Nav.Languages"), "?", Languages),
+            new(Loc.Get("Nav.File"), "▤", File),
             new(Loc.Get("Nav.Settings"), "⚙", Settings),
         ];
         SelectedPage = Pages[0];
@@ -104,6 +117,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private Task ShowAboutAsync() => _dialogs.ShowAboutAsync();
 
+    [RelayCommand]
+    private async Task ShowUpdateAsync()
+    {
+        using var update = new UpdateViewModel(_dialogs);
+        _ = update.CheckAsync();
+        await _dialogs.ShowUpdateAsync(update);
+    }
+
     public ScanViewModel Scan { get; }
 
     public ResultsViewModel Results { get; }
@@ -117,6 +138,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public BenchmarksViewModel Benchmarks { get; }
 
     public LanguagesViewModel Languages { get; }
+
+    public FileViewModel File { get; }
 
     public SettingsViewModel Settings { get; }
 
@@ -163,6 +186,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case LanguagesViewModel l:
                 _ = l.LoadAsync();
+                break;
+            case FileViewModel f:
+                f.Refresh();
                 break;
             case AiViewModel a when a.Providers.Count == 0:
                 _ = a.RefreshAsync();

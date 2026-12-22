@@ -27,6 +27,8 @@ dotnet test -- --filter-class "ScriptDeepView.Tests.SecurityTests"
 | `ArchiveTests.cs` | zip, tar.gz, gzip seul, imbrication, et garde-fous `Security_*` |
 | `ScanServiceTests.cs` | Pipeline complet avec SQLite : réutilisation par hash, `--force`, archives, annulation, suppression, rapport |
 | `ChatTests.cs` | Discussions : contenu envoyé et taille, hors sujet, conservation, effacement, script modifié |
+| `DatabaseFileTests.cs` | Sauvegarde, chiffrement, bases refusées, chargement, déplacement, écran Fichier |
+| `UpdateTests.cs` | Versions, choix du fichier, empreinte, hôtes autorisés |
 | `SecurityTests.cs` | ReDoS, masquage des secrets, séquences de terminal, injection HTML/SQL, liens symboliques, non-exécution |
 | `LocalizationTests.cs` | Complétude fr/en, paramètres, choix de langue, `--depth-for` |
 

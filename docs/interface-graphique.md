@@ -106,6 +106,17 @@ Vitesse de l'IA en tokens par seconde : moyenne et meilleure valeur par modèle 
 
 Scripts du dernier scan dont le langage n'a pas été reconnu, ou seulement supposé par l'IA. Choisissez le bon langage puis **Enregistrer** : il est reconnu dès le scan suivant (même contenu, même extension, même interpréteur ou contenu proche). La liste « Langages appris » permet d'oublier une correction. Seul l'utilisateur enseigne : les suppositions de l'IA ne sont jamais enregistrées comme exemples ([apprentissage](apprentissage-langages.md)).
 
+### Fichier
+
+![Écran Fichier](images/12-fichier.png)
+
+- **Sauvegarde** : toute la base dans un seul fichier, même pendant l'utilisation. Elle peut être **chiffrée** par un mot de passe (fichier `.sdvbak`). Le mot de passe n'est enregistré nulle part : perdu, la sauvegarde est irrécupérable.
+- **Charger** : le fichier est contrôlé sur une copie, puis l'application montre son contenu et demande confirmation. La base actuelle est sauvegardée avant d'être remplacée. Une base chiffrée demande son mot de passe.
+- **Déplacer la base** : copie, vérification, bascule, puis suppression de l'ancienne. En cas d'échec, rien ne change.
+- **Utiliser un autre dossier** : se sert de la base `scans.db` de ce dossier, après les mêmes contrôles, ou en crée une nouvelle. L'ancienne reste à sa place.
+
+Charger, déplacer et changer de dossier demandent qu'aucun scan ne soit en cours et que les fenêtres de discussion soient fermées. Un dossier réseau ou synchronisé (OneDrive, kDrive, Dropbox…) est signalé : il convient aux sauvegardes, pas à la base en service. Détails : [stockage](stockage.md#sauvegarde-et-chargement).
+
 ### Paramètres
 
 ![Écran Paramètres](images/7-parametres.png)
@@ -118,9 +129,25 @@ Langue de l'interface (langue du système, français ou anglais ; appliquée au 
 
 ![À propos](images/9-a-propos.png)
 
+**Aide › Rechercher une mise à jour** interroge GitHub, seulement à ce moment-là. Si une version plus récente existe, la fenêtre montre ses nouveautés et propose le fichier adapté au système. Le téléchargement est comparé à l'empreinte SHA-256 publiée avec la release, et supprimé s'il est différent. L'installation reste manuelle : fermez l'application et remplacez l'ancienne version ; la base et les réglages sont conservés.
+
 ## Réglages
 
-Les réglages de l'application sont dans `settings.json`, à côté de la base (`%LOCALAPPDATA%\ScriptDeepView`, `~/.local/share/ScriptDeepView` ou `~/Library/Application Support/ScriptDeepView`). Le fichier est relu avec prudence : s'il est illisible, trop gros (plus de 1 Mo) ou contient des valeurs hors limites, les valeurs par défaut s'appliquent. Les règles désactivées dans l'application ne concernent que l'application ; la ligne de commande garde ses options (`--disable-rule`).
+Tous les réglages de l'application sont dans `settings.json`, dans le dossier de données de l'utilisateur (`%LOCALAPPDATA%\ScriptDeepView`, `~/.local/share/ScriptDeepView` ou `~/Library/Application Support/ScriptDeepView`). Le fichier est relu avec prudence : s'il est illisible, trop gros (plus de 1 Mo) ou contient des valeurs hors limites, les valeurs par défaut s'appliquent. Si le JSON contient une erreur, le fichier est d'abord copié en `settings.json.invalid` et l'écran **Fichier** le signale.
+
+La section `database` concerne la base ; modifiez-la quand l'application est fermée :
+
+```json
+"database": {
+  "path": "D:\\Donnees\\scans.db",
+  "minPasswordLength": 10
+}
+```
+
+- `path` : fichier de la base, chemin complet (sous Windows, doublez les barres obliques inverses). Absent : emplacement d'origine. La commande `sdv` le suit aussi.
+- `minPasswordLength` : longueur minimale du mot de passe d'une sauvegarde, de 8 à 128 (10 par défaut).
+
+Les règles désactivées dans l'application ne concernent que l'application ; la ligne de commande garde ses options (`--disable-rule`).
 
 ## Architecture
 

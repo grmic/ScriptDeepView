@@ -25,6 +25,18 @@ public interface IDialogService
 
     /// <summary>Fenêtre « À propos ».</summary>
     Task ShowAboutAsync();
+
+    /// <summary>Saisie d'un mot de passe ; <c>null</c> si l'utilisateur annule. <paramref name="error"/> explique un premier refus.</summary>
+    Task<string?> AskPasswordAsync(string title, string message, string? error);
+
+    /// <summary>Fenêtre « Rechercher une mise à jour ».</summary>
+    Task ShowUpdateAsync(UpdateViewModel update);
+
+    /// <summary>Ouvre un dossier dans l'explorateur de fichiers du système.</summary>
+    Task OpenFolderAsync(string folder);
+
+    /// <summary>Ouvre une page web dans le navigateur.</summary>
+    Task OpenPageAsync(Uri page);
 }
 
 /// <summary>Implémentation sans interface (tests, exécution sans fenêtre) : annule tout, confirme selon <see cref="ConfirmResult"/>.</summary>
@@ -65,6 +77,29 @@ public sealed class NullDialogService : IDialogService
         AboutShown++;
         return Task.CompletedTask;
     }
+
+    /// <summary>Mots de passe donnés à chaque demande ; annule quand il n'y en a plus.</summary>
+    public Queue<string> Passwords { get; } = new();
+
+    public string? PasswordError { get; private set; }
+
+    public Task<string?> AskPasswordAsync(string title, string message, string? error)
+    {
+        PasswordError = error;
+        return Task.FromResult(Passwords.TryDequeue(out var password) ? password : null);
+    }
+
+    public Task ShowUpdateAsync(UpdateViewModel update) => Task.CompletedTask;
+
+    public string? OpenedFolder { get; private set; }
+
+    public Task OpenFolderAsync(string folder)
+    {
+        OpenedFolder = folder;
+        return Task.CompletedTask;
+    }
+
+    public Task OpenPageAsync(Uri page) => Task.CompletedTask;
 
     public Task CopyToClipboardAsync(string text)
     {

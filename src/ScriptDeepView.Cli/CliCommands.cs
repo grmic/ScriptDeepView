@@ -4,6 +4,7 @@ using ScriptDeepView.Analyzers;
 using ScriptDeepView.Analyzers.Loading;
 using ScriptDeepView.Application;
 using ScriptDeepView.Application.Reporting;
+using ScriptDeepView.Application.Settings;
 using ScriptDeepView.Core.Archives;
 using ScriptDeepView.Core.Discovery;
 using ScriptDeepView.Core.Localization;
@@ -30,7 +31,7 @@ internal static class CliCommands
         };
         var db = new Option<FileInfo>("--db")
         {
-            Description = Strings.Format("Cli.Option.Db", ScanStore.DefaultDatabasePath),
+            Description = Strings.Format("Cli.Option.Db", DatabaseLocation.Resolve(AppSettingsStore.Load(AppSettingsStore.DefaultPath), ScanStore.DefaultDatabasePath)),
             Recursive = true,
             HelpName = "fichier",
         };
@@ -363,7 +364,9 @@ internal static class CliCommands
     };
 
     private static Task<ScanStore> OpenStoreAsync(FileInfo? db, CancellationToken ct) =>
-        ScanStore.OpenAsync(db?.FullName ?? ScanStore.DefaultDatabasePath, ct);
+        db is not null
+            ? ScanStore.OpenAsync(db.FullName, ct)
+            : DatabaseLocation.OpenAsync(AppSettingsStore.Load(AppSettingsStore.DefaultPath), ScanStore.DefaultDatabasePath, ct);
 
     internal static async Task WriteReportAsync(ScanReport report, ReportFormat format, FileInfo file, string? sarifBase = null)
     {

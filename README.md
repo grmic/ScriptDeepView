@@ -112,6 +112,8 @@ To add your own rules, drop a YAML file into your personal rules folder, or pass
 | Chat with the AI | Ask the local model about a script or a finding, in the desktop application; adjustable tolerance for off-topic questions; conversations kept only if you choose to ([details](docs/ia-locale.md#discuter-dun-script)). |
 | Language learning | `sdv lang set <file> <language>`: the correction then applies to the same content, the same extension or the same interpreter, and to similar content ([details](docs/apprentissage-langages.md)). |
 | SQLite | Scans, files, findings, AI analyses and language corrections; reuse based on SHA-256 hashes ([details](docs/stockage.md)). |
+| Backup and restore | Whole database in one file, optionally **encrypted** with a password (AES-256-GCM); security checks before loading; move the database elsewhere ([details](docs/stockage.md#sauvegarde-et-chargement)). |
+| Updates | **Help › Check for updates**: only on request, download verified by SHA-256 ([guide](docs/interface-graphique.md#menu-aide)). |
 | Desktop application | Avalonia (Windows, macOS, Linux): locations and depths, options, progress, filterable findings, script excerpt, history and comparison, rules, AI, languages ([guide](docs/interface-graphique.md)). |
 | Reports | Coloured console, JSON, self-contained script-free **HTML**, **SARIF 2.1.0** (GitHub code scanning…), comparison of two scans (`sdv diff`). Configurable exit code for continuous integration (`--fail-on`) ([details](docs/rapports.md)). |
 | Multilingual | Texts in `.resx` files, French by default ([add a language](docs/localisation.md)). |
@@ -271,6 +273,8 @@ Ajouter vos propres règles : déposez un fichier YAML dans votre dossier de rè
 | Discussion avec l'IA | Questions au modèle local sur un script ou un constat, dans l'application de bureau ; tolérance réglable aux questions hors sujet ; discussions conservées seulement si vous le choisissez ([détails](docs/ia-locale.md#discuter-dun-script)). |
 | Apprentissage des langages | `sdv lang set <fichier> <langage>` : la correction s'applique ensuite au même contenu, à la même extension ou au même interpréteur, et aux contenus proches ([détails](docs/apprentissage-langages.md)). |
 | SQLite | Scans, fichiers, constats, analyses IA et corrections de langage ; réutilisation par hash SHA-256 ([détails](docs/stockage.md)). |
+| Sauvegarde et chargement | Toute la base dans un fichier, **chiffré** par mot de passe au choix (AES-256-GCM) ; contrôles de sécurité avant chargement ; déplacement de la base ([détails](docs/stockage.md#sauvegarde-et-chargement)). |
+| Mises à jour | **Aide › Rechercher une mise à jour** : seulement à la demande, téléchargement vérifié par SHA-256 ([guide](docs/interface-graphique.md#menu-aide)). |
 | Application de bureau | Avalonia (Windows, macOS, Linux) : emplacements et profondeurs, options, avancement, constats filtrables, extrait du script, historique et comparaison, règles, IA, langages ([guide](docs/interface-graphique.md)). |
 | Rapports | Console colorée, JSON, **HTML** autonome sans script, **SARIF 2.1.0** (GitHub code scanning…), comparaison de deux scans (`sdv diff`). Code de sortie configurable pour l'intégration continue (`--fail-on`) ([détails](docs/rapports.md)). |
 | Multilingue | Textes dans des fichiers `.resx`, français par défaut ([ajouter une langue](docs/localisation.md)). |

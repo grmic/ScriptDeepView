@@ -274,4 +274,20 @@ Mandatory rules:
   <data name="Ai.Chat.Ready" xml:space="preserve"><value>I have read this information. What is your question?</value></data>
   <data name="Ai.Chat.Refused" xml:space="preserve"><value>This question seems unrelated to script analysis. If this is a mistake, rephrase it and state how it relates to the script, or choose a wider tolerance in Settings.</value></data>
   <data name="Ai.Chat.Empty" xml:space="preserve"><value>The model returned an empty answer. Ask again, or try another model.</value></data>
+  <data name="Enum.DatabaseProblem.NotFound" xml:space="preserve"><value>File not found.</value></data>
+  <data name="Enum.DatabaseProblem.FolderMissing" xml:space="preserve"><value>The database folder cannot be found (drive unplugged?). No empty database was created instead.</value></data>
+  <data name="Enum.DatabaseProblem.NotADatabase" xml:space="preserve"><value>This file is neither a SQLite database nor an encrypted ScriptDeepView backup.</value></data>
+  <data name="Enum.DatabaseProblem.TooLarge" xml:space="preserve"><value>This file is too large (4 GB at most).</value></data>
+  <data name="Enum.DatabaseProblem.Foreign" xml:space="preserve"><value>This database does not come from ScriptDeepView.</value></data>
+  <data name="Enum.DatabaseProblem.Newer" xml:space="preserve"><value>This database comes from a newer version of ScriptDeepView. Update the application.</value></data>
+  <data name="Enum.DatabaseProblem.UnexpectedSchema" xml:space="preserve"><value>Database refused: its structure contains an item ScriptDeepView does not create, or one is missing.</value></data>
+  <data name="Enum.DatabaseProblem.Corrupt" xml:space="preserve"><value>Database refused: it is damaged.</value></data>
+  <data name="Enum.DatabaseProblem.InvalidData" xml:space="preserve"><value>Database refused: it contains unreadable values.</value></data>
+  <data name="Enum.DatabaseProblem.Interrupted" xml:space="preserve"><value>This database has an interrupted write to finish. Open it with the original application, then make a backup.</value></data>
+  <data name="Enum.DatabaseProblem.WrongPassword" xml:space="preserve"><value>Wrong password, or modified file.</value></data>
+  <data name="Enum.DatabaseProblem.EncryptedFileDamaged" xml:space="preserve"><value>Encrypted backup refused: it is incomplete or has been modified.</value></data>
+  <data name="Enum.DatabaseProblem.InUse" xml:space="preserve"><value>The database is being used by another program (sdv, another window…). Close it, then try again.</value></data>
+  <data name="Enum.DatabaseProblem.AlreadyExists" xml:space="preserve"><value>This folder already contains a database; nothing was replaced.</value></data>
+  <data name="Enum.DatabaseProblem.SameLocation" xml:space="preserve"><value>This is already the database in use.</value></data>
+  <data name="Enum.DatabaseProblem.SettingsNotSaved" xml:space="preserve"><value>The settings file could not be saved; the location has not changed.</value></data>
 </root>
