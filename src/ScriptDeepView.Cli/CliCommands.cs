@@ -50,6 +50,7 @@ internal static class CliCommands
         root.Add(BuildRules(rules));
         root.Add(AiCommands.Build(db, rules, OpenStoreAsync));
         root.Add(LangCommands.Build(db, OpenStoreAsync));
+        root.Add(IgnoreCommands.Build(db, rules, OpenStoreAsync));
         return root;
     }
 
@@ -243,7 +244,7 @@ internal static class CliCommands
             }
 
             var threshold = parse.GetValue(failOn);
-            return threshold is { } t && report.Files.SelectMany(f => f.Findings).Any(f => !ReportFilter.IsFalsePositive(f.UserStatus) && Enum.Parse<Severity>(f.Severity) >= t) ? ExitFindings : ExitOk;
+            return threshold is { } t && report.Files.SelectMany(f => f.Findings).Any(f => !ReportFilter.IsFalsePositive(f.UserStatus) && f.ExclusionReason is null && Enum.Parse<Severity>(f.Severity) >= t) ? ExitFindings : ExitOk;
         });
         return command;
     }

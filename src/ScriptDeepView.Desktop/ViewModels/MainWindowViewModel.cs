@@ -71,6 +71,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // Le scan charge son propre modèle : celui des discussions libère d'abord la mémoire.
         Scan.BeforeAi = ChatEngine.ReleaseAsync;
         Results.ChatRequested += (_, request) => OpenChat(request);
+        Results.FixRequested += async (_, request) => await OpenFixAsync(request);
+        Rules.ExclusionsChanged += async (_, _) => await Results.RefreshExclusionsAsync();
         History.ScanDeleted += (_, deleted) => Results.OnScanDeleted(deleted.Id);
         History.OpenRequested += async (_, id) => await OpenResultsAsync(id);
         Results.TeachLanguageRequested += (_, path) =>
@@ -110,6 +112,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
         });
         return opened;
+    }
+
+    /// <summary>Ouvre la fenêtre de correction et lance la demande ; le modèle est déchargé ensuite, sauf si une discussion est ouverte.</summary>
+    internal async Task OpenFixAsync(FixRequest request)
+    {
+        using var fix = new FixViewModel(Environment, _dialogs, ChatEngine, request);
+        _ = fix.ProposeAsync();
+        await _dialogs.ShowFixAsync(fix);
+        fix.StopCommand.Execute(null);
+        if (_chats.Count == 0)
+        {
+            await ChatEngine.ReleaseAsync();
+        }
     }
 
     public AppEnvironment Environment { get; }
@@ -183,6 +198,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case RulesViewModel r:
                 r.Reload();
+                _ = r.LoadExclusionsAsync();
                 break;
             case LanguagesViewModel l:
                 _ = l.LoadAsync();
@@ -192,6 +208,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case AiViewModel a when a.Providers.Count == 0:
                 _ = a.RefreshAsync();
+                break;
+            case AiViewModel a:
+                _ = a.UpdateAdviceAsync();
                 break;
             case ResultsViewModel res when res.Report is null:
                 _ = LoadLatestAsync(res);

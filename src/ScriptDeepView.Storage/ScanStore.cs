@@ -11,6 +11,9 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
     /// <summary>Longueur maximale d'un commentaire.</summary>
     public const int MaxCommentLength = 4000;
 
+    /// <summary>Longueur maximale du motif d'une règle ignorée.</summary>
+    public const int MaxReasonLength = 500;
+
     private readonly ScriptDeepViewDbContext _db;
 
     private ScanStore(ScriptDeepViewDbContext db) => _db = db;
@@ -339,6 +342,36 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
 
         await transaction.CommitAsync(ct).ConfigureAwait(false);
     }
+
+    /// <summary>Règles ignorées par l'utilisateur, de la plus récente à la plus ancienne.</summary>
+    public Task<List<RuleExclusionEntity>> ListExclusionsAsync(CancellationToken ct = default) =>
+        _db.RuleExclusions.OrderByDescending(e => e.Id).ToListAsync(ct);
+
+    /// <summary>Ignore une règle dans un fichier ou un dossier ; remplace l'exclusion de la même règle au même endroit. Le motif est obligatoire.</summary>
+    public async Task<RuleExclusionEntity> SaveExclusionAsync(RuleExclusionEntity exclusion, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(exclusion);
+        exclusion.Reason = exclusion.Reason.Trim();
+        ArgumentException.ThrowIfNullOrEmpty(exclusion.Reason);
+        ArgumentException.ThrowIfNullOrEmpty(exclusion.RuleId);
+        ArgumentException.ThrowIfNullOrEmpty(exclusion.Path);
+        if (exclusion.Reason.Length > MaxReasonLength)
+        {
+            exclusion.Reason = exclusion.Reason[..MaxReasonLength];
+        }
+
+        exclusion.CreatedAtUtc = DateTime.UtcNow;
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await _db.RuleExclusions.Where(e => e.RuleId == exclusion.RuleId && e.Path == exclusion.Path).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        _db.RuleExclusions.Add(exclusion);
+        await _db.SaveChangesAsync(ct).ConfigureAwait(false);
+        _db.ChangeTracker.Clear();
+        await transaction.CommitAsync(ct).ConfigureAwait(false);
+        return exclusion;
+    }
+
+    public async Task<bool> DeleteExclusionAsync(long id, CancellationToken ct = default) =>
+        await _db.RuleExclusions.Where(e => e.Id == id).ExecuteDeleteAsync(ct).ConfigureAwait(false) > 0;
 
     public async Task AddBenchmarkAsync(AiBenchmarkEntity benchmark, CancellationToken ct = default)
     {

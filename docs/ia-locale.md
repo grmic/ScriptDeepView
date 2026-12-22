@@ -140,6 +140,17 @@ Ce filtre n'est pas parfait, surtout avec un petit modèle : il peut laisser pas
 
 **Mémoire.** Le modèle reste chargé entre deux questions. Il est libéré à la fermeture de la dernière discussion et avant un scan avec IA.
 
+## Correction proposée
+
+Dans l'application, **Proposer une correction…** (détail d'un constat) demande au modèle de réécrire le passage : jusqu'à 8 lignes avant et 12 lignes après le constat. Le reste du script est fourni pour information, dans la limite du [contexte](#contexte-et-longs-scripts).
+
+- **Le fichier n'est jamais modifié** et le code proposé n'est jamais exécuté. Relisez-le et testez-le avant de l'utiliser.
+- Le code proposé est contrôlé par les règles statiques. Un constat proposé par l'IA, ou qui porte sur un secret masqué, ne peut pas être contrôlé de cette façon ; la fenêtre le dit.
+- Les secrets sont masqués avant l'envoi. S'il y en a un dans le passage, la fenêtre rappelle de ne pas recopier le masque.
+- Si le fichier a changé depuis le scan, la demande est refusée : la ligne du constat pourrait désigner un autre code. Relancez l'analyse du script.
+- Les scripts contenus dans une archive ne peuvent pas être corrigés : leur contenu n'est pas conservé.
+- Une proposition n'est pas enregistrée.
+
 ## Sécurité
 
 | Menace | Mesure |
@@ -147,7 +158,7 @@ Ce filtre n'est pas parfait, surtout avec un petit modèle : il peut laisser pas
 | Fuite du contenu des scripts | Adresses de bouclage seulement (`localhost`, `127.0.0.1`, `::1`) ; une autre machine exige `--ai-allow-remote` et un avertissement est affiché. Pas de redirection suivie. Proxy système ignoré pour les adresses locales. |
 | Fuite de secrets vers le modèle | Masquage avant l'envoi : motifs des règles de secrets, mots de passe et jetons nommés, jetons connus (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, JWT), identifiants dans les URL, clés privées. Seul le nom du fichier est transmis. |
 | Injection de consignes dans le script (« ignore les instructions… ») | Le script est encadré par une balise à identifiant aléatoire, que le script ne peut ni deviner ni fermer ; le prompt système impose de traiter ce contenu comme une donnée et de signaler toute tentative. La réponse du modèle n'est jamais exécutée et ne modifie pas les constats statiques. |
-| Script qui imite les marqueurs de conversation du modèle (`<\|im_start\|>system`…) | Marqueurs neutralisés dans tout contenu envoyé, pour les analyses comme pour les discussions. |
+| Script qui imite les marqueurs de conversation du modèle (`<\|im_start\|>system`…) | Marqueurs neutralisés dans tout contenu envoyé, pour les analyses, les discussions et les corrections. |
 | Secret collé dans une question ou un commentaire | Masqué avant l'envoi et l'enregistrement. |
 | Réponse hostile ou aberrante | Taille lue bornée (4 Mo), profondeur JSON limitée, valeurs inconnues écartées, textes tronqués et débarrassés des caractères de contrôle et bidirectionnels, numéros de ligne bornés, 30 constats au plus, avis acceptés seulement pour les règles transmises. |
 | Modèle téléchargé altéré | HTTPS uniquement, hôtes Hugging Face seulement (chaque redirection est vérifiée), SHA-256 vérifié, taille bornée, fichier temporaire supprimé en cas d'échec. |

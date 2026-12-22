@@ -219,6 +219,24 @@ public sealed class FindingAnnotationEntity
     public DateTime UpdatedAtUtc { get; set; }
 }
 
+/// <summary>Règle que l'utilisateur ignore dans un fichier ou un dossier (sous-dossiers compris), avec son motif.</summary>
+public sealed class RuleExclusionEntity
+{
+    public long Id { get; set; }
+
+    public string RuleId { get; set; } = string.Empty;
+
+    /// <summary>Fichier, dossier ou archive.</summary>
+    public string Path { get; set; } = string.Empty;
+
+    /// <summary>Vaut pour tout ce que contient <see cref="Path"/>.</summary>
+    public bool IsFolder { get; set; }
+
+    public string Reason { get; set; } = string.Empty;
+
+    public DateTime CreatedAtUtc { get; set; }
+}
+
 /// <summary>Mesure de vitesse de l'IA : une ligne par scan ayant produit de nouvelles analyses.</summary>
 public sealed class AiBenchmarkEntity
 {

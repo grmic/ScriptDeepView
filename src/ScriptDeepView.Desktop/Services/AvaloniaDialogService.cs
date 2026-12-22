@@ -64,6 +64,10 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
         window.Show();
     }
 
+    public Task<bool> AskIgnoreRuleAsync(IgnoreRuleViewModel ignore) => new IgnoreRuleWindow { DataContext = ignore }.ShowDialog<bool>(owner);
+
+    public Task ShowFixAsync(FixViewModel fix) => new FixWindow { DataContext = fix }.ShowDialog(owner);
+
     public Task ShowAboutAsync() => new AboutWindow().ShowDialog(owner);
 
     public Task<string?> AskPasswordAsync(string title, string message, string? error) =>

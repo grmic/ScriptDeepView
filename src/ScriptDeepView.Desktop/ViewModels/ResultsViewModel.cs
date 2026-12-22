@@ -87,6 +87,9 @@ public sealed partial class ResultsViewModel : ViewModelBase
     /// <summary>Demande d'ouverture d'une discussion avec le modèle.</summary>
     public event EventHandler<ChatRequest>? ChatRequested;
 
+    /// <summary>Demande d'une correction proposée par l'IA.</summary>
+    public event EventHandler<FixRequest>? FixRequested;
+
     /// <summary>Indique si un scan est en cours : rien n'est alors effacé.</summary>
     public Func<bool> IsScanRunning { get; set; } = () => false;
 
@@ -169,6 +172,8 @@ public sealed partial class ResultsViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(TeachLanguageCommand))]
     [NotifyCanExecuteChangedFor(nameof(ChatAboutFindingCommand))]
     [NotifyCanExecuteChangedFor(nameof(SetFindingStatusCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ProposeFixCommand))]
+    [NotifyCanExecuteChangedFor(nameof(IgnoreRuleCommand))]
     public partial FindingRow? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
@@ -176,7 +181,12 @@ public sealed partial class ResultsViewModel : ViewModelBase
     /// <summary>Script sélectionné dans l'onglet « Scripts ».</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ChatAboutScriptCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ShowScriptFindingsCommand))]
     public partial ScriptItemViewModel? SelectedScript { get; set; }
+
+    /// <summary>Onglet affiché : 0 = constats, 1 = scripts.</summary>
+    [ObservableProperty]
+    public partial int SelectedTab { get; set; }
 
     /// <summary>Description de la fonction du script par l'IA (fichier du constat sélectionné).</summary>
     [ObservableProperty]
@@ -255,6 +265,12 @@ public sealed partial class ResultsViewModel : ViewModelBase
         foreach (var row in _all)
         {
             row.Annotation.Changed += (_, _) => OnAnnotationChanged(row);
+            row.Script!.AddRow(row);
+        }
+
+        foreach (var s in _scripts)
+        {
+            s.UpdateRisk();
         }
 
         var current = Language.Value;
@@ -288,7 +304,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
                     FromAi: false,
                     review is null ? null : $"{Strings.TryGet("Enum.AiVerdict." + review.Verdict) ?? review.Verdict} : {review.Explanation}")
                 {
-                    Annotation = new AnnotationViewModel(f.Key, f.UserStatus, f.UserComment),
+                    Annotation = new AnnotationViewModel(f.Key, f.UserStatus, f.UserComment) { ExclusionReason = f.ExclusionReason },
                 };
             }
 
@@ -321,7 +337,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
                 && (Category.Value is null || r.Category == Category.Value)
                 && (Language.Value is null || r.File.Language == Language.Value)
                 && (IncludeAi || !r.FromAi)
-                && (ShowFalsePositives || !r.Annotation.IsFalsePositive)
+                && (ShowFalsePositives || !r.Annotation.IsDismissed)
                 && (search.Length == 0
                     || r.Path.Contains(search, StringComparison.OrdinalIgnoreCase)
                     || r.RuleId.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -341,7 +357,9 @@ public sealed partial class ResultsViewModel : ViewModelBase
         Scripts.Clear();
         foreach (var s in _scripts.Where(s =>
             (Language.Value is null || s.File.Language == Language.Value)
-            && (search.Length == 0 || s.Path.Contains(search, StringComparison.OrdinalIgnoreCase) || (s.Summary?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false))))
+            && (search.Length == 0 || s.Path.Contains(search, StringComparison.OrdinalIgnoreCase) || (s.Summary?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)))
+            .OrderByDescending(s => s.RiskValue)
+            .ThenBy(s => s.Path, StringComparer.Ordinal))
         {
             Scripts.Add(s);
         }
@@ -359,10 +377,16 @@ public sealed partial class ResultsViewModel : ViewModelBase
             CountText += " · " + Loc.Format("Results.HiddenFalsePositives", hidden);
         }
 
+        var excluded = ShowFalsePositives ? 0 : _all.Count(r => r.Annotation is { IsFalsePositive: false, ExclusionReason: not null });
+        if (excluded > 0)
+        {
+            CountText += " · " + Loc.Format("Results.HiddenExclusions", excluded);
+        }
+
         SeverityTotals.Clear();
         foreach (var s in Enum.GetValues<Severity>().Reverse())
         {
-            var count = _all.Count(r => !r.FromAi && r.Severity == s && (ShowFalsePositives || !r.Annotation.IsFalsePositive));
+            var count = _all.Count(r => !r.FromAi && r.Severity == s && (ShowFalsePositives || !r.Annotation.IsDismissed));
             SeverityTotals.Add(new SeverityTotal(s.ToString(), $"{Strings.ForEnum(s)} : {count.ToString(Strings.EffectiveCulture)}"));
         }
     }
@@ -465,6 +489,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
         }
 
         // Le constat reste affiché jusqu'au prochain filtre : on peut encore le commenter ou revenir en arrière.
+        row.Script?.UpdateRisk();
         UpdateTotals();
         _ = SaveSoonAsync(++_saveVersion);
     }
@@ -527,6 +552,80 @@ public sealed partial class ResultsViewModel : ViewModelBase
         {
             _saving.Release();
         }
+    }
+
+    // ---- Règles ignorées ---------------------------------------------------------------------------------------------
+
+    /// <summary>Un constat de l'IA ne vient pas d'une règle : il peut seulement être marqué « faux positif ».</summary>
+    private bool CanIgnoreRule() => Selected is { FromAi: false, Annotation.ExclusionReason: null };
+
+    /// <summary>Ignore la règle du constat sélectionné dans son fichier ou un de ses dossiers, avec un motif.</summary>
+    [RelayCommand(CanExecute = nameof(CanIgnoreRule))]
+    private async Task IgnoreRuleAsync()
+    {
+        if (Selected is not { } row || Report is not { } report)
+        {
+            return;
+        }
+
+        var ignore = new IgnoreRuleViewModel(row.RuleId, row.Title, row.Path, report.Roots);
+        if (!await _dialogs.AskIgnoreRuleAsync(ignore) || !ignore.CanConfirm)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                await store.SaveExclusionAsync(ignore.ToEntity()).ConfigureAwait(false);
+            });
+            var before = _all.Count(r => r.Annotation.ExclusionReason is not null);
+            await RefreshExclusionsAsync();
+            SetStatus(Loc.Format("Results.RuleIgnored", row.RuleId, _all.Count(r => r.Annotation.ExclusionReason is not null) - before));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
+        }
+    }
+
+    /// <summary>Relit les règles ignorées et met à jour les constats affichés, sans perdre la sélection.</summary>
+    public async Task RefreshExclusionsAsync()
+    {
+        if (Report is null)
+        {
+            return;
+        }
+
+        RuleExclusions exclusions;
+        try
+        {
+            exclusions = new RuleExclusions(await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                return await store.ListExclusionsAsync().ConfigureAwait(false);
+            }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
+            return;
+        }
+
+        foreach (var row in _all.Where(r => !r.FromAi))
+        {
+            row.Annotation.ExclusionReason = exclusions.Find(row.Path, row.RuleId)?.Reason;
+        }
+
+        foreach (var s in _scripts)
+        {
+            s.UpdateRisk();
+        }
+
+        ApplyFilters();
+        IgnoreRuleCommand.NotifyCanExecuteChanged();
     }
 
     // ---- Effacement (base seulement, jamais les fichiers) ------------------------------------------------------------
@@ -771,6 +870,38 @@ public sealed partial class ResultsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Demande à l'IA une correction du constat sélectionné ; le fichier n'est pas modifié.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void ProposeFix()
+    {
+        if (Selected is not { } row)
+        {
+            return;
+        }
+
+        if (IsScanRunning())
+        {
+            SetStatus(Loc.Get("Results.ScanRunning"), error: true);
+            return;
+        }
+
+        // Pour un constat de l'IA, l'extrait est son explication.
+        var advice = row.FromAi ? $"{row.Snippet} {row.Fix}".Trim() : row.Fix;
+        FixRequested?.Invoke(this, new FixRequest(row.File, row.RuleId, row.Title, row.Line, advice));
+    }
+
+    /// <summary>Affiche les constats du script sélectionné.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedScript))]
+    private void ShowScriptFindings()
+    {
+        if (SelectedScript is { } script)
+        {
+            SearchText = script.Path;
+            SelectedTab = 0;
+            Selected = Findings.FirstOrDefault();
+        }
+    }
+
     private bool HasSelectedScript() => SelectedScript is not null;
 
     [RelayCommand(CanExecute = nameof(HasSelectedScript))]
@@ -782,7 +913,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
         }
     }
 
-    private List<ChatFinding> ChatFindings(FileReport file) => [.. _all.Where(r => ReferenceEquals(r.File, file)).Select(ToChatFinding)];
+    private List<ChatFinding> ChatFindings(FileReport file) => [.. _all.Where(r => ReferenceEquals(r.File, file) && r.Annotation.ExclusionReason is null).Select(ToChatFinding)];
 
     private static ChatFinding ToChatFinding(FindingRow r) =>
         new(r.RuleId, r.Title, r.Severity, r.Line, r.Annotation.IsToReview ? null : r.Annotation.StatusLabel, r.Annotation.Comment.Length == 0 ? null : r.Annotation.Comment);

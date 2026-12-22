@@ -33,7 +33,7 @@ Scanne un ou plusieurs dossiers ou fichiers et enregistre le résultat.
 | `--html <fichier>` | — | Exporte le rapport en HTML : un seul fichier, styles intégrés, aucun script ([rapports](rapports.md)). |
 | `--sarif <fichier>` | — | Exporte le rapport en SARIF 2.1.0 (GitHub code scanning, Azure DevOps, VS Code…). |
 | `--sarif-base <dossier>` | — | Racine du dépôt : chemins relatifs dans le SARIF, comme l'attend GitHub. |
-| `--include-false-positives` | — | Inclut les constats marqués « faux positif » dans l'application (masqués par défaut, jamais pris en compte par `--fail-on`). |
+| `--include-false-positives` | — | Inclut les constats marqués « faux positif » et ceux des règles ignorées (masqués par défaut, jamais pris en compte par `--fail-on`). |
 | `-s`, `--min-severity <niveau>` | Info | Gravité minimale affichée/exportée : `Info`, `Low`, `Medium`, `High`, `Critical`. |
 | `--fail-on <niveau>` | — | Code de sortie 1 si un constat atteint ce niveau. |
 | `-p`, `--parallel <N>` | nb de cœurs | Fichiers analysés en parallèle. |
@@ -94,6 +94,20 @@ Télécharge un modèle du catalogue pour le moteur intégré (par défaut : le 
 
 Ajoute l'analyse IA à un scan enregistré. Accepte les options `--ai-…` de `scan`. Les fichiers sont relus et comparés à leur hash ; un fichier modifié depuis est ignoré.
 
+## `sdv ignore …`
+
+Ignore une règle dans un fichier, un dossier (sous-dossiers compris) ou une archive. L'application et la ligne de commande partagent la même liste ([détails](stockage.md#règles-ignorées)).
+
+| Commande | Effet |
+|---|---|
+| `sdv ignore add <règle> <chemin> --reason "…"` | Ignore la règle à cet endroit ; le motif est obligatoire. |
+| `sdv ignore list` | Règles ignorées et leur motif. |
+| `sdv ignore remove <id>` | Applique de nouveau la règle. |
+
+```bash
+sdv ignore add SDV-SH-001 ./tests --reason "Dossier de tests, jamais exécuté en production"
+```
+
 ## `sdv lang …`
 
 | Commande | Effet |
@@ -127,6 +141,7 @@ Ajoute l'analyse IA à un scan enregistré. Accepte les options `--ai-…` de `s
     "path": "/srv/scripts/b.sh",
     "language": "Bash", "languageVersion": "4.0+", "languageVersionEvidence": "declare -A",
     "detectionConfidence": 0.95, "sha256": "…", "sizeBytes": 185, "lines": 9, "reused": false,
+    "riskScore": 82, "riskLevel": "Critical",
     "findings": [{
       "ruleId": "SDV-SH-001", "category": "Security", "severity": "Critical", "line": 3, "column": 1,
       "title": "Script distant exécuté directement (curl | sh)",

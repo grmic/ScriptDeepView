@@ -15,9 +15,15 @@ internal static class ConsoleOutput
     public static void PrintReport(ScanReport report)
     {
         var withFindings = report.Files.Where(f => f.Findings.Count > 0).ToList();
-        foreach (var file in report.Files.Where(f => f.Findings.Count > 0 || f.Ai is not null))
+        // Les plus risqués en tête.
+        foreach (var file in report.Files.Where(f => f.Findings.Count > 0 || f.Ai is not null).OrderByDescending(f => f.RiskScore).ThenBy(f => f.Path, StringComparer.Ordinal))
         {
             Console.WriteLine();
+            if (file.RiskLevel is { } level)
+            {
+                WriteColored(ColorOf(Enum.Parse<Severity>(level)), Strings.Format("Report.Risk", file.RiskScore) + "  ", newLine: false);
+            }
+
             WriteColored(ConsoleColor.Cyan, Safe(file.Path));
             Console.WriteLine(Strings.Format("Cli.Report.FileInfo", Strings.ForEnum(Enum.Parse<ScriptLanguage>(file.Language)), file.LanguageVersion ?? "?", file.Lines, file.Reused ? Strings.Get("Cli.Report.Reused") : string.Empty));
             foreach (var f in file.Findings)
@@ -40,6 +46,10 @@ internal static class ConsoleOutput
                 }
 
                 PrintUserReview(f.UserStatus, f.UserComment);
+                if (f.ExclusionReason is { } reason)
+                {
+                    WriteColored(ConsoleColor.Magenta, $"             ✎ {Strings.Get("Report.Excluded")} : {Safe(reason.Replace('\n', ' '))}");
+                }
             }
 
             if (file.Ai is { } ai)
@@ -53,6 +63,11 @@ internal static class ConsoleOutput
         if (report.HiddenFalsePositives is { } hidden)
         {
             Console.WriteLine(Strings.Format("Report.HiddenFalsePositives", hidden));
+        }
+
+        if (report.HiddenExclusions is { } excluded)
+        {
+            Console.WriteLine(Strings.Format("Report.HiddenExclusions", excluded));
         }
 
         foreach (var (severity, count) in report.Totals.BySeverity.Where(kv => kv.Value > 0))

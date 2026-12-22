@@ -59,9 +59,13 @@ public sealed partial class AiViewModel : ViewModelBase
     private CancellationTokenSource? _downloadCts;
     private IReadOnlyList<AiProviderStatus> _statuses = [];
     private bool _loading;
+    private Accelerator _accelerator;
 
-    public AiViewModel(AppEnvironment env, IDialogService dialogs, IHardwareProbe? probe = null)
+    private readonly Func<bool> _ollamaInstalled;
+
+    public AiViewModel(AppEnvironment env, IDialogService dialogs, IHardwareProbe? probe = null, Func<bool>? ollamaInstalled = null)
     {
+        _ollamaInstalled = ollamaInstalled ?? IsOllamaInstalledOnMac;
         _env = env;
         _dialogs = dialogs;
         _probe = probe ?? new HardwareProbe();
@@ -92,6 +96,14 @@ public sealed partial class AiViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? RecommendationText { get; set; }
+
+    /// <summary>Sur Mac, conseil d'utiliser Ollama, avec le gain mesuré ; <c>null</c> s'il n'apporte rien ou est déjà choisi.</summary>
+    [ObservableProperty]
+    public partial string? OllamaAdvice { get; set; }
+
+    /// <summary>Ollama répond et a au moins un modèle : il peut être choisi tout de suite.</summary>
+    [ObservableProperty]
+    public partial bool CanUseOllama { get; set; }
 
     [ObservableProperty]
     public partial Choice<string>? Provider { get; set; }
@@ -151,6 +163,7 @@ public sealed partial class AiViewModel : ViewModelBase
     private void LoadHardware()
     {
         var hw = _probe.Probe();
+        _accelerator = hw.Accelerator;
         var rec = new ModelAdvisor().Recommend(hw);
         HardwareText = Loc.Format(
             "Ai.Hardware",
@@ -195,12 +208,58 @@ public sealed partial class AiViewModel : ViewModelBase
 
             RebuildModelChoices();
             SetStatus(null);
+            await UpdateAdviceAsync();
         }
         finally
         {
             IsBusy = false;
         }
     }
+
+    /// <summary>Met à jour le conseil sur Ollama d'après la dernière recherche des fournisseurs et les vitesses mesurées.</summary>
+    public async Task UpdateAdviceAsync()
+    {
+        OllamaAdvice = null;
+        CanUseOllama = false;
+        var ollama = _statuses.FirstOrDefault(s => s.Id == "ollama");
+        var running = ollama is { Available: true };
+        if (_accelerator != Accelerator.Metal || Provider?.Value == "ollama" || (!running && !_ollamaInstalled()))
+        {
+            return;
+        }
+
+        EngineComparison? measured = null;
+        try
+        {
+            measured = await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                return BenchmarkStats.CompareOnMac(await store.ListBenchmarksAsync().ConfigureAwait(false));
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            // Sans mesure lisible, le conseil reste général.
+        }
+
+        // Moins de 5 % d'écart : rien à gagner à changer. Le choix a pu changer pendant la lecture.
+        if (measured is { GainPercent: < 5 } || Provider?.Value == "ollama")
+        {
+            return;
+        }
+
+        var advice = measured is { } m
+            ? Loc.Format("Ai.OllamaMeasured", m.Model, m.GainPercent, BenchmarksViewModel.Format(m.Ollama), m.OllamaRuns, BenchmarksViewModel.Format(m.Embedded), m.EmbeddedRuns)
+            : Loc.Get("Ai.OllamaNotMeasured");
+        CanUseOllama = running && ollama!.Models.Count > 0;
+        OllamaAdvice = CanUseOllama ? advice : advice + " " + Loc.Get(running ? "Ai.OllamaNoModel" : "Ai.OllamaNotRunning");
+    }
+
+    [RelayCommand]
+    private void UseOllama() => Provider = ProviderChoices.First(p => p.Value == "ollama");
+
+    private static bool IsOllamaInstalledOnMac() => OperatingSystem.IsMacOS()
+        && (Directory.Exists("/Applications/Ollama.app") || File.Exists("/opt/homebrew/bin/ollama") || File.Exists("/usr/local/bin/ollama"));
 
     private void RebuildModelChoices()
     {
@@ -243,6 +302,7 @@ public sealed partial class AiViewModel : ViewModelBase
         // Le modèle choisi pour un autre fournisseur n'a plus de sens.
         _env.UpdateSettings(s => s with { Ai = s.Ai with { Provider = value?.Value ?? "auto", Model = null } });
         RebuildModelChoices();
+        _ = UpdateAdviceAsync();
     }
 
     partial void OnModelChanged(Choice<string>? value)

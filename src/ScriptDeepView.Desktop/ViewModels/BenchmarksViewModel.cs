@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ScriptDeepView.Application;
 using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Desktop.Localization;
 using ScriptDeepView.Desktop.Services;
@@ -65,7 +66,6 @@ public sealed partial class BenchmarksViewModel(AppEnvironment env) : ViewModelB
                 Rows.Add(new BenchmarkRow(b));
             }
 
-            // Moyenne pondérée : total des jetons sur total du temps, pour qu'un script très court ne la fausse pas.
             Summaries.Clear();
             foreach (var s in all
                 .GroupBy(b => (b.Model, b.Provider, b.Device))
@@ -74,7 +74,7 @@ public sealed partial class BenchmarksViewModel(AppEnvironment env) : ViewModelB
                     EngineLabel(g.Key.Provider, g.Key.Device),
                     g.Count(),
                     g.Sum(b => b.Scripts),
-                    g.Sum(b => b.CompletionTokens) / Math.Max(0.001, g.Sum(b => b.CompletionTokens / b.TokensPerSecond)),
+                    BenchmarkStats.Average([.. g]),
                     g.Max(b => b.TokensPerSecond)))
                 .OrderByDescending(s => s.Average))
             {

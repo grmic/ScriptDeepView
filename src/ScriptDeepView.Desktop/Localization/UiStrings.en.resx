@@ -265,7 +265,7 @@
   <data name="History.DeletedAll" xml:space="preserve"><value>All results have been deleted.</value></data>
   <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Selection only</value></data>
   <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limits the report to the checked findings and scripts.</value></data>
-  <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Show false positives</value></data>
+  <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Show dismissed findings</value></data>
   <data name="Results.AnalyzeWithoutAi" xml:space="preserve"><value>Analyse without AI</value></data>
   <data name="Results.AnalyzeWithAi" xml:space="preserve"><value>Analyse with AI</value></data>
   <data name="Results.AnalyzeHelp" xml:space="preserve"><value>Fully analyses again the scripts that are checked or have a checked finding, in a new scan; the displayed scan is not modified.</value></data>
@@ -417,4 +417,56 @@ Close the application, then replace the old version with this one. Your database
   <data name="Update.OpenFolder" xml:space="preserve"><value>Open the folder</value></data>
   <data name="Update.Failed" xml:space="preserve"><value>Update failed: {0}</value></data>
   <data name="File.Mb" xml:space="preserve"><value>{0} MB</value></data>
+  <data name="Ignore.Title" xml:space="preserve"><value>Ignore this rule</value></data>
+  <data name="Ignore.Where" xml:space="preserve"><value>Where to stop applying the rule:</value></data>
+  <data name="Ignore.File" xml:space="preserve"><value>This file: {0}</value></data>
+  <data name="Ignore.Folder" xml:space="preserve"><value>This folder and its subfolders: {0}</value></data>
+  <data name="Ignore.Reason" xml:space="preserve"><value>Reason (required):</value></data>
+  <data name="Ignore.ReasonHint" xml:space="preserve"><value>Example: test folder, never run in production</value></data>
+  <data name="Ignore.Help" xml:space="preserve"><value>Present and future findings of this rule will be hidden there and no longer count in the risk score. To undo: Rules, "Ignored rules" tab.</value></data>
+  <data name="Ignore.Confirm" xml:space="preserve"><value>Ignore the rule</value></data>
+  <data name="Results.Excluded" xml:space="preserve"><value>Rule ignored here. Reason: {0}</value></data>
+  <data name="Results.HiddenExclusions" xml:space="preserve"><value>{0} hidden by an ignored rule</value></data>
+  <data name="Results.RuleIgnored" xml:space="preserve"><value>Rule {0} ignored: {1} finding(s) hidden. To apply it again: Rules, "Ignored rules" tab.</value></data>
+  <data name="Results.IgnoreRule" xml:space="preserve"><value>Ignore the rule…</value></data>
+  <data name="Results.IgnoreRuleHelp" xml:space="preserve"><value>Stop applying this rule in this file or folder, with a reason.</value></data>
+  <data name="Results.ProposeFix" xml:space="preserve"><value>Suggest a fix…</value></data>
+  <data name="Results.ProposeFixHelp" xml:space="preserve"><value>The local AI rewrites the passage; you compare before and after. Your file is not changed.</value></data>
+  <data name="Results.ShowScriptFindings" xml:space="preserve"><value>Show its findings</value></data>
+  <data name="Results.Col.Risk" xml:space="preserve"><value>Risk</value></data>
+  <data name="Results.RiskHelp" xml:space="preserve"><value>Risk from 0 to 100: the highest severity sets the band, the number of findings raises the score within it. A finding marked "positive" counts double; false positives and ignored rules do not count.</value></data>
+  <data name="Rules.Tab.Rules" xml:space="preserve"><value>All rules</value></data>
+  <data name="Rules.Tab.Exclusions" xml:space="preserve"><value>Ignored rules</value></data>
+  <data name="Rules.ExclusionsIntro" xml:space="preserve"><value>Rules you ignore in a file or folder. To add one: Results, select a finding, then "Ignore the rule…".</value></data>
+  <data name="Rules.RemoveExclusion" xml:space="preserve"><value>Apply the rule again</value></data>
+  <data name="Rules.NoExclusion" xml:space="preserve"><value>No ignored rule.</value></data>
+  <data name="Rules.ExclusionRemoved" xml:space="preserve"><value>Rule {0} applied again.</value></data>
+  <data name="Rules.ScopeFile" xml:space="preserve"><value>File</value></data>
+  <data name="Rules.ScopeFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Rules.Col.Scope" xml:space="preserve"><value>Scope</value></data>
+  <data name="Rules.Col.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Fix.Title" xml:space="preserve"><value>Fix suggested by the AI</value></data>
+  <data name="Fix.Location" xml:space="preserve"><value>{0}, line {1}</value></data>
+  <data name="Fix.Reminder" xml:space="preserve"><value>Your file is not changed. Review and test the code before using it: the AI can be wrong.</value></data>
+  <data name="Fix.Before" xml:space="preserve"><value>Before</value></data>
+  <data name="Fix.After" xml:space="preserve"><value>After</value></data>
+  <data name="Fix.Working" xml:space="preserve"><value>The AI is preparing a fix. The first one takes longer: the model is loading.</value></data>
+  <data name="Fix.Stopped" xml:space="preserve"><value>Request stopped.</value></data>
+  <data name="Fix.Changed" xml:space="preserve"><value>The file has changed since the scan: analyse this script again, then ask for the fix.</value></data>
+  <data name="Fix.Model" xml:space="preserve"><value>Model: {0}</value></data>
+  <data name="Fix.Secret" xml:space="preserve"><value>This passage contains a masked secret. Do not copy it as is: read the value from an environment variable or a vault.</value></data>
+  <data name="Fix.Unchanged" xml:space="preserve"><value>The AI changed nothing in this passage. Read its explanation, or ask for another proposal.</value></data>
+  <data name="Fix.Resolved" xml:space="preserve"><value>Check: rule {0} no longer flags this passage.</value></data>
+  <data name="Fix.NotResolved" xml:space="preserve"><value>Check: rule {0} still flags this passage.</value></data>
+  <data name="Fix.NotChecked" xml:space="preserve"><value>The rules cannot check this fix: verify it yourself.</value></data>
+  <data name="Fix.NewFindings" xml:space="preserve"><value>New finding in the suggested code: {0}.</value></data>
+  <data name="Fix.Copied" xml:space="preserve"><value>Fixed code copied.</value></data>
+  <data name="Fix.Copy" xml:space="preserve"><value>Copy the fixed code</value></data>
+  <data name="Fix.Retry" xml:space="preserve"><value>Another proposal</value></data>
+  <data name="Fix.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Ai.OllamaMeasured" xml:space="preserve"><value>Tip: use Ollama. According to your measurements with {0}, it is {1}% faster than the built-in engine: {2} tokens/s ({3} measurement(s)) versus {4} ({5} measurement(s)).</value></data>
+  <data name="Ai.OllamaNotMeasured" xml:space="preserve"><value>Tip: Ollama is installed and may be faster than the built-in engine on a Mac. Run a scan with each, then compare them in Performance.</value></data>
+  <data name="Ai.OllamaNotRunning" xml:space="preserve"><value>Open Ollama first, then click "Test the providers".</value></data>
+  <data name="Ai.OllamaNoModel" xml:space="preserve"><value>First install a model in it with "ollama pull" (names shown below).</value></data>
+  <data name="Ai.UseOllama" xml:space="preserve"><value>Use Ollama</value></data>
 </root>

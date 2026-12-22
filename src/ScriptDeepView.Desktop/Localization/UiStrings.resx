@@ -265,7 +265,7 @@
   <data name="History.DeletedAll" xml:space="preserve"><value>Tous les résultats sont effacés.</value></data>
   <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Sélection seulement</value></data>
   <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limite le rapport aux constats et aux scripts cochés.</value></data>
-  <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Afficher les faux positifs</value></data>
+  <data name="Results.ShowFalsePositives" xml:space="preserve"><value>Afficher les constats écartés</value></data>
   <data name="Results.AnalyzeWithoutAi" xml:space="preserve"><value>Analyser sans IA</value></data>
   <data name="Results.AnalyzeWithAi" xml:space="preserve"><value>Analyser avec IA</value></data>
   <data name="Results.AnalyzeHelp" xml:space="preserve"><value>Réanalyse en entier les scripts cochés, ou dont un constat est coché, dans un nouveau scan ; le scan affiché n'est pas modifié.</value></data>
@@ -417,4 +417,56 @@ Fermez l'application, puis remplacez l'ancienne version par celle-ci. Votre base
   <data name="Update.OpenFolder" xml:space="preserve"><value>Ouvrir le dossier</value></data>
   <data name="Update.Failed" xml:space="preserve"><value>Mise à jour impossible : {0}</value></data>
   <data name="File.Mb" xml:space="preserve"><value>{0} Mo</value></data>
+  <data name="Ignore.Title" xml:space="preserve"><value>Ignorer cette règle</value></data>
+  <data name="Ignore.Where" xml:space="preserve"><value>Où ne plus appliquer la règle :</value></data>
+  <data name="Ignore.File" xml:space="preserve"><value>Ce fichier : {0}</value></data>
+  <data name="Ignore.Folder" xml:space="preserve"><value>Ce dossier et ses sous-dossiers : {0}</value></data>
+  <data name="Ignore.Reason" xml:space="preserve"><value>Motif (obligatoire) :</value></data>
+  <data name="Ignore.ReasonHint" xml:space="preserve"><value>Exemple : dossier de tests, jamais exécuté en production</value></data>
+  <data name="Ignore.Help" xml:space="preserve"><value>Les constats de cette règle, présents et futurs, seront masqués à cet endroit et ne compteront plus dans le score de risque. Pour revenir en arrière : Règles, onglet « Règles ignorées ».</value></data>
+  <data name="Ignore.Confirm" xml:space="preserve"><value>Ignorer la règle</value></data>
+  <data name="Results.Excluded" xml:space="preserve"><value>Règle ignorée ici. Motif : {0}</value></data>
+  <data name="Results.HiddenExclusions" xml:space="preserve"><value>{0} masqué(s) par une règle ignorée</value></data>
+  <data name="Results.RuleIgnored" xml:space="preserve"><value>Règle {0} ignorée : {1} constat(s) masqué(s). Pour l'appliquer de nouveau : Règles, onglet « Règles ignorées ».</value></data>
+  <data name="Results.IgnoreRule" xml:space="preserve"><value>Ignorer la règle…</value></data>
+  <data name="Results.IgnoreRuleHelp" xml:space="preserve"><value>Ne plus appliquer cette règle dans ce fichier ou ce dossier, avec un motif.</value></data>
+  <data name="Results.ProposeFix" xml:space="preserve"><value>Proposer une correction…</value></data>
+  <data name="Results.ProposeFixHelp" xml:space="preserve"><value>L'IA locale réécrit le passage ; vous comparez avant et après. Votre fichier n'est pas modifié.</value></data>
+  <data name="Results.ShowScriptFindings" xml:space="preserve"><value>Voir ses constats</value></data>
+  <data name="Results.Col.Risk" xml:space="preserve"><value>Risque</value></data>
+  <data name="Results.RiskHelp" xml:space="preserve"><value>Risque de 0 à 100 : la gravité la plus haute fixe la tranche, le nombre de constats fait monter dans cette tranche. Un constat marqué « positif » compte double ; les faux positifs et les règles ignorées ne comptent pas.</value></data>
+  <data name="Rules.Tab.Rules" xml:space="preserve"><value>Toutes les règles</value></data>
+  <data name="Rules.Tab.Exclusions" xml:space="preserve"><value>Règles ignorées</value></data>
+  <data name="Rules.ExclusionsIntro" xml:space="preserve"><value>Règles que vous ignorez dans un fichier ou un dossier. Pour en ajouter une : Résultats, sélectionnez un constat, puis « Ignorer la règle… ».</value></data>
+  <data name="Rules.RemoveExclusion" xml:space="preserve"><value>Appliquer de nouveau la règle</value></data>
+  <data name="Rules.NoExclusion" xml:space="preserve"><value>Aucune règle ignorée.</value></data>
+  <data name="Rules.ExclusionRemoved" xml:space="preserve"><value>Règle {0} appliquée de nouveau.</value></data>
+  <data name="Rules.ScopeFile" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Rules.ScopeFolder" xml:space="preserve"><value>Dossier</value></data>
+  <data name="Rules.Col.Scope" xml:space="preserve"><value>Portée</value></data>
+  <data name="Rules.Col.Reason" xml:space="preserve"><value>Motif</value></data>
+  <data name="Fix.Title" xml:space="preserve"><value>Correction proposée par l'IA</value></data>
+  <data name="Fix.Location" xml:space="preserve"><value>{0}, ligne {1}</value></data>
+  <data name="Fix.Reminder" xml:space="preserve"><value>Votre fichier n'est pas modifié. Relisez et testez le code avant de l'utiliser : l'IA peut se tromper.</value></data>
+  <data name="Fix.Before" xml:space="preserve"><value>Avant</value></data>
+  <data name="Fix.After" xml:space="preserve"><value>Après</value></data>
+  <data name="Fix.Working" xml:space="preserve"><value>L'IA prépare une correction. La première est plus longue : le modèle se charge.</value></data>
+  <data name="Fix.Stopped" xml:space="preserve"><value>Demande arrêtée.</value></data>
+  <data name="Fix.Changed" xml:space="preserve"><value>Le fichier a été modifié depuis le scan : relancez l'analyse de ce script, puis demandez la correction.</value></data>
+  <data name="Fix.Model" xml:space="preserve"><value>Modèle : {0}</value></data>
+  <data name="Fix.Secret" xml:space="preserve"><value>Ce passage contient un secret masqué. Ne le recopiez pas tel quel : lisez la valeur dans une variable d'environnement ou un coffre.</value></data>
+  <data name="Fix.Unchanged" xml:space="preserve"><value>L'IA n'a rien changé dans ce passage. Lisez son explication, ou demandez une autre proposition.</value></data>
+  <data name="Fix.Resolved" xml:space="preserve"><value>Contrôle : la règle {0} ne signale plus ce passage.</value></data>
+  <data name="Fix.NotResolved" xml:space="preserve"><value>Contrôle : la règle {0} signale encore ce passage.</value></data>
+  <data name="Fix.NotChecked" xml:space="preserve"><value>Les règles ne peuvent pas contrôler cette correction : vérifiez-la vous-même.</value></data>
+  <data name="Fix.NewFindings" xml:space="preserve"><value>Nouveau constat dans le code proposé : {0}.</value></data>
+  <data name="Fix.Copied" xml:space="preserve"><value>Code corrigé copié.</value></data>
+  <data name="Fix.Copy" xml:space="preserve"><value>Copier le code corrigé</value></data>
+  <data name="Fix.Retry" xml:space="preserve"><value>Autre proposition</value></data>
+  <data name="Fix.Stop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="Ai.OllamaMeasured" xml:space="preserve"><value>Conseil : utilisez Ollama. D'après vos mesures avec {0}, il est {1} % plus rapide que le moteur intégré : {2} tokens/s ({3} mesure(s)) contre {4} ({5} mesure(s)).</value></data>
+  <data name="Ai.OllamaNotMeasured" xml:space="preserve"><value>Conseil : Ollama est installé et peut être plus rapide que le moteur intégré sur un Mac. Lancez un scan avec chacun, puis comparez-les dans Performances.</value></data>
+  <data name="Ai.OllamaNotRunning" xml:space="preserve"><value>Ouvrez d'abord Ollama, puis cliquez sur « Tester les fournisseurs ».</value></data>
+  <data name="Ai.OllamaNoModel" xml:space="preserve"><value>Installez-y d'abord un modèle avec « ollama pull » (noms indiqués plus bas).</value></data>
+  <data name="Ai.UseOllama" xml:space="preserve"><value>Utiliser Ollama</value></data>
 </root>

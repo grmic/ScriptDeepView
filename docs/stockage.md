@@ -35,6 +35,7 @@ Une base plus ancienne est mise à niveau sur la copie, avant l'échange. Ces co
 Scans 1───* ScriptFiles 1───* Findings          AiAnalyses (indexée par Sha256)
                                                  LanguageCorrections (indexée par Sha256)
                                                  FindingAnnotations (indexée par Key)
+                                                 RuleExclusions (indexée par RuleId et Path)
                                                  AiBenchmarks
 ChatConversations 1───* ChatMessages             ChatKeptScripts (clé : Path)
 ```
@@ -47,6 +48,7 @@ ChatConversations 1───* ChatMessages             ChatKeptScripts (clé : P
 | `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated` (lu en partie), `ContextLength`, `Parts`, `PromptTokens`, `CompletionTokens`, `DurationMs` |
 | `LanguageCorrections` | `Id`, `Sha256`, `Path`, `Extension`, `Interpreter`, `Language`, `Features`, `Sample` (secrets masqués), `CreatedAtUtc` ([détails](apprentissage-langages.md)) |
 | `FindingAnnotations` | `Id`, `Key`, `Path`, `RuleId`, `Status` (ToReview/Positive/FalsePositive), `Comment`, `UpdatedAtUtc` |
+| `RuleExclusions` | `Id`, `RuleId`, `Path` (fichier, dossier ou archive), `IsFolder`, `Reason`, `CreatedAtUtc` |
 | `AiBenchmarks` | `Id`, `CreatedAtUtc`, `ScanId`, `Provider`, `Model`, `Device`, `ToolVersion`, `Scripts`, `PromptTokens`, `CompletionTokens`, `GenerationMs`, `TotalMs`, `TokensPerSecond` |
 | `ChatConversations` | `Id`, `Path`, `Sha256` (script au début de la discussion), `Title`, `CreatedAtUtc`, `UpdatedAtUtc` |
 | `ChatMessages` | `Id`, `ConversationId`, `CreatedAtUtc`, `Question` (secrets masqués), `Answer`, `Refused` (hors sujet), `Model` |
@@ -54,13 +56,17 @@ ChatConversations 1───* ChatMessages             ChatKeptScripts (clé : P
 
 Les énumérations sont stockées en texte (`'High'`, `'PowerShell'`) pour rester lisibles en SQL. Les dates sont en UTC. Les textes des règles ne sont **pas** stockés : seul l'identifiant l'est, et le titre est traduit à l'affichage, ce qui permet de changer de langue sans réanalyser.
 
-La suppression d'un scan supprime ses fichiers et constats (cascade). « Tout effacer » supprime tous les scans et les analyses de l'IA, puis compacte le fichier (`VACUUM`) ; les statuts, commentaires, discussions, langages appris et mesures de vitesse sont conservés. Aucun effacement ne touche aux scripts eux-mêmes.
+La suppression d'un scan supprime ses fichiers et constats (cascade). « Tout effacer » supprime tous les scans et les analyses de l'IA, puis compacte le fichier (`VACUUM`) ; les statuts, commentaires, règles ignorées, discussions, langages appris et mesures de vitesse sont conservés. Aucun effacement ne touche aux scripts eux-mêmes.
 
 ## Statuts et commentaires
 
 Un avis n'est pas rattaché à un scan mais à une clé : empreinte du chemin, de la règle et de l'extrait de code. Il est donc retrouvé au scan suivant, même si des lignes ont été ajoutées ailleurs, et disparaît si le code concerné change.
 
 Quand l'extrait ne suffit pas à identifier le code (secret masqué, ligne tronquée, même extrait présent plusieurs fois, constat proposé par l'IA), la clé inclut l'empreinte du fichier : l'avis ne vaut que tant que le fichier entier est inchangé. Un faux positif ne peut donc pas masquer un autre code que celui qui a été vérifié.
+
+## Règles ignorées
+
+Une exclusion vaut pour une règle et un fichier, ou un dossier avec tout ce qu'il contient. Elle est appliquée à l'affichage et dans les rapports, pas pendant l'analyse : les constats restent en base, et retirer l'exclusion les fait réapparaître aussitôt. Contrairement à un faux positif, elle couvre aussi les constats futurs de cette règle à cet endroit, même si le code change : réservez-la aux dossiers dont vous maîtrisez le contenu. Un fichier déplacé n'est plus couvert.
 
 ## Discussions
 

@@ -17,10 +17,16 @@
     <DataGrid Grid.Row="2" ItemsSource="{Binding Summaries}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
       <DataGrid.Columns>
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" />
-        <DataGridTextColumn Header="{loc:Tr Bench.Col.Engine}" Binding="{Binding Engine}" Width="3*" />
+        <DataGridTemplateColumn Header="{loc:Tr Bench.Col.Engine}" SortMemberPath="Engine" Width="3*" MinWidth="220">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="vm:BenchmarkSummary">
+              <TextBlock Text="{Binding Engine}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,6" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Runs}" Binding="{Binding Runs}" Width="100" />
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Average}" Binding="{Binding AverageText}" SortMemberPath="Average" Width="180" />
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Best}" Binding="{Binding BestText}" SortMemberPath="Best" Width="110" />
-        <DataGridTextColumn Header="{loc:Tr Bench.Col.Runs}" Binding="{Binding Runs}" Width="100" />
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Scripts}" Binding="{Binding Scripts}" Width="90" />
       </DataGrid.Columns>
     </DataGrid>
@@ -29,7 +35,13 @@
       <DataGrid.Columns>
         <DataGridTextColumn Header="{loc:Tr History.Col.Date}" Binding="{Binding Date}" SortMemberPath="CreatedAtUtc" Width="150" />
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" />
-        <DataGridTextColumn Header="{loc:Tr Bench.Col.Engine}" Binding="{Binding Engine}" Width="3*" />
+        <DataGridTemplateColumn Header="{loc:Tr Bench.Col.Engine}" SortMemberPath="Engine" Width="3*" MinWidth="220">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="vm:BenchmarkRow">
+              <TextBlock Text="{Binding Engine}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,6" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Speed}" Binding="{Binding Speed}" SortMemberPath="TokensPerSecond" Width="110" />
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Tokens}" Binding="{Binding Tokens}" Width="140" />
         <DataGridTextColumn Header="{loc:Tr Bench.Col.Scripts}" Binding="{Binding Scripts}" Width="90" />

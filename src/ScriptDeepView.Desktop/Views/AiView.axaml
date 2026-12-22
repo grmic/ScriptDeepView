@@ -14,6 +14,10 @@
           <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Ai.Machine}" />
           <TextBlock Text="{Binding HardwareText}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding RecommendationText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <DockPanel IsVisible="{Binding OllamaAdvice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,6,0,0">
+            <Button DockPanel.Dock="Right" Content="{loc:Tr Ai.UseOllama}" Classes="accent" Command="{Binding UseOllamaCommand}" IsVisible="{Binding CanUseOllama}" VerticalAlignment="Top" Margin="12,0,0,0" />
+            <TextBlock Text="{Binding OllamaAdvice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
         </StackPanel>
       </Border>
 

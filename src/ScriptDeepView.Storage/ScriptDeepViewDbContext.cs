@@ -18,6 +18,8 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
 
     public DbSet<FindingAnnotationEntity> FindingAnnotations => Set<FindingAnnotationEntity>();
 
+    public DbSet<RuleExclusionEntity> RuleExclusions => Set<RuleExclusionEntity>();
+
     public DbSet<AiBenchmarkEntity> AiBenchmarks => Set<AiBenchmarkEntity>();
 
     public DbSet<ChatConversationEntity> ChatConversations => Set<ChatConversationEntity>();
@@ -100,6 +102,14 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Comment).HasMaxLength(ScanStore.MaxCommentLength);
             e.HasIndex(x => x.Key).IsUnique();
+        });
+
+        modelBuilder.Entity<RuleExclusionEntity>(e =>
+        {
+            e.ToTable("RuleExclusions");
+            e.Property(x => x.RuleId).HasMaxLength(32);
+            e.Property(x => x.Reason).HasMaxLength(ScanStore.MaxReasonLength);
+            e.HasIndex(x => new { x.RuleId, x.Path }).IsUnique();
         });
 
         modelBuilder.Entity<AiBenchmarkEntity>(e =>

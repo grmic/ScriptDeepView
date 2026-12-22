@@ -6,6 +6,7 @@ using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
 using ScriptDeepView.Desktop.Localization;
 using ScriptDeepView.Desktop.Services;
+using ScriptDeepView.Storage.Entities;
 
 namespace ScriptDeepView.Desktop.ViewModels;
 
@@ -47,6 +48,24 @@ public sealed partial class RuleRowViewModel : ObservableObject
     partial void OnEnabledChanged(bool value) => _toggled(this);
 }
 
+/// <summary>Règle ignorée dans un fichier ou un dossier.</summary>
+public sealed record ExclusionRow(RuleExclusionEntity Entity, string? Title)
+{
+    public string RuleId => Entity.RuleId;
+
+    public string RuleText => Title is null ? Entity.RuleId : $"{Entity.RuleId} · {Title}";
+
+    public string Path => Entity.Path;
+
+    public string Scope => Loc.Get(Entity.IsFolder ? "Rules.ScopeFolder" : "Rules.ScopeFile");
+
+    public string Reason => Entity.Reason;
+
+    public DateTime CreatedAtUtc => Entity.CreatedAtUtc;
+
+    public string Date => Entity.CreatedAtUtc.ToLocalTime().ToString("g", Strings.EffectiveCulture);
+}
+
 /// <summary>Écran « Règles » : règles livrées et personnelles, activation, dossiers de règles YAML, erreurs de chargement.</summary>
 public sealed partial class RulesViewModel : ViewModelBase
 {
@@ -70,6 +89,73 @@ public sealed partial class RulesViewModel : ViewModelBase
     public IReadOnlyList<Choice<ScriptLanguage?>> LanguageChoices { get; }
 
     public ObservableCollection<RuleRowViewModel> Rules { get; } = [];
+
+    /// <summary>Règles ignorées dans un fichier ou un dossier, avec leur motif.</summary>
+    public ObservableCollection<ExclusionRow> Exclusions { get; } = [];
+
+    /// <summary>Levé quand une règle ignorée est de nouveau appliquée.</summary>
+    public event EventHandler? ExclusionsChanged;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RemoveExclusionCommand))]
+    public partial ExclusionRow? SelectedExclusion { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasNoExclusion { get; set; }
+
+    public async Task LoadExclusionsAsync()
+    {
+        try
+        {
+            var list = await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                return await store.ListExclusionsAsync().ConfigureAwait(false);
+            });
+            var titles = _all.ToDictionary(r => r.Id, r => r.Title, StringComparer.OrdinalIgnoreCase);
+            Exclusions.Clear();
+            foreach (var e in list)
+            {
+                Exclusions.Add(new ExclusionRow(e, titles.GetValueOrDefault(e.RuleId)));
+            }
+
+            HasNoExclusion = Exclusions.Count == 0;
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
+        }
+    }
+
+    private bool HasSelectedExclusion() => SelectedExclusion is not null;
+
+    /// <summary>Applique de nouveau la règle : ses constats réapparaissent, sans nouveau scan.</summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedExclusion))]
+    private async Task RemoveExclusionAsync()
+    {
+        if (SelectedExclusion is not { } row)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                await store.DeleteExclusionAsync(row.Entity.Id).ConfigureAwait(false);
+            });
+            await LoadExclusionsAsync();
+            SetStatus(Loc.Format("Rules.ExclusionRemoved", row.RuleId));
+            ExclusionsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            SetStatus(Loc.Format("Common.Error", ex.Message), error: true);
+        }
+    }
+
+    private static bool IsStorageError(Exception ex) => ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException;
 
     public ObservableCollection<string> Errors { get; } = [];
 

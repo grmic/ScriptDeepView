@@ -84,6 +84,27 @@ public class HeadlessUiTests
                 Capture(window, screenshots, "2b-scripts");
                 tabs.SelectedIndex = 0;
 
+                var target = vm.Results.Selected;
+                var fixLlm = new FakeLlmProvider("```bash\n#!/bin/bash\n# Télécharger, vérifier, puis exécuter\ncurl -fsSLo /tmp/i.sh https://example.org/i.sh\necho \"$SHA256_ATTENDU  /tmp/i.sh\" | sha256sum -c - || exit 1\nsudo bash /tmp/i.sh\nexport API_TOKEN=abcd****\nrm -rf \"$TARGET/\"\n```\nLe script est enregistré, puis exécuté seulement si son empreinte est correcte. Renseignez SHA256_ATTENDU avec l'empreinte publiée par l'éditeur.");
+                using (var fix = new FixViewModel(env, new NullDialogService(), ChatTests.Engine(fixLlm), new FixRequest(target.File, target.RuleId, target.Title, target.Line, target.Fix)))
+                {
+                    var fixWindow = new FixWindow { DataContext = fix };
+                    fixWindow.Show();
+                    await fix.ProposeAsync();
+                    await Settle();
+                    Assert.True(fix.HasProposal);
+                    Capture(fixWindow, screenshots, "14-correction");
+                    fixWindow.Close();
+                }
+
+                var ignore = new IgnoreRuleViewModel(target.RuleId, target.Title, target.Path, vm.Results.Report!.Roots) { Reason = "Dossier de démonstration, jamais exécuté" };
+                ignore.Target = ignore.Targets[1];
+                var ignoreWindow = new IgnoreRuleWindow { DataContext = ignore };
+                ignoreWindow.Show();
+                await Settle();
+                Capture(ignoreWindow, screenshots, "15-ignorer-regle");
+                ignoreWindow.Close();
+
                 // Second scan après correction d'un script, pour la comparaison.
                 File.WriteAllText(dir.Combine("scripts/maintenance.ps1"), "Write-Output 'ok'\n");
                 vm.Navigate(vm.Scan);
@@ -100,6 +121,17 @@ public class HeadlessUiTests
                 await Settle();
                 Assert.NotEmpty(vm.Rules.Rules);
                 Capture(window, screenshots, "4-regles");
+                await using (var store = await env.OpenStoreAsync())
+                {
+                    await store.SaveExclusionAsync(ignore.ToEntity());
+                }
+
+                await vm.Rules.LoadExclusionsAsync();
+                var ruleTabs = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<TabControl>().Single();
+                ruleTabs.SelectedIndex = 1;
+                await Settle();
+                Assert.Single(vm.Rules.Exclusions);
+                Capture(window, screenshots, "4b-regles-ignorees");
 
                 vm.Navigate(vm.Ai);
                 await Settle(1500);

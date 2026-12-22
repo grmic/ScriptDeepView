@@ -51,6 +51,13 @@
 - Sauvegarde automatique avant une mise à jour de la base ou un chargement.
 - **Aide › Rechercher une mise à jour**, avec téléchargement vérifié.
 
+## 0.8.0 : par où commencer, comment corriger (terminée)
+
+- Score de risque par script, les plus risqués en tête.
+- Correction proposée par l'IA locale, avant et après côte à côte, contrôlée par les règles ; le fichier n'est jamais modifié.
+- Règles ignorées dans un fichier ou un dossier, avec un motif (`sdv ignore`).
+- Sur Mac, conseil d'utiliser Ollama quand il est plus rapide.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.

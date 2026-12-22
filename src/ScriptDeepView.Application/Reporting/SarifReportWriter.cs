@@ -130,7 +130,7 @@ public static class SarifReportWriter
         {
             foreach (var f in file.Findings)
             {
-                WriteResult(w, f.RuleId, ruleIndex[f.RuleId], f.Severity, f.Title, f.Fix, file.Path, f.Line, f.Column, f.Snippet, root, "static", f.UserStatus, f.UserComment);
+                WriteResult(w, f.RuleId, ruleIndex[f.RuleId], f.Severity, f.Title, f.Fix, file.Path, f.Line, f.Column, f.Snippet, root, "static", f.UserStatus, f.UserComment, file.RiskScore, f.ExclusionReason);
             }
 
             if (!hasAi)
@@ -141,7 +141,7 @@ public static class SarifReportWriter
             foreach (var a in file.Ai?.Findings ?? [])
             {
                 var text = string.IsNullOrWhiteSpace(a.Explanation) ? a.Title : $"{a.Title} — {a.Explanation}";
-                WriteResult(w, AiRuleId, ruleIndex[AiRuleId], a.Severity, text, a.Fix, file.Path, a.Line, 0, string.Empty, root, "ai", a.UserStatus, a.UserComment);
+                WriteResult(w, AiRuleId, ruleIndex[AiRuleId], a.Severity, text, a.Fix, file.Path, a.Line, 0, string.Empty, root, "ai", a.UserStatus, a.UserComment, file.RiskScore, null);
             }
         }
 
@@ -170,7 +170,7 @@ public static class SarifReportWriter
         w.WriteEndObject();
     }
 
-    private static void WriteResult(Utf8JsonWriter w, string ruleId, int index, string severity, string message, string fix, string path, int line, int column, string snippet, string? root, string source, string? status, string? comment)
+    private static void WriteResult(Utf8JsonWriter w, string ruleId, int index, string severity, string message, string fix, string path, int line, int column, string snippet, string? root, string source, string? status, string? comment, int scriptRisk, string? exclusion)
     {
         w.WriteStartObject();
         w.WriteString("ruleId", ruleId);
@@ -218,16 +218,16 @@ public static class SarifReportWriter
         w.WriteString("sdvFindingHash/v1", Fingerprint(ruleId, path, snippet.Length > 0 ? snippet : message));
         w.WriteEndObject();
 
-        if (ReportFilter.IsFalsePositive(status))
+        if (ReportFilter.IsFalsePositive(status) || exclusion is not null)
         {
-            // Faux positif inclus à la demande : signalé comme écarté, pour que les outils ne l'affichent pas comme une alerte.
+            // Faux positif ou règle ignorée, inclus à la demande : signalé comme écarté, pour que les outils ne l'affichent pas comme une alerte.
             w.WriteStartArray("suppressions");
             w.WriteStartObject();
             w.WriteString("kind", "external");
             w.WriteString("status", "accepted");
-            if (comment is not null)
+            if ((exclusion ?? comment) is { } justification)
             {
-                w.WriteString("justification", comment);
+                w.WriteString("justification", justification);
             }
 
             w.WriteEndObject();
@@ -237,6 +237,7 @@ public static class SarifReportWriter
         w.WriteStartObject("properties");
         w.WriteString("severity", severity);
         w.WriteString("source", source);
+        w.WriteNumber("scriptRiskScore", scriptRisk);
         if (status is not null)
         {
             w.WriteString("userStatus", status);

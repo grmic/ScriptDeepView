@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+        xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+        x:Class="ScriptDeepView.Desktop.Views.IgnoreRuleWindow"
+        x:DataType="vm:IgnoreRuleViewModel"
+        Title="{loc:Tr Ignore.Title}"
+        Width="640" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="10">
+    <TextBlock Text="{Binding RuleText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <TextBlock Text="{loc:Tr Ignore.Where}" />
+    <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:IgnoreTarget">
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{loc:Tr Ignore.Reason}" />
+    <TextBox x:Name="ReasonBox" Text="{Binding Reason}" PlaceholderText="{loc:Tr Ignore.ReasonHint}" MaxLength="{Binding MaxReasonLength}"
+             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" MaxHeight="160" />
+    <TextBlock Classes="muted" FontSize="12" Text="{loc:Tr Ignore.Help}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Content="{loc:Tr Common.Cancel}" Click="OnCancel" IsCancel="True" />
+      <Button Content="{loc:Tr Ignore.Confirm}" Classes="accent" Click="OnConfirm" IsEnabled="{Binding CanConfirm}" Margin="0" />
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -12,6 +12,7 @@ namespace ScriptDeepView.Application.Reporting;
 /// <param name="HiddenFalsePositives">Constats retirés parce que l'utilisateur les a marqués « faux positif ».</param>
 /// <param name="SelectedFrom">Rapport limité à une sélection : nombre de fichiers du scan complet.</param>
 /// <param name="OmittedFindings">Constats des fichiers du rapport que l'utilisateur n'a pas sélectionnés.</param>
+/// <param name="HiddenExclusions">Constats retirés parce que l'utilisateur ignore leur règle dans ce fichier ou ce dossier.</param>
 public sealed record ScanReport(
     long ScanId,
     DateTime StartedAtUtc,
@@ -26,7 +27,8 @@ public sealed record ScanReport(
     string? AiModel = null,
     int? HiddenFalsePositives = null,
     int? SelectedFrom = null,
-    int? OmittedFindings = null);
+    int? OmittedFindings = null,
+    int? HiddenExclusions = null);
 
 public sealed record ScanTotals(
     int Files,
@@ -46,7 +48,14 @@ public sealed record FileReport(
     int Lines,
     bool Reused,
     IReadOnlyList<FindingReport> Findings,
-    AiReport? Ai = null);
+    AiReport? Ai = null)
+{
+    /// <summary>Score de risque (0 à 100), calculé sur tous les constats du fichier, avant tout filtre du rapport.</summary>
+    public int RiskScore { get; init; }
+
+    /// <summary>Gravité qui fixe la tranche du score ; <c>null</c> sans constat.</summary>
+    public string? RiskLevel { get; init; }
+}
 
 /// <summary>Analyse IA d'un fichier : description, risque, constats complémentaires et avis sur les constats statiques.</summary>
 public sealed record AiReport(
@@ -88,6 +97,9 @@ public sealed record FindingReport(
     public string? UserStatus { get; init; }
 
     public string? UserComment { get; init; }
+
+    /// <summary>Motif donné par l'utilisateur pour ignorer cette règle ici ; <c>null</c> = règle appliquée.</summary>
+    public string? ExclusionReason { get; init; }
 }
 
 public static class ScanReportBuilder
@@ -117,10 +129,24 @@ public static class ScanReportBuilder
         var files = await store.GetFilesAsync(scanId, ct).ConfigureAwait(false);
         var culture = (ScriptDeepView.Core.Localization.Strings.Culture ?? System.Globalization.CultureInfo.CurrentUICulture).TwoLetterISOLanguageName;
         var ai = await store.GetAiAnalysesForScanAsync(scan, culture, ct).ConfigureAwait(false);
-        var report = Build(scan, files, describe, minimumSeverity, ai);
+        // Le score porte sur tous les constats : la gravité minimale n'est appliquée qu'à la fin.
+        var report = Build(scan, files, describe, Severity.Info, ai);
         var keys = report.Files.SelectMany(f => f.Findings.Select(x => x.Key).Concat(f.Ai?.Findings.Select(x => x.Key) ?? [])).OfType<string>().ToList();
         var annotations = await store.FindAnnotationsAsync(keys, ct).ConfigureAwait(false);
-        return annotations.Count == 0 ? report : Annotate(report, annotations);
+        report = annotations.Count == 0 ? report : Annotate(report, annotations);
+        var exclusions = new RuleExclusions(await store.ListExclusionsAsync(ct).ConfigureAwait(false));
+        report = report with { Files = [.. report.Files.Select(f => Score(Exclude(f, exclusions)))] };
+        return ReportFilter.AtLeast(report, minimumSeverity);
+    }
+
+    private static FileReport Exclude(FileReport file, RuleExclusions exclusions) => exclusions.IsEmpty
+        ? file
+        : file with { Findings = [.. file.Findings.Select(f => exclusions.Find(file.Path, f.RuleId) is { } e ? f with { ExclusionReason = e.Reason } : f)] };
+
+    private static FileReport Score(FileReport file)
+    {
+        var risk = RiskScore.Compute(file);
+        return file with { RiskScore = risk.Value, RiskLevel = risk.Level?.ToString() };
     }
 
     private static ScanReport Annotate(ScanReport report, Dictionary<string, FindingAnnotationEntity> annotations)

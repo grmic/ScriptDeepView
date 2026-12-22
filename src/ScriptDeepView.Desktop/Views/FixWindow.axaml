@@ -1,0 +1,81 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+        xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+        x:Class="ScriptDeepView.Desktop.Views.FixWindow"
+        x:DataType="vm:FixViewModel"
+        Title="{loc:Tr Fix.Title}" Width="1180" Height="720" MinWidth="700" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+    <StackPanel Grid.Row="0" Spacing="4">
+      <TextBlock Text="{Binding Title}" Classes="h1" TextWrapping="Wrap" Margin="0" />
+      <SelectableTextBlock Text="{Binding Location}" Classes="mono" TextWrapping="Wrap" />
+      <TextBlock Classes="muted" Text="{loc:Tr Fix.Reminder}" Margin="0,4,0,0" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="card" Padding="0" Margin="0,10" ClipToBounds="True">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,*" Margin="0,8" IsVisible="{Binding HasProposal}">
+          <TextBlock Text="{loc:Tr Fix.Before}" FontWeight="SemiBold" Margin="12,0" />
+          <TextBlock Grid.Column="1" Text="{loc:Tr Fix.After}" FontWeight="SemiBold" Margin="12,0" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FixDiffRow">
+                <Grid ColumnDefinitions="*,*">
+                  <Border Classes="diff" Classes.removed="{Binding IsRemoved}">
+                    <Grid ColumnDefinitions="44,16,*">
+                      <TextBlock Text="{Binding BeforeNumber}" Classes="mono" Opacity="0.55" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding BeforeSign}" Classes="mono" />
+                      <SelectableTextBlock Grid.Column="2" Text="{Binding Before}" Classes="mono" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                  <Border Grid.Column="1" Classes="diff" Classes.added="{Binding IsAdded}">
+                    <Grid ColumnDefinitions="44,16,*">
+                      <TextBlock Text="{Binding AfterNumber}" Classes="mono" Opacity="0.55" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding AfterSign}" Classes="mono" />
+                      <SelectableTextBlock Grid.Column="2" Text="{Binding After}" Classes="mono" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Row="2" Spacing="6">
+      <ScrollViewer MaxHeight="130" IsVisible="{Binding Explanation, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+      </ScrollViewer>
+      <TextBlock Text="{Binding CheckText}" Classes.error="{Binding CheckIsWarning}" FontWeight="SemiBold" TextWrapping="Wrap"
+                 IsVisible="{Binding CheckText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding SecretNote}" TextWrapping="Wrap" IsVisible="{Binding SecretNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap"
+                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsWorking}" />
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="{loc:Tr Fix.Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsWorking}" />
+          <Button Content="{loc:Tr Fix.Retry}" Command="{Binding ProposeCommand}" IsVisible="{Binding !IsWorking}" />
+          <Button Content="{loc:Tr Fix.Copy}" Classes="accent" Command="{Binding CopyCommand}" />
+          <Button Content="{loc:Tr About.Close}" Click="OnClose" IsCancel="True" Margin="0" />
+        </StackPanel>
+        <TextBlock Text="{Binding ModelText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+      </DockPanel>
+    </StackPanel>
+  </Grid>
+  <Window.Styles>
+    <Style Selector="Border.diff">
+      <Setter Property="Padding" Value="4,1" />
+    </Style>
+    <Style Selector="Border.diff.removed">
+      <Setter Property="Background" Value="#33C0392B" />
+    </Style>
+    <Style Selector="Border.diff.added">
+      <Setter Property="Background" Value="#332E9E5B" />
+    </Style>
+  </Window.Styles>
+</Window>

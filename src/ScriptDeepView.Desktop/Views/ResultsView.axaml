@@ -62,7 +62,7 @@
       </DropDownButton>
     </WrapPanel>
 
-    <TabControl Grid.Row="3" Padding="0">
+    <TabControl Grid.Row="3" Padding="0" SelectedIndex="{Binding SelectedTab}">
     <TabItem Header="{loc:Tr Results.Tab.Findings}" FontSize="15" MinHeight="34">
     <Grid RowDefinitions="Auto,*,6,Auto">
       <TextBlock Grid.Row="0" Text="{Binding CountText}" Classes="muted" FontSize="12" Margin="0,4" />
@@ -102,6 +102,7 @@
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Content="{loc:Tr Results.Discuss}" Classes="accent" ToolTip.Tip="{loc:Tr Results.DiscussHelp}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).ChatAboutFindingCommand}" />
+                <Button Content="{loc:Tr Results.ProposeFix}" ToolTip.Tip="{loc:Tr Results.ProposeFixHelp}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).ProposeFixCommand}" />
                 <Button Content="{loc:Tr Common.Copy}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).CopyPathCommand}" />
                 <Button Content="{loc:Tr Results.TeachLanguage}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).TeachLanguageCommand}" Margin="0" />
               </StackPanel>
@@ -115,11 +116,15 @@
                 <Button Content="{loc:Tr Results.StatusPositive}" Classes.accent="{Binding Annotation.IsPositive}" CommandParameter="Positive"
                         Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).SetFindingStatusCommand}" Margin="0,0,4,0" />
                 <Button Content="{loc:Tr Results.StatusFalsePositive}" Classes.accent="{Binding Annotation.IsFalsePositive}" CommandParameter="FalsePositive"
-                        Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).SetFindingStatusCommand}" Margin="0,0,12,0" />
+                        Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).SetFindingStatusCommand}" Margin="0,0,4,0" />
+                <Button Content="{loc:Tr Results.IgnoreRule}" ToolTip.Tip="{loc:Tr Results.IgnoreRuleHelp}"
+                        Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).IgnoreRuleCommand}" Margin="0,0,12,0" />
               </StackPanel>
               <TextBox Grid.Column="1" Text="{Binding Annotation.Comment}" PlaceholderText="{loc:Tr Results.Comment}" AcceptsReturn="True" TextWrapping="Wrap"
                        MaxLength="4000" MaxHeight="110" ToolTip.Tip="{loc:Tr Results.AnnotationHelp}" />
             </Grid>
+            <TextBlock Text="{Binding Annotation.ExclusionText}" TextWrapping="Wrap" FontWeight="SemiBold"
+                       IsVisible="{Binding Annotation.ExclusionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Classes="muted" FontSize="12">
               <Run Text="{Binding RuleId}" /><Run Text=" · " /><Run Text="{Binding Source}" /><Run Text=" · " /><Run Text="{Binding LanguageLabel}" />
             </TextBlock>
@@ -139,10 +144,12 @@
     </Grid>
     </TabItem>
     <TabItem Header="{loc:Tr Results.Tab.Scripts}" FontSize="15" MinHeight="34">
-      <Grid RowDefinitions="Auto,*">
+      <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock Grid.Row="2" Classes="muted" FontSize="12" Text="{loc:Tr Results.RiskHelp}" Margin="0,6,0,0" />
         <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
           <Button Content="{loc:Tr Results.CheckAll}" Command="{Binding CheckAllCommand}" />
           <Button Content="{loc:Tr Results.UncheckAll}" Command="{Binding UncheckAllCommand}" />
+          <Button Content="{loc:Tr Results.ShowScriptFindings}" Command="{Binding ShowScriptFindingsCommand}" />
           <Button Content="{loc:Tr Results.DiscussScript}" Classes="accent" ToolTip.Tip="{loc:Tr Results.DiscussHelp}" Command="{Binding ChatAboutScriptCommand}" />
         </StackPanel>
         <DataGrid Grid.Row="1" ItemsSource="{Binding Scripts}" SelectedItem="{Binding SelectedScript}" SelectionMode="Single" IsReadOnly="True" CanUserSortColumns="True" CanUserResizeColumns="True"
@@ -152,6 +159,15 @@
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate x:DataType="vm:ScriptItemViewModel">
                   <CheckBox IsChecked="{Binding IsChecked}" HorizontalAlignment="Center" MinWidth="0" Padding="0" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="{loc:Tr Results.Col.Risk}" SortMemberPath="RiskValue" Width="90">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="vm:ScriptItemViewModel">
+                  <Border Classes="pill" Background="{Binding RiskClass, Converter={StaticResource SeverityBrush}}" Margin="6,0" MinWidth="36">
+                    <TextBlock Text="{Binding RiskText}" HorizontalAlignment="Center" />
+                  </Border>
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>

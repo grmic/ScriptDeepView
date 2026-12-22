@@ -93,6 +93,11 @@ public static class HtmlReportWriter
             w.Write($"<div class=\"meta\">{E(Strings.Format("Report.HiddenFalsePositives", hidden))}</div>\n");
         }
 
+        if (report.HiddenExclusions is { } excluded)
+        {
+            w.Write($"<div class=\"meta\">{E(Strings.Format("Report.HiddenExclusions", excluded))}</div>\n");
+        }
+
         w.Write("</header>\n<main>\n");
 
         // Synthèse.
@@ -117,17 +122,24 @@ public static class HtmlReportWriter
             w.Write("</tbody></table>\n");
         }
 
-        // Fichiers : ceux qui ont des constats d'abord, du plus grave au moins grave.
+        // Fichiers : les plus risqués d'abord.
         var files = report.Files
-            .OrderByDescending(f => f.Findings.Count == 0 ? -1 : f.Findings.Max(x => (int)Enum.Parse<Severity>(x.Severity)))
+            .OrderByDescending(f => f.RiskScore)
+            .ThenByDescending(f => f.Findings.Count == 0 ? -1 : f.Findings.Max(x => (int)Enum.Parse<Severity>(x.Severity)))
             .ThenByDescending(f => f.Findings.Count)
             .ThenBy(f => f.Path, StringComparer.Ordinal)
             .ToList();
-        w.Write($"<h2>{E(Strings.Get("Report.FileDetails"))}</h2>\n");
+        w.Write($"<h2>{E(Strings.Get("Report.FileDetails"))}</h2>\n<div class=\"meta\">{E(Strings.Get("Report.RiskHelp"))}</div>\n");
         foreach (var f in files)
         {
             var open = f.Findings.Any(x => x.Severity is "Critical" or "High") ? " open" : string.Empty;
-            w.Write($"<details{open}><summary><span class=\"path\">{E(f.Path)}</span> — {E(Lang(f.Language))}");
+            w.Write($"<details{open}><summary>");
+            if (f.RiskLevel is { } level)
+            {
+                w.Write($"<span class=\"sev {Css(level)}\">{E(Strings.Format("Report.Risk", f.RiskScore))}</span> ");
+            }
+
+            w.Write($"<span class=\"path\">{E(f.Path)}</span> — {E(Lang(f.Language))}");
             if (f.LanguageVersion is not null)
             {
                 w.Write($" {E(f.LanguageVersion)}");
@@ -178,6 +190,10 @@ public static class HtmlReportWriter
                     }
 
                     WriteUserReview(w, x.UserStatus, x.UserComment);
+                    if (x.ExclusionReason is { } reason)
+                    {
+                        w.Write($"<div class=\"user\"><b>{E(Strings.Get("Report.Excluded"))}</b> : {E(reason)}</div>");
+                    }
 
                     w.Write("</td></tr>");
                 }

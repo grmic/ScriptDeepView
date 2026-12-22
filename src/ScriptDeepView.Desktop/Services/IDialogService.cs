@@ -23,6 +23,12 @@ public interface IDialogService
     /// <summary>Ouvre une discussion dans sa propre fenêtre, ou ramène au premier plan celle déjà ouverte. <paramref name="closed"/> est appelé à sa fermeture.</summary>
     void ShowChat(ChatViewModel chat, Action closed);
 
+    /// <summary>Fenêtre « Ignorer cette règle » ; faux si l'utilisateur annule.</summary>
+    Task<bool> AskIgnoreRuleAsync(IgnoreRuleViewModel ignore);
+
+    /// <summary>Fenêtre « Correction proposée » ; se termine à sa fermeture.</summary>
+    Task ShowFixAsync(FixViewModel fix);
+
     /// <summary>Fenêtre « À propos ».</summary>
     Task ShowAboutAsync();
 
@@ -69,6 +75,16 @@ public sealed class NullDialogService : IDialogService
     public List<(ChatViewModel Chat, Action Closed)> Chats { get; } = [];
 
     public void ShowChat(ChatViewModel chat, Action closed) => Chats.Add((chat, closed));
+
+    /// <summary>Réponse simulée à « Ignorer cette règle » ; <c>null</c> = annuler.</summary>
+    public Func<IgnoreRuleViewModel, bool>? IgnoreAnswer { get; set; }
+
+    public Task<bool> AskIgnoreRuleAsync(IgnoreRuleViewModel ignore) => Task.FromResult(IgnoreAnswer?.Invoke(ignore) ?? false);
+
+    /// <summary>Déroulement simulé de la fenêtre « Correction proposée ».</summary>
+    public Func<FixViewModel, Task>? FixShown { get; set; }
+
+    public Task ShowFixAsync(FixViewModel fix) => FixShown?.Invoke(fix) ?? Task.CompletedTask;
 
     public int AboutShown { get; private set; }
 

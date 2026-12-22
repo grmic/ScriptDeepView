@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ScriptDeepView.Application.Reporting;
 using ScriptDeepView.Core.Localization;
+using ScriptDeepView.Core.Model;
+using ScriptDeepView.Desktop.Localization;
 using ScriptDeepView.Storage.Entities;
 
 namespace ScriptDeepView.Desktop.ViewModels;
@@ -36,7 +38,33 @@ public sealed class ScriptItemViewModel(FileReport file, Action changed) : Obser
 
     public string LanguageLabel => ResultsViewModel.LanguageLabel(File.Language);
 
-    public int FindingCount => File.Findings.Count + (File.Ai?.Findings.Count ?? 0);
+    /// <summary>Constats retenus : ni faux positif, ni règle ignorée.</summary>
+    public int FindingCount => _rows.Count(r => !r.Annotation.IsDismissed);
+
+    private readonly List<FindingRow> _rows = [];
+
+    /// <summary>Score de risque, avec les avis de l'utilisateur.</summary>
+    public RiskScore Risk { get; private set; }
+
+    public int RiskValue => Risk.Value;
+
+    /// <summary>Clé de style de la pastille du score.</summary>
+    public string RiskClass => (Risk.Level ?? Severity.Info).ToString();
+
+    public string RiskText => Risk.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public void AddRow(FindingRow row) => _rows.Add(row);
+
+    /// <summary>Recalcule le score et le nombre de constats après un changement d'avis ou de règle ignorée.</summary>
+    public void UpdateRisk()
+    {
+        Risk = RiskScore.Compute(_rows.Where(r => !r.Annotation.IsDismissed).Select(r => new RiskInput(r.Severity, r.Annotation.IsPositive, r.FromAi)));
+        OnPropertyChanged(nameof(Risk));
+        OnPropertyChanged(nameof(RiskValue));
+        OnPropertyChanged(nameof(RiskClass));
+        OnPropertyChanged(nameof(RiskText));
+        OnPropertyChanged(nameof(FindingCount));
+    }
 
     public string? Summary => File.Ai?.Summary;
 
@@ -113,6 +141,7 @@ public sealed partial class AnnotationViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsToReview))]
     [NotifyPropertyChangedFor(nameof(IsPositive))]
     [NotifyPropertyChangedFor(nameof(IsFalsePositive))]
+    [NotifyPropertyChangedFor(nameof(IsDismissed))]
     public partial FindingStatus Status { get; set; }
 
     [ObservableProperty]
@@ -125,8 +154,20 @@ public sealed partial class AnnotationViewModel : ObservableObject
 
     public bool IsFalsePositive => Status == FindingStatus.FalsePositive;
 
+    /// <summary>Motif pour lequel la règle est ignorée dans ce fichier ou ce dossier ; <c>null</c> = règle appliquée.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusLabel))]
+    [NotifyPropertyChangedFor(nameof(IsDismissed))]
+    [NotifyPropertyChangedFor(nameof(ExclusionText))]
+    public partial string? ExclusionReason { get; set; }
+
+    public string? ExclusionText => ExclusionReason is null ? null : Loc.Format("Results.Excluded", ExclusionReason);
+
+    /// <summary>Constat écarté par l'utilisateur : faux positif ou règle ignorée.</summary>
+    public bool IsDismissed => IsFalsePositive || ExclusionReason is not null;
+
     /// <summary>Texte de la colonne « Statut » ; ✎ signale un commentaire.</summary>
-    public string StatusLabel => Strings.ForEnum(Status) + (string.IsNullOrWhiteSpace(Comment) ? string.Empty : " ✎");
+    public string StatusLabel => (ExclusionReason is null ? Strings.ForEnum(Status) : Strings.Get("Report.Excluded")) + (string.IsNullOrWhiteSpace(Comment) ? string.Empty : " ✎");
 
     partial void OnStatusChanged(FindingStatus value) => Notify();
 

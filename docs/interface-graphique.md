@@ -44,9 +44,12 @@ Les emplacements et les options sont mémorisés d'une session à l'autre.
 ![Écran Résultats](images/2-resultats.png)
 
 - Synthèse du scan : nombre de fichiers et de constats par gravité, fournisseur et modèle d'IA utilisés.
-- **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA, faux positifs (masqués par défaut). Les colonnes se trient d'un clic.
+- **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA, constats écartés (faux positifs et règles ignorées, masqués par défaut). Les colonnes se trient d'un clic.
 - **Détail** du constat sélectionné : chemin complet, règle, extrait, correction proposée, avis de l'IA sur ce constat, **description de la fonction du script** par l'IA, et **extrait du fichier** autour de la ligne concernée (secrets masqués). Le fichier est relu sur le disque pour l'extrait : un avertissement s'affiche s'il a changé depuis le scan.
 - **Statut et commentaire** : « À vérifier », « Positif » ou « Faux positif », avec un commentaire libre, enregistrés automatiquement. Ils sont conservés d'un scan à l'autre tant que le code concerné ne change pas ([détails](stockage.md#statuts-et-commentaires)). Un faux positif reste affiché jusqu'au prochain filtre, pour pouvoir le commenter.
+- **Risque** : l'onglet **Scripts** donne à chaque script un score de 0 à 100 et met les plus risqués en tête ([calcul](rapports.md#score-de-risque)). Il suit vos avis immédiatement. **Voir ses constats** affiche ceux du script sélectionné.
+- **Ignorer la règle…** : n'applique plus la règle du constat dans ce fichier, dans un de ses dossiers (sous-dossiers compris) ou dans une archive. Le motif est obligatoire. Rien n'est effacé : l'écran **Règles**, onglet **Règles ignorées**, permet de revenir en arrière sans nouveau scan. Un constat de l'IA ne vient pas d'une règle : marquez-le « faux positif ».
+- **Proposer une correction…** ouvre la fenêtre de [correction](#correction-proposée).
 - **Sélection** : cochez des constats un par un dans l'onglet **Constats**, ou des scripts entiers dans l'onglet **Scripts**, qui liste aussi ceux sans constat. **Analyser sans IA** ou **Analyser avec IA** réanalyse en entier les scripts concernés dans un nouveau scan ; le scan complet n'est pas modifié et un bouton permet d'y revenir.
 - **Effacer** : les scripts cochés, ce scan ou tous les scans, après confirmation. Les fichiers de scripts ne sont jamais touchés.
 - **En discuter…** (détail d'un constat) ou **Discuter du script sélectionné…** (onglet **Scripts**) ouvre une [discussion](#discussion) avec l'IA locale. Une première question est proposée, à envoyer telle quelle ou à modifier : elle porte sur le constat, ou sur le script entier (rôle, risques, priorité).
@@ -56,6 +59,14 @@ Les emplacements et les options sont mémorisés d'une session à l'autre.
 ![Onglet Scripts](images/2b-scripts.png)
 
 L'application **n'ouvre jamais** un script avec le programme associé du système : sous Windows ou macOS, cela pourrait l'exécuter. Seuls l'extrait affiché et la copie du chemin sont proposés.
+
+### Correction proposée
+
+![Fenêtre de correction](images/14-correction.png)
+
+Depuis un constat, l'IA locale réécrit le passage concerné. Le code **avant** et **après** s'affiche côte à côte, avec une explication. **Votre fichier n'est jamais modifié** : copiez le code si vous le gardez, après l'avoir relu et testé. **Autre proposition** relance la demande.
+
+L'application passe ensuite le code proposé dans les règles statiques, sans l'exécuter, et indique si la règle signale encore le passage ou si un nouveau constat apparaît. Ce contrôle ne prouve pas que le code fonctionne. Fonctionnement et limites : [correction proposée](ia-locale.md#correction-proposée).
 
 ### Discussion
 
@@ -83,11 +94,16 @@ Liste des scans enregistrés (date, état, fichiers, constats, IA, emplacements)
 
 Les 117 règles livrées et vos règles personnelles, filtrables par texte, famille et langage. **Décochez** une règle pour l'ignorer aux prochains scans (ou utilisez « Désactiver les règles affichées » après un filtre). Le bas de l'écran gère le dossier de règles personnelles et des dossiers ou fichiers de règles d'équipe ; les erreurs de chargement des fichiers YAML y sont listées. Une règle invalide n'empêche pas les scans : les règles livrées restent appliquées. Format : [écrire des règles](regles-yaml.md).
 
+L'onglet **Règles ignorées** liste les règles que vous ignorez dans un fichier ou un dossier, avec leur motif. **Appliquer de nouveau la règle** fait réapparaître ses constats.
+
+![Règles ignorées](images/4b-regles-ignorees.png)
+
 ### IA locale
 
 ![Écran IA locale](images/5-ia.png)
 
 - **Cette machine** : mémoire, cœurs, accélération (Metal, GPU NVIDIA ou processeur) et **modèle recommandé**.
+- **Conseil Ollama** (Mac seulement) : si Ollama est installé et plus rapide que le moteur intégré d'après vos mesures, l'écran l'indique avec le gain et propose de le choisir. Sans mesure des deux avec le même modèle, il propose de les comparer.
 - **Réglages** : utilisation de l'IA lors des scans, fournisseur (automatique, moteur intégré, Ollama, LM Studio), modèle (automatique = le modèle recommandé s'il est installé), adresse du service, limites. Une **adresse distante** demande une confirmation explicite : le contenu des scripts quitterait alors la machine.
 - **Fournisseurs** : « Tester les fournisseurs » indique lesquels répondent et combien de modèles ils proposent.
 - **Modèles pour le moteur intégré** : téléchargement après confirmation (taille, source Hugging Face, dossier), avec avancement et annulation ; l'empreinte SHA-256 est vérifiée. Pour Ollama, le nom à utiliser avec `ollama pull` est indiqué.
@@ -98,7 +114,7 @@ Détails sur les fournisseurs et les modèles : [IA locale](ia-locale.md).
 
 ![Écran Performances](images/10-performances.png)
 
-Vitesse de l'IA en tokens par seconde : moyenne et meilleure valeur par modèle et par matériel, puis toutes les mesures. Pendant un scan, la vitesse s'affiche aussi à côté du moteur utilisé.
+Vitesse de l'IA en tokens par seconde : nombre de mesures, moyenne et meilleure valeur par modèle et par matériel, puis toutes les mesures. Pendant un scan, la vitesse s'affiche aussi à côté du moteur utilisé.
 
 ### Langages
 
@@ -147,7 +163,7 @@ La section `database` concerne la base ; modifiez-la quand l'application est fer
 - `path` : fichier de la base, chemin complet (sous Windows, doublez les barres obliques inverses). Absent : emplacement d'origine. La commande `sdv` le suit aussi.
 - `minPasswordLength` : longueur minimale du mot de passe d'une sauvegarde, de 8 à 128 (10 par défaut).
 
-Les règles désactivées dans l'application ne concernent que l'application ; la ligne de commande garde ses options (`--disable-rule`).
+Les règles désactivées dans l'application ne concernent que l'application, contrairement aux règles ignorées dans un fichier ou un dossier, enregistrées dans la base ; la ligne de commande garde ses options (`--disable-rule`).
 
 ## Architecture
 

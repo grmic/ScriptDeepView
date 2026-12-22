@@ -352,6 +352,40 @@ namespace ScriptDeepView.Storage.Migrations
                     b.ToTable("LanguageCorrections", (string)null);
                 });
 
+            modelBuilder.Entity("ScriptDeepView.Storage.Entities.RuleExclusionEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsFolder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RuleId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId", "Path")
+                        .IsUnique();
+
+                    b.ToTable("RuleExclusions", (string)null);
+                });
+
             modelBuilder.Entity("ScriptDeepView.Storage.Entities.ScanEntity", b =>
                 {
                     b.Property<long>("Id")
