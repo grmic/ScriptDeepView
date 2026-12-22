@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ScriptDeepView.Analyzers.Rules;
 
 namespace ScriptDeepView.Analyzers.Secrets;
 
@@ -26,25 +27,24 @@ public sealed class SecretMasker
         }
 
         var ranges = new List<(int Start, int Length)>();
+        var budget = new MatchBudget();
         foreach (var regex in _patterns)
         {
-            try
-            {
-                foreach (Match m in regex.Matches(text))
-                {
-                    foreach (Capture c in m.Groups["secret"].Captures)
-                    {
-                        if (c.Length > 0)
-                        {
-                            ranges.Add((c.Index, c.Length));
-                        }
-                    }
-                }
-            }
-            catch (RegexMatchTimeoutException)
+            if (!budget.TryRun(regex, text, static (r, s) => r.Matches(s).ToList(), out var matches))
             {
                 // Par prudence, un texte qu'on n'a pas pu examiner n'est pas restitué.
                 return "****";
+            }
+
+            foreach (var m in matches!)
+            {
+                foreach (Capture c in m.Groups["secret"].Captures)
+                {
+                    if (c.Length > 0)
+                    {
+                        ranges.Add((c.Index, c.Length));
+                    }
+                }
             }
         }
 

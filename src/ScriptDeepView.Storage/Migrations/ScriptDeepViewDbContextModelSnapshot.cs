@@ -433,6 +433,9 @@ namespace ScriptDeepView.Storage.Migrations
                     b.Property<bool>("InArchive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(24)

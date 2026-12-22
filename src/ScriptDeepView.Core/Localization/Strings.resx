@@ -214,6 +214,7 @@ Règles impératives :
   <data name="Issue.ArchiveUnreadable" xml:space="preserve"><value>Archive illisible ou corrompue</value></data>
   <data name="Issue.Fatal" xml:space="preserve"><value>Erreur</value></data>
   <data name="Issue.Inaccessible" xml:space="preserve"><value>Entrées inaccessibles</value></data>
+  <data name="Issue.RuleTimeout" xml:space="preserve"><value>Contrôle incomplet : une règle n'a pas pu lire ces lignes à temps</value></data>
   <data name="Issue.Unreadable" xml:space="preserve"><value>Fichier illisible</value></data>
   <data name="Report.Title" xml:space="preserve"><value>Rapport ScriptDeepView — scan n° {0}</value></data>
   <data name="Report.Meta" xml:space="preserve"><value>Lancé le {0} · {1} · ScriptDeepView {2} · règles {3}</value></data>

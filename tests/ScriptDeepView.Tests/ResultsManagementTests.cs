@@ -129,14 +129,18 @@ public class ResultsManagementTests
         {
             // Schéma des versions 0.2 à 0.4.3.
             await old.GetService<IMigrator>().MigrateAsync("20261221175058_AddAiAnalysisAndLanguageLearning", Ct);
-            old.Scans.Add(new ScanEntity
-            {
-                StartedAtUtc = DateTime.UtcNow,
-                Status = ScanStatus.Completed,
-                FindingCount = 1,
-                Files = [new ScriptFileEntity { Path = "/a.sh", Sha256 = new string('a', 64), Findings = [new FindingEntity { RuleId = "SDV-SH-001", Line = 2, Snippet = "x" }] }],
-            });
-            // SQL direct : l'entité actuelle a des colonnes que l'ancien schéma n'a pas.
+            old.Scans.Add(new ScanEntity { StartedAtUtc = DateTime.UtcNow, Status = ScanStatus.Completed, FindingCount = 1 });
+            await old.SaveChangesAsync(Ct);
+
+            // SQL direct : les entités actuelles ont des colonnes que l'ancien schéma n'a pas.
+            await old.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO ScriptFiles (Id, ScanId, Path, InArchive, SizeBytes, Sha256, Language, DetectionConfidence, DetectionMethod, LineCount, Reused)
+                VALUES (1, 1, '/a.sh', 0, 1, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Bash', 1, 'Extension', 1, 0);
+                INSERT INTO Findings (ScriptFileId, RuleId, Category, Severity, Line, "Column", Snippet)
+                VALUES (1, 'SDV-SH-001', 'Security', 'High', 2, 1, 'x');
+                """,
+                Ct);
             await old.Database.ExecuteSqlRawAsync(
                 """
                 INSERT INTO AiAnalyses (Sha256, Provider, Model, Culture, PromptVersion, CreatedAtUtc, Summary, Truncated)
@@ -150,6 +154,7 @@ public class ResultsManagementTests
         await using var store = await ScanStore.OpenAsync(path, Ct);
         var file = Assert.Single(await store.GetFilesAsync(1, Ct));
         Assert.Equal("SDV-SH-001", Assert.Single(file.Findings).RuleId);
+        Assert.False(file.Incomplete);
         Assert.Equal("Résumé", (await store.Context.AiAnalyses.SingleAsync(Ct)).Summary);
         Assert.Single(await store.ListCorrectionsAsync(Ct));
         Assert.Empty(await store.ListBenchmarksAsync(Ct));

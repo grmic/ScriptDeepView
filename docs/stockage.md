@@ -42,7 +42,7 @@ ChatConversations 1───* ChatMessages             ChatKeptScripts (clé : P
 | Table | Colonnes principales |
 |---|---|
 | `Scans` | `Id`, `StartedAtUtc`, `CompletedAtUtc`, `Status` (Running/Completed/Cancelled/Failed), `Roots`, `ToolVersion`, `RulesetVersion`, `ArchivesScanned`, `FileCount`, `ReusedCount`, `FindingCount`, `ErrorCount`, `AiProvider`, `AiModel`, `AiAnalyzedCount` |
-| `ScriptFiles` | `Id`, `ScanId`, `Path`, `InArchive`, `SizeBytes`, `LastWriteTimeUtc`, `Sha256`, `Language`, `LanguageVersion`, `LanguageVersionEvidence`, `DetectionConfidence`, `DetectionMethod`, `LineCount`, `Reused` |
+| `ScriptFiles` | `Id`, `ScanId`, `Path`, `InArchive`, `SizeBytes`, `LastWriteTimeUtc`, `Sha256`, `Language`, `LanguageVersion`, `LanguageVersionEvidence`, `DetectionConfidence`, `DetectionMethod`, `LineCount`, `Reused`, `Incomplete` |
 | `Findings` | `Id`, `ScriptFileId`, `RuleId`, `Category`, `Severity`, `Line`, `Column`, `Snippet` |
 | `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated` (lu en partie), `ContextLength`, `Parts`, `PromptTokens`, `CompletionTokens`, `DurationMs` |
 | `LanguageCorrections` | `Id`, `Sha256`, `Path`, `Extension`, `Interpreter`, `Language`, `Features`, `Sample` (secrets masqués), `CreatedAtUtc` ([détails](apprentissage-langages.md)) |
@@ -79,6 +79,7 @@ Conséquences :
 - un fichier inchangé n'est pas réanalysé d'un scan à l'autre ;
 - une copie identique ailleurs (autre dossier, dans une archive) non plus ;
 - toute modification d'une règle change `RulesetVersion` et force une réanalyse ;
+- un fichier dont un contrôle a été abandonné (`Incomplete = 1`, message « Contrôle incomplet ») n'est jamais repris : il est réanalysé au scan suivant ;
 - `--force` réanalyse tout.
 
 L'analyse IA, coûteuse, est réutilisée de la même façon (clé : hash + fournisseur + modèle + langue + version du prompt). Les scripts non reconnus sont enregistrés avec `Language = 'Unknown'` et sans constat ; des résultats repris ne le sont que si le langage n'a pas changé (une correction peut l'avoir modifié).

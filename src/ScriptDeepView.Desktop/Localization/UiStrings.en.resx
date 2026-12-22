@@ -308,6 +308,7 @@
   <data name="Chat.Reminder" xml:space="preserve"><value>A local model can be wrong, especially about details of standards (OWASP, CIS, NIST). Check its answers before changing a script.</value></data>
   <data name="Chat.Tolerance" xml:space="preserve"><value>Tolerance for off-topic questions: {0} (can be changed in Settings)</value></data>
   <data name="Chat.FindingQuestion" xml:space="preserve"><value>Explain the finding "{0}" (line {1}): what is the risk in this script, and how can it be fixed?</value></data>
+  <data name="Chat.ScriptQuestion" xml:space="preserve"><value>Explain what this script does, its main risks and what should be fixed first.</value></data>
   <data name="Chat.Thinking" xml:space="preserve"><value>The AI is preparing its answer. The first question takes longer: the model is loading.</value></data>
   <data name="Chat.ScanRunning" xml:space="preserve"><value>A scan is running. Ask your question once it has finished.</value></data>
   <data name="Chat.Stopped" xml:space="preserve"><value>Answer stopped.</value></data>

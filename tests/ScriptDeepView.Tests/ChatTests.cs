@@ -297,15 +297,20 @@ public class ChatTests
         Assert.False(vm.Results.ChatAboutScriptCommand.CanExecute(null));
         vm.Results.SelectedScript = vm.Results.Scripts[0];
         vm.Results.ChatAboutScriptCommand.Execute(null);
-        Assert.Empty(dialogs.Chats[0].Chat.Input);
+        Assert.Equal(Desktop.Localization.Loc.Get("Chat.ScriptQuestion"), dialogs.Chats[0].Chat.Input);
         vm.Results.Selected = vm.Results.Findings[0];
         vm.Results.ChatAboutFindingCommand.Execute(null);
         Assert.Same(dialogs.Chats[0].Chat, dialogs.Chats[1].Chat);
         Assert.Contains(vm.Results.Selected.Title, dialogs.Chats[0].Chat.Input, StringComparison.Ordinal);
 
+        // Une question saisie par l'utilisateur n'est jamais remplacée.
+        dialogs.Chats[0].Chat.Input = "Ma question";
+        vm.Results.ChatAboutFindingCommand.Execute(null);
+        Assert.Equal("Ma question", dialogs.Chats[0].Chat.Input);
+
         dialogs.Chats[0].Closed();
         vm.Results.ChatAboutFindingCommand.Execute(null);
-        Assert.NotSame(dialogs.Chats[0].Chat, dialogs.Chats[2].Chat);
+        Assert.NotSame(dialogs.Chats[0].Chat, dialogs.Chats[^1].Chat);
     }
 
     [Fact]

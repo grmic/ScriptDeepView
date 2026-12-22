@@ -48,6 +48,12 @@ public sealed record RuleDescriptor(
     }
 }
 
+/// <summary>Contrôle abandonné : la règle n'a pas pu lire cette ligne dans le délai prévu.</summary>
+/// <param name="RuleId">Règle concernée.</param>
+/// <param name="Line">Ligne non contrôlée ; 0 = le fichier entier.</param>
+/// <param name="AndAfter">La règle s'est arrêtée là : les lignes suivantes ne sont pas contrôlées non plus.</param>
+public sealed record SkippedCheck(string RuleId, int Line, bool AndAfter = false);
+
 /// <summary>Règle d'analyse statique.</summary>
 public interface IRule
 {
@@ -56,7 +62,9 @@ public interface IRule
     /// <summary>Empreinte de la logique de la règle (motif, options) ; un changement invalide les résultats en cache.</summary>
     string Fingerprint { get; }
 
-    IEnumerable<Finding> Analyze(ScriptSource source);
+    /// <param name="source">Script.</param>
+    /// <param name="skipped">Reçoit les contrôles abandonnés : une absence de constat n'y vaut pas une vérification.</param>
+    IEnumerable<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null);
 }
 
 /// <summary>Moteur d'analyse appliquant un ensemble de règles à un script.</summary>
@@ -67,5 +75,6 @@ public interface IScriptAnalyzer
 
     IReadOnlyList<IRule> Rules { get; }
 
-    IReadOnlyList<Finding> Analyze(ScriptSource source);
+    /// <inheritdoc cref="IRule.Analyze"/>
+    IReadOnlyList<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null);
 }

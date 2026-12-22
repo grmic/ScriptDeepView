@@ -102,6 +102,7 @@ public sealed partial class ChatViewModel : ViewModelBase
     private CancellationTokenSource? _cts;
     private ChatRequest _request;
     private bool _loading;
+    private string? _suggestion;
 
     public ChatViewModel(AppEnvironment env, IDialogService dialogs, ScriptChatEngine engine, ChatRequest request, Func<bool>? scanRunning = null)
     {
@@ -192,9 +193,19 @@ public sealed partial class ChatViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(request);
         _request = request;
-        if (request.Focus is { } f && Input.Trim().Length == 0)
+        // Une question proposée et non modifiée peut être remplacée ; un texte saisi par l'utilisateur, jamais.
+        if (Input.Trim().Length > 0 && Input != _suggestion)
         {
-            Input = Loc.Format("Chat.FindingQuestion", f.Title, f.Line);
+            return;
+        }
+
+        if (request.Focus is { } f)
+        {
+            Input = _suggestion = Loc.Format("Chat.FindingQuestion", f.Title, f.Line);
+        }
+        else if (IsEmpty)
+        {
+            Input = _suggestion = Loc.Get("Chat.ScriptQuestion");
         }
     }
 

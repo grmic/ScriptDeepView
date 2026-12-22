@@ -20,7 +20,7 @@ public sealed partial class PowerShellArrayAppendRule : IRule
 
     public string Fingerprint { get; }
 
-    public IEnumerable<Finding> Analyze(ScriptSource source)
+    public IEnumerable<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null)
     {
         var arrays = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (Match m in ArrayInit().Matches(source.Content))

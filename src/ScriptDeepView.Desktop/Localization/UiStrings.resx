@@ -308,6 +308,7 @@
   <data name="Chat.Reminder" xml:space="preserve"><value>Un modèle local peut se tromper, surtout sur les détails des normes (OWASP, CIS, NIST). Vérifiez ses réponses avant de modifier un script.</value></data>
   <data name="Chat.Tolerance" xml:space="preserve"><value>Tolérance aux questions hors sujet : {0} (modifiable dans Paramètres)</value></data>
   <data name="Chat.FindingQuestion" xml:space="preserve"><value>Explique le constat « {0} » (ligne {1}) : quel est le risque dans ce script, et comment le corriger ?</value></data>
+  <data name="Chat.ScriptQuestion" xml:space="preserve"><value>Explique ce que fait ce script, ses principaux risques et ce qu'il faut corriger en premier.</value></data>
   <data name="Chat.Thinking" xml:space="preserve"><value>L'IA prépare sa réponse. La première question est plus longue : le modèle se charge.</value></data>
   <data name="Chat.ScanRunning" xml:space="preserve"><value>Un scan est en cours. Posez votre question quand il sera terminé.</value></data>
   <data name="Chat.Stopped" xml:space="preserve"><value>Réponse arrêtée.</value></data>

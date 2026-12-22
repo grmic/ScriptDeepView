@@ -19,7 +19,7 @@ public sealed class HighEntropyStringRule : IRule
 
     public string Fingerprint { get; }
 
-    public IEnumerable<Finding> Analyze(ScriptSource source)
+    public IEnumerable<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null)
     {
         var count = 0;
         for (var i = 0; i < source.Lines.Count && count < MaxFindingsPerFile; i++)

@@ -61,24 +61,22 @@ public sealed class RegexRule : IRule
     /// <summary>Motif principal (utilisé pour le masquage des secrets).</summary>
     public Regex Pattern => _pattern;
 
-    public IEnumerable<Finding> Analyze(ScriptSource source)
+    public IEnumerable<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null)
     {
-        try
+        var budget = new MatchBudget();
+        var skip = false;
+        var required = true;
+        if ((_skipIfFile is not null && !budget.TryRun(_skipIfFile, source.Content, static (r, s) => r.IsMatch(s), out skip))
+            || (_requireFile is not null && !budget.TryRun(_requireFile, source.Content, static (r, s) => r.IsMatch(s), out required)))
         {
-            if (_skipIfFile?.IsMatch(source.Content) == true || _requireFile?.IsMatch(source.Content) == false)
-            {
-                return [];
-            }
-        }
-        catch (RegexMatchTimeoutException)
-        {
+            skipped?.Add(new SkippedCheck(Descriptor.Id, 0));
             return [];
         }
 
-        return AnalyzeLines(source);
+        return skip || !required ? [] : AnalyzeLines(source, budget, skipped);
     }
 
-    private IEnumerable<Finding> AnalyzeLines(ScriptSource source)
+    private IEnumerable<Finding> AnalyzeLines(ScriptSource source, MatchBudget budget, ICollection<SkippedCheck>? skipped)
     {
         var count = 0;
         var lines = source.Lines;
@@ -90,16 +88,20 @@ public sealed class RegexRule : IRule
                 continue;
             }
 
-            Match match;
-            try
+            var excluded = false;
+            if (!budget.TryRun(_pattern, line, static (r, s) => r.Match(s), out var match)
+                || (match!.Success && _excludeLine is not null && !budget.TryRun(_excludeLine, line, static (r, s) => r.IsMatch(s), out excluded)))
             {
-                match = _pattern.Match(line);
-                if (!match.Success || _excludeLine?.IsMatch(line) == true)
+                skipped?.Add(new SkippedCheck(Descriptor.Id, i + 1, budget.Exhausted));
+                if (budget.Exhausted)
                 {
-                    continue;
+                    yield break;
                 }
+
+                continue;
             }
-            catch (RegexMatchTimeoutException)
+
+            if (!match.Success || excluded)
             {
                 continue;
             }

@@ -214,6 +214,7 @@ Mandatory rules:
   <data name="Issue.ArchiveUnreadable" xml:space="preserve"><value>Unreadable or corrupt archive</value></data>
   <data name="Issue.Fatal" xml:space="preserve"><value>Error</value></data>
   <data name="Issue.Inaccessible" xml:space="preserve"><value>Inaccessible entries</value></data>
+  <data name="Issue.RuleTimeout" xml:space="preserve"><value>Incomplete check: a rule could not read these lines in time</value></data>
   <data name="Issue.Unreadable" xml:space="preserve"><value>Unreadable file</value></data>
   <data name="Report.Title" xml:space="preserve"><value>ScriptDeepView report — scan #{0}</value></data>
   <data name="Report.Meta" xml:space="preserve"><value>Started {0} · {1} · ScriptDeepView {2} · rules {3}</value></data>

@@ -14,6 +14,12 @@ namespace ScriptDeepView.Analyzers;
 /// </summary>
 public sealed class StaticAnalyzer : IScriptAnalyzer
 {
+    /// <summary>
+    /// Révision du moteur, à augmenter quand les mêmes règles peuvent donner d'autres résultats : les fichiers déjà connus sont réanalysés.
+    /// 2 : une ligne n'est plus ignorée quand la machine est chargée.
+    /// </summary>
+    private const string EngineRevision = "2";
+
     private readonly SecretMasker _masker;
     private readonly Dictionary<string, RuleDescriptor> _byId;
 
@@ -35,7 +41,7 @@ public sealed class StaticAnalyzer : IScriptAnalyzer
         Rules = rules;
         _byId = rules.ToDictionary(r => r.Descriptor.Id, r => r.Descriptor, StringComparer.Ordinal);
         _masker = new SecretMasker(rules.OfType<RegexRule>().Where(r => r.IsSecret).Select(r => r.Pattern));
-        var fingerprint = string.Join('\n', rules.OrderBy(r => r.Descriptor.Id, StringComparer.Ordinal).Select(r => r.Fingerprint));
+        var fingerprint = EngineRevision + '\n' + string.Join('\n', rules.OrderBy(r => r.Descriptor.Id, StringComparer.Ordinal).Select(r => r.Fingerprint));
         RulesetVersion = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)))[..16];
     }
 
@@ -49,7 +55,7 @@ public sealed class StaticAnalyzer : IScriptAnalyzer
     /// <summary>Métadonnées d'une règle par identifiant, ou <c>null</c> si elle n'existe pas (ou plus).</summary>
     public RuleDescriptor? Describe(string ruleId) => _byId.GetValueOrDefault(ruleId);
 
-    public IReadOnlyList<Finding> Analyze(ScriptSource source)
+    public IReadOnlyList<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (source.Language == ScriptLanguage.Unknown)
@@ -60,7 +66,7 @@ public sealed class StaticAnalyzer : IScriptAnalyzer
         var findings = new List<Finding>();
         foreach (var rule in Rules.Where(r => r.Descriptor.AppliesTo(source.Language)))
         {
-            foreach (var f in rule.Analyze(source))
+            foreach (var f in rule.Analyze(source, skipped))
             {
                 findings.Add(f.Snippet.Length == 0 ? f : f with { Snippet = SnippetFormatter.Truncate(_masker.Mask(f.Snippet)) });
             }

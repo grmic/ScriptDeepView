@@ -196,6 +196,7 @@ public sealed class ScanService
             token.ThrowIfCancellationRequested();
             IReadOnlyList<Finding> findings;
             bool reused;
+            var skipped = new List<SkippedCheck>();
             // Résultats repris seulement si le langage n'a pas changé (une correction de l'utilisateur peut l'avoir modifié).
             if (known.TryGetValue(p.Sha256, out var k) && k.Language == p.Detection.Language)
             {
@@ -209,8 +210,16 @@ public sealed class ScanService
             }
             else
             {
-                findings = _analyzer.Analyze(p.Source);
-                state.SessionCache.TryAdd(p.Sha256 + "|" + p.Detection.Language, findings);
+                findings = _analyzer.Analyze(p.Source, skipped);
+                if (skipped.Count == 0)
+                {
+                    state.SessionCache.TryAdd(p.Sha256 + "|" + p.Detection.Language, findings);
+                }
+                else
+                {
+                    state.Issues.Add(new ScanIssue(p.Source.Path, "RuleTimeout", DescribeSkipped(skipped)));
+                }
+
                 reused = false;
             }
 
@@ -235,6 +244,7 @@ public sealed class ScanService
                 DetectionMethod = p.Detection.Method,
                 LineCount = p.Source.Lines.Count,
                 Reused = reused,
+                Incomplete = skipped.Count > 0,
                 Findings = findings.Select(f => new FindingEntity
                 {
                     RuleId = f.RuleId,
@@ -263,6 +273,14 @@ public sealed class ScanService
                 ct).ConfigureAwait(false);
             state.ReportAi(null, ai.AverageTokensPerSecond);
         }
+    }
+
+    /// <summary>« SDV-SH-001:12, SDV-SH-004:3+ » : règle et ligne (« + » : et les suivantes ; sans ligne : fichier entier).</summary>
+    private static string DescribeSkipped(List<SkippedCheck> skipped)
+    {
+        const int max = 5;
+        var text = string.Join(", ", skipped.Take(max).Select(s => s.Line == 0 ? s.RuleId : $"{s.RuleId}:{s.Line}{(s.AndAfter ? "+" : string.Empty)}"));
+        return skipped.Count > max ? $"{text}, +{skipped.Count - max}" : text;
     }
 
     private void Prepare(string path, byte[] data, DateTime? lastWriteUtc, bool inArchive, ConcurrentBag<PreparedScript> output, ConcurrentBag<PreparedScript> unknown, LearnedLanguages learned)

@@ -86,6 +86,9 @@ public sealed class ScriptFileEntity
     /// <summary>Résultats repris d'une analyse précédente du même contenu (même hash, mêmes règles).</summary>
     public bool Reused { get; set; }
 
+    /// <summary>Au moins un contrôle a été abandonné : ce résultat n'est pas repris lors des scans suivants.</summary>
+    public bool Incomplete { get; set; }
+
     public List<FindingEntity> Findings { get; set; } = [];
 }
 

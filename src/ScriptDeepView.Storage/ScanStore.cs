@@ -101,7 +101,7 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
         foreach (var chunk in hashes.Distinct().Chunk(500))
         {
             var files = await _db.ScriptFiles
-                .Where(f => chunk.Contains(f.Sha256) && !f.Reused && f.Scan!.RulesetVersion == rulesetVersion)
+                .Where(f => chunk.Contains(f.Sha256) && !f.Reused && !f.Incomplete && f.Scan!.RulesetVersion == rulesetVersion)
                 .GroupBy(f => f.Sha256)
                 .Select(g => g.OrderByDescending(f => f.Id).First().Id)
                 .ToListAsync(ct)

@@ -72,7 +72,7 @@ Au niveau du fichier : `version: 1` (obligatoire), `rules` (liste) et `disable` 
 
 - Préférez les guillemets simples en YAML : seul `'` doit être doublé (`''`), les `\` restent tels quels.
 - Les lignes de commentaire sont ignorées, sauf avec `include-comments: true`. Les commentaires de bloc (`<# #>`, `/* */`, `"""`) ne sont pas reconnus.
-- Chaque évaluation est limitée à 250 ms et les lignes sont tronquées à 4 000 caractères. Un motif trop coûteux est donc interrompu au lieu de bloquer le scan, mais il peut manquer des constats : évitez les quantificateurs imbriqués comme `(a+)+`.
+- Chaque évaluation est limitée à 250 ms et les lignes sont tronquées à 4 000 caractères. Le délai compte le temps écoulé : une évaluation interrompue est recommencée, car la machine a pu être seulement chargée. Après trois essais, la ligne est abandonnée et le scan affiche « Contrôle incomplet » avec la règle et la ligne ; après trois abandons, la règle s'arrête pour ce fichier. Évitez donc les quantificateurs imbriqués comme `(a+)+`.
 - Ajoutez un exemple positif et, si possible, un exemple négatif dans `tests/ScriptDeepView.Tests/RuleTests.cs` pour les règles livrées.
 
 ## Langues
@@ -89,6 +89,6 @@ Un fichier de règles peut venir d'un partage d'équipe : il est traité avec pr
 | Aucun type arbitraire | Le YAML est lu dans un modèle fixe ; les balises de type (`!System.Diagnostics.Process`) sont refusées. |
 | Pas d'alias YAML | `&ancre` et `*alias` sont refusés, ce qui empêche l'expansion exponentielle (« billion laughs »). |
 | Taille bornée | 1 Mo par fichier, 2 000 règles par fichier, 4 000 caractères par motif. |
-| Expressions régulières | Compilées au chargement (erreur claire si invalides), délai maximal de 250 ms par évaluation. |
+| Expressions régulières | Compilées au chargement (erreur claire si invalides), délai maximal de 250 ms par évaluation, trois essais. |
 | Pas d'exécution | Une règle ne peut que décrire un motif ; elle ne lance aucune commande et ne charge aucun code. |
 | Traçabilité | La version de l'ensemble de règles (empreinte des motifs) est enregistrée avec chaque scan ; `sdv rules` indique le fichier d'origine des règles personnelles. |

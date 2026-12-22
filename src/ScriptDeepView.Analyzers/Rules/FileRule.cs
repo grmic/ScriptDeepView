@@ -28,21 +28,20 @@ public sealed class MissingPatternRule : IRule
 
     public string Fingerprint { get; }
 
-    public IEnumerable<Finding> Analyze(ScriptSource source)
+    public IEnumerable<Finding> Analyze(ScriptSource source, ICollection<SkippedCheck>? skipped = null)
     {
         if (source.Lines.Count(l => !string.IsNullOrWhiteSpace(l)) < _minLines)
         {
             return [];
         }
 
-        try
+        if (!new MatchBudget().TryRun(_expected, source.Content, static (r, s) => r.IsMatch(s), out var found))
         {
-            if (_expected.IsMatch(source.Content))
-            {
-                return [];
-            }
+            skipped?.Add(new SkippedCheck(Descriptor.Id, 0));
+            return [];
         }
-        catch (RegexMatchTimeoutException)
+
+        if (found)
         {
             return [];
         }
