@@ -59,7 +59,13 @@ public class HeadlessUiTests
                 vm.Scan.ScanCompleted += (_, id) => done.TrySetResult(id);
                 await vm.Scan.StartCommand.ExecuteAsync(null);
                 var scanId = await done.Task.WaitAsync(TimeSpan.FromSeconds(60));
-                await vm.OpenResultsAsync(scanId);
+                // La fenêtre charge elle-même les résultats : un second chargement ici effacerait la sélection s'il finissait en premier.
+                for (var i = 0; i < 500 && (vm.Results.IsBusy || vm.Results.Report?.ScanId != scanId); i++)
+                {
+                    await Settle(20);
+                }
+
+                Assert.Equal(scanId, vm.Results.Report?.ScanId);
                 vm.Results.Selected = vm.Results.Findings.FirstOrDefault(f => f.Path.EndsWith("install.sh", StringComparison.Ordinal));
                 await Settle(800);
                 Assert.Same(vm.Results, vm.SelectedPage.Page);
