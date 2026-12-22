@@ -97,8 +97,8 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
         }
         catch (Exception ex) when (ex is TypeInitializationException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or LLama.Exceptions.RuntimeError)
         {
-            // Première ligne seulement : LLamaSharp ajoute de longs conseils destinés aux développeurs.
-            return (ex.InnerException ?? ex).Message.Split('\n')[0].Trim();
+            // Première phrase seulement : LLamaSharp ajoute de longs conseils destinés aux développeurs.
+            return (ex.InnerException ?? ex).Message.Split('\n')[0].Split(". ")[0].Trim().TrimEnd('.') + ".";
         }
     }
 
