@@ -21,7 +21,11 @@ public enum PreviewUnavailable
 /// <param name="Text">Texte affichable ; <c>null</c> si indisponible.</param>
 /// <param name="Reason">Raison de l'indisponibilité.</param>
 /// <param name="Changed">Le fichier a été modifié depuis le scan (SHA-256 différent).</param>
-public sealed record ScriptPreviewResult(string? Text, PreviewUnavailable Reason, bool Changed);
+public sealed record ScriptPreviewResult(string? Text, PreviewUnavailable Reason, bool Changed)
+{
+    /// <summary>Empreinte du contenu lu.</summary>
+    public string? Sha256 { get; init; }
+}
 
 /// <summary>
 /// Lecture d'un script pour l'afficher (jamais pour l'exécuter). Les secrets sont masqués comme dans les rapports.
@@ -59,8 +63,9 @@ public static class ScriptPreview
                 return new(null, PreviewUnavailable.Binary, false);
             }
 
-            var changed = expectedSha256 is not null && !string.Equals(FileHasher.Sha256(data), expectedSha256, StringComparison.Ordinal);
-            return new(SecretRedactor.Redact(analyzer.Masker.Mask(text)), PreviewUnavailable.None, changed);
+            var sha256 = FileHasher.Sha256(data);
+            var changed = expectedSha256 is not null && !string.Equals(sha256, expectedSha256, StringComparison.Ordinal);
+            return new(SecretRedactor.Redact(analyzer.Masker.Mask(text)), PreviewUnavailable.None, changed) { Sha256 = sha256 };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

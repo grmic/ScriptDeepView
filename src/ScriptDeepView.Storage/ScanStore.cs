@@ -6,7 +6,7 @@ using ScriptDeepView.Storage.Entities;
 namespace ScriptDeepView.Storage;
 
 /// <summary>Accès à la base des scans. Une instance par opération ; non partagée entre threads.</summary>
-public sealed class ScanStore : IAsyncDisposable, IDisposable
+public sealed partial class ScanStore : IAsyncDisposable, IDisposable
 {
     /// <summary>Longueur maximale d'un commentaire.</summary>
     public const int MaxCommentLength = 4000;
@@ -266,8 +266,8 @@ public sealed class ScanStore : IAsyncDisposable, IDisposable
     }
 
     /// <summary>
-    /// Efface tous les scans et les analyses de l'IA. Les avis de l'utilisateur, les langages appris et les mesures de vitesse
-    /// sont conservés. L'espace est rendu au disque : les données effacées ne restent pas dans le fichier.
+    /// Efface tous les scans et les analyses de l'IA. Les avis de l'utilisateur, ses discussions, les langages appris et les
+    /// mesures de vitesse sont conservés. L'espace est rendu au disque : les données effacées ne restent pas dans le fichier.
     /// </summary>
     public async Task<int> DeleteAllScansAsync(CancellationToken ct = default)
     {
@@ -279,8 +279,7 @@ public sealed class ScanStore : IAsyncDisposable, IDisposable
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
 
-        await _db.Database.ExecuteSqlRawAsync("VACUUM;", ct).ConfigureAwait(false);
-        await _db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);", ct).ConfigureAwait(false);
+        await CompactAsync(ct).ConfigureAwait(false);
         return removed;
     }
 

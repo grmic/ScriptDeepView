@@ -234,7 +234,7 @@ public static class ScriptPromptBuilder
     /// Préfixe chaque ligne de son numéro et neutralise toute occurrence de la balise dans le contenu. Une ligne très longue est
     /// répartie sur plusieurs rangées de même numéro (<paramref name="wrap"/>), ou coupée.
     /// </summary>
-    private static (List<(int Line, string Text)> Rows, int Lines, bool Cut) NumberLines(string content, string tag, bool wrap)
+    internal static (List<(int Line, string Text)> Rows, int Lines, bool Cut) NumberLines(string content, string tag, bool wrap)
     {
         var lines = content.ReplaceLineEndings("\n").Split('\n');
         var count = lines.Length > 1 && lines[^1].Length == 0 ? lines.Length - 1 : lines.Length;
@@ -269,7 +269,7 @@ public static class ScriptPromptBuilder
     }
 
     /// <summary>Fin d'un morceau d'au plus <paramref name="length"/> caractères, sans couper une paire de substitution (emoji…).</summary>
-    private static int Cut(string text, int start, int length)
+    internal static int Cut(string text, int start, int length)
     {
         var end = Math.Min(text.Length, start + length);
         return end < text.Length && end - start > 1 && char.IsHighSurrogate(text[end - 1]) ? end - 1 : end;

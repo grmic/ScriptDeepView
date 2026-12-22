@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.Analyzers;
 using ScriptDeepView.Application;
 using ScriptDeepView.Application.Reporting;
@@ -82,6 +83,9 @@ public sealed partial class ResultsViewModel : ViewModelBase
 
     /// <summary>Demande d'analyse des scripts cochés (écran « Scanner », qui affiche l'avancement).</summary>
     public event EventHandler<SelectionRequest>? AnalyzeRequested;
+
+    /// <summary>Demande d'ouverture d'une discussion avec le modèle.</summary>
+    public event EventHandler<ChatRequest>? ChatRequested;
 
     /// <summary>Indique si un scan est en cours : rien n'est alors effacé.</summary>
     public Func<bool> IsScanRunning { get; set; } = () => false;
@@ -163,10 +167,16 @@ public sealed partial class ResultsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyCanExecuteChangedFor(nameof(CopyPathCommand))]
     [NotifyCanExecuteChangedFor(nameof(TeachLanguageCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ChatAboutFindingCommand))]
     [NotifyCanExecuteChangedFor(nameof(SetFindingStatusCommand))]
     public partial FindingRow? Selected { get; set; }
 
     public bool HasSelection => Selected is not null;
+
+    /// <summary>Script sélectionné dans l'onglet « Scripts ».</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ChatAboutScriptCommand))]
+    public partial ScriptItemViewModel? SelectedScript { get; set; }
 
     /// <summary>Description de la fonction du script par l'IA (fichier du constat sélectionné).</summary>
     [ObservableProperty]
@@ -605,6 +615,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
     private void Clear()
     {
         Selected = null;
+        SelectedScript = null;
         Report = null;
         Header = null;
         SourceScanId = null;
@@ -750,6 +761,31 @@ public sealed partial class ResultsViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private Task CopyPathAsync() => Selected is null ? Task.CompletedTask : _dialogs.CopyToClipboardAsync(Selected.Path);
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void ChatAboutFinding()
+    {
+        if (Selected is { } row)
+        {
+            ChatRequested?.Invoke(this, new ChatRequest(row.File, ChatFindings(row.File), ToChatFinding(row)));
+        }
+    }
+
+    private bool HasSelectedScript() => SelectedScript is not null;
+
+    [RelayCommand(CanExecute = nameof(HasSelectedScript))]
+    private void ChatAboutScript()
+    {
+        if (SelectedScript is { } script)
+        {
+            ChatRequested?.Invoke(this, new ChatRequest(script.File, ChatFindings(script.File), null));
+        }
+    }
+
+    private List<ChatFinding> ChatFindings(FileReport file) => [.. _all.Where(r => ReferenceEquals(r.File, file)).Select(ToChatFinding)];
+
+    private static ChatFinding ToChatFinding(FindingRow r) =>
+        new(r.RuleId, r.Title, r.Severity, r.Line, r.Annotation.IsToReview ? null : r.Annotation.StatusLabel, r.Annotation.Comment.Length == 0 ? null : r.Annotation.Comment);
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void TeachLanguage()

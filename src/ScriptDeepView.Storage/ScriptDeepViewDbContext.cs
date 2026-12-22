@@ -20,6 +20,12 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
 
     public DbSet<AiBenchmarkEntity> AiBenchmarks => Set<AiBenchmarkEntity>();
 
+    public DbSet<ChatConversationEntity> ChatConversations => Set<ChatConversationEntity>();
+
+    public DbSet<ChatMessageEntity> ChatMessages => Set<ChatMessageEntity>();
+
+    public DbSet<ChatKeptScriptEntity> ChatKeptScripts => Set<ChatKeptScriptEntity>();
+
     /// <summary>SQLite ne conserve pas le type de date : toutes les dates sont stockées et relues en UTC.</summary>
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -103,6 +109,27 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
             e.Property(x => x.Model).HasMaxLength(128);
             e.Property(x => x.Device).HasMaxLength(256);
             e.Property(x => x.ToolVersion).HasMaxLength(32);
+        });
+
+        modelBuilder.Entity<ChatConversationEntity>(e =>
+        {
+            e.ToTable("ChatConversations");
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            e.Property(x => x.Title).HasMaxLength(128);
+            e.HasIndex(x => x.Path);
+        });
+
+        modelBuilder.Entity<ChatMessageEntity>(e =>
+        {
+            e.ToTable("ChatMessages");
+            e.Property(x => x.Model).HasMaxLength(128);
+            e.HasOne(x => x.Conversation).WithMany(c => c.Messages).HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChatKeptScriptEntity>(e =>
+        {
+            e.ToTable("ChatKeptScripts");
+            e.HasKey(x => x.Path);
         });
     }
 }

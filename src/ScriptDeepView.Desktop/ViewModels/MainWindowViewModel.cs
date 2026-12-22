@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ScriptDeepView.AI.Hardware;
+using ScriptDeepView.Application;
 using ScriptDeepView.Desktop.Localization;
 using ScriptDeepView.Desktop.Services;
 
@@ -12,10 +13,11 @@ public sealed record NavItem(string Title, string Glyph, ViewModelBase Page);
 /// <summary>Fenêtre principale : menu latéral et écran affiché.</summary>
 public sealed partial class MainWindowViewModel : ObservableObject
 {
-    public MainWindowViewModel(AppEnvironment env, IDialogService dialogs, IHardwareProbe? probe = null)
+    public MainWindowViewModel(AppEnvironment env, IDialogService dialogs, IHardwareProbe? probe = null, ScriptChatEngine? chatEngine = null)
     {
         Environment = env;
         _dialogs = dialogs;
+        ChatEngine = chatEngine ?? new ScriptChatEngine(() => env.CreateAnalyzer(out _));
         Scan = new ScanViewModel(env, dialogs);
         Results = new ResultsViewModel(env, dialogs);
         History = new HistoryViewModel(env, dialogs);
@@ -23,7 +25,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Ai = new AiViewModel(env, dialogs, probe);
         Benchmarks = new BenchmarksViewModel(env);
         Languages = new LanguagesViewModel(env, dialogs);
-        Settings = new SettingsViewModel(env, probe);
+        Settings = new SettingsViewModel(env, probe, dialogs);
 
         Pages =
         [
@@ -53,6 +55,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Navigate(Scan, reload: false);
             await Scan.RunSelectionAsync(request);
         };
+        // Le scan charge son propre modèle : celui des discussions libère d'abord la mémoire.
+        Scan.BeforeAi = ChatEngine.ReleaseAsync;
+        Results.ChatRequested += (_, request) => OpenChat(request);
         History.ScanDeleted += (_, deleted) => Results.OnScanDeleted(deleted.Id);
         History.OpenRequested += async (_, id) => await OpenResultsAsync(id);
         Results.TeachLanguageRequested += (_, path) =>
@@ -63,6 +68,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private readonly IDialogService _dialogs;
+    private readonly Dictionary<string, ChatViewModel> _chats = new(StringComparer.Ordinal);
+
+    public ScriptChatEngine ChatEngine { get; }
+
+    /// <summary>Ouvre la discussion d'un script ; une seule fenêtre par script.</summary>
+    internal ChatViewModel OpenChat(ChatRequest request)
+    {
+        if (_chats.TryGetValue(request.File.Path, out var chat))
+        {
+            chat.Focus(request);
+        }
+        else
+        {
+            chat = new ChatViewModel(Environment, _dialogs, ChatEngine, request, () => Scan.IsRunning);
+            _chats[request.File.Path] = chat;
+            _ = chat.LoadAsync();
+        }
+
+        var opened = chat;
+        _dialogs.ShowChat(opened, () =>
+        {
+            opened.OnClosed();
+            _chats.Remove(opened.Path);
+            if (_chats.Count == 0)
+            {
+                _ = ChatEngine.ReleaseAsync();
+            }
+        });
+        return opened;
+    }
 
     public AppEnvironment Environment { get; }
 

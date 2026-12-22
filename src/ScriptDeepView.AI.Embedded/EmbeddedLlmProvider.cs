@@ -181,9 +181,16 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             var weights = await LoadAsync(ResolveModelPath(request.Model), request.ContextLength ?? 8192, cancellationToken).ConfigureAwait(false);
 
             var template = new LLamaTemplate(weights) { AddAssistant = true };
-            template.Add("system", request.SystemPrompt);
-            template.Add("user", request.UserPrompt);
+            foreach (var (role, content) in request.AllMessages())
+            {
+                template.Add(role, content);
+            }
+
             var prompt = Encoding.UTF8.GetString(template.Apply());
+            if (!request.JsonOutput && SkipsThinking(weights))
+            {
+                prompt += "<think>\n\n</think>\n\n";
+            }
 
             var promptTokens = weights.Tokenize(prompt, add_bos: false, special: true, Encoding.UTF8).Length;
             var maxTokens = Math.Min(request.MaxTokens, (int)_params!.ContextSize!.Value - promptTokens);
@@ -211,6 +218,7 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             {
                 sb.Append(piece);
                 generated++;
+                request.PartialText?.Report(sb.ToString());
                 if (generated == 1)
                 {
                     // Le premier jeton arrive après le chargement du modèle et la lecture du prompt.
@@ -233,6 +241,15 @@ public sealed class EmbeddedLlmProvider : ILlmProvider, IDisposable
             _gate.Release();
         }
     }
+
+    /// <summary>
+    /// Modèle à raisonnement facultatif (Qwen3, Qwen3.5…) : comme son propre gabarit avec <c>enable_thinking=false</c>, un raisonnement
+    /// vide est placé en tête de réponse. Avec une sortie JSON, la grammaire empêche déjà le raisonnement.
+    /// </summary>
+    private static bool SkipsThinking(LLamaWeights weights) =>
+        weights.Metadata.TryGetValue("tokenizer.chat_template", out var template)
+        && template.Contains("enable_thinking", StringComparison.Ordinal)
+        && template.Contains("</think>", StringComparison.Ordinal);
 
     private async Task<LLamaWeights> LoadAsync(string path, int contextLength, CancellationToken ct)
     {

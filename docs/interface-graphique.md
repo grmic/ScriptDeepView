@@ -49,12 +49,25 @@ Les emplacements et les options sont mémorisés d'une session à l'autre.
 - **Statut et commentaire** : « À vérifier », « Positif » ou « Faux positif », avec un commentaire libre, enregistrés automatiquement. Ils sont conservés d'un scan à l'autre tant que le code concerné ne change pas ([détails](stockage.md#statuts-et-commentaires)). Un faux positif reste affiché jusqu'au prochain filtre, pour pouvoir le commenter.
 - **Sélection** : cochez des constats un par un dans l'onglet **Constats**, ou des scripts entiers dans l'onglet **Scripts**, qui liste aussi ceux sans constat. **Analyser sans IA** ou **Analyser avec IA** réanalyse en entier les scripts concernés dans un nouveau scan ; le scan complet n'est pas modifié et un bouton permet d'y revenir.
 - **Effacer** : les scripts cochés, ce scan ou tous les scans, après confirmation. Les fichiers de scripts ne sont jamais touchés.
+- **En discuter…** (détail d'un constat) ou **Discuter du script sélectionné…** (onglet **Scripts**) ouvre une [discussion](#discussion) avec l'IA locale.
 - **Corriger le langage…** envoie le fichier vers l'écran **Langages**.
 - **Exporter** : HTML, JSON ou SARIF, pour tout le scan ou pour les constats et scripts cochés ; le nom proposé contient la date et l'heure ([rapports](rapports.md)).
 
 ![Onglet Scripts](images/2b-scripts.png)
 
 L'application **n'ouvre jamais** un script avec le programme associé du système : sous Windows ou macOS, cela pourrait l'exécuter. Seuls l'extrait affiché et la copie du chemin sont proposés.
+
+### Discussion
+
+![Fenêtre de discussion](images/11-discussion.png)
+
+Une fenêtre par script pour interroger le modèle local : fonctionnement du script, constats, sécurité, correction, bonnes pratiques, référentiels de sécurité. Depuis un constat, une première question est proposée ; vous pouvez la modifier avant de l'envoyer. **Entrée** envoie, **Maj+Entrée** ajoute une ligne, **Arrêter** interrompt la réponse.
+
+- **Conserver les discussions de ce script** : décoché au départ, rien n'est enregistré. Coché, la discussion en cours et les suivantes sur ce script vont dans la base ; la liste permet de les relire, de les poursuivre et de les effacer. **Exporter…** produit un fichier Markdown.
+- Un avertissement s'affiche si le script a changé depuis l'analyse ou depuis le début de la discussion. L'IA lit toujours la version actuelle.
+- Pendant un scan, les questions sont refusées : le modèle ne sert qu'à une tâche à la fois.
+
+Fonctionnement et limites : [discuter d'un script](ia-locale.md#discuter-dun-script).
 
 ### Historique
 
@@ -97,7 +110,7 @@ Scripts du dernier scan dont le langage n'a pas été reconnu, ou seulement supp
 
 ![Écran Paramètres](images/7-parametres.png)
 
-Langue de l'interface (langue du système, français ou anglais ; appliquée au prochain démarrage), lecture des scripts par l'IA (**contexte du modèle** et **analyse des longs scripts par parties**, [détails](ia-locale.md#contexte-et-longs-scripts)) et emplacements des données : base des scans, fichier de réglages, modèles d'IA, règles personnelles.
+Langue de l'interface (langue du système, français ou anglais ; appliquée au prochain démarrage), lecture des scripts par l'IA (**contexte du modèle** et **analyse des longs scripts par parties**, [détails](ia-locale.md#contexte-et-longs-scripts)), **tolérance aux questions hors sujet** et effacement de toutes les discussions, et emplacements des données : base des scans, fichier de réglages, modèles d'IA, règles personnelles.
 
 ## Menu Aide
 

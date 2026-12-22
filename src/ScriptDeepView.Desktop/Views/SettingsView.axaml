@@ -27,6 +27,18 @@
       </StackPanel>
     </Border>
     <Border Classes="card">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Settings.Chats}" />
+        <TextBlock Text="{loc:Tr Settings.Tolerance}" />
+        <ComboBox ItemsSource="{Binding ToleranceChoices}" SelectedItem="{Binding Tolerance}" MinWidth="260" />
+        <TextBlock Text="{Binding ToleranceHint}" Classes="muted" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal">
+          <Button Content="{loc:Tr Settings.DeleteChats}" Command="{Binding DeleteChatsCommand}" />
+          <TextBlock Text="{Binding ChatsText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Classes="card">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
         <TextBlock Grid.Row="0" Text="{loc:Tr Settings.Database}" Margin="0,0,16,6" />
         <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DatabasePath}" Classes="mono" TextWrapping="Wrap" />

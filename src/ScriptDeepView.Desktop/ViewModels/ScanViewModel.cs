@@ -208,6 +208,9 @@ public sealed partial class ScanViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Appelé avant de charger le modèle d'un scan avec IA.</summary>
+    public Func<Task>? BeforeAi { get; set; }
+
     private bool CanStart() => !IsRunning && Folders.Count > 0;
 
     [RelayCommand(CanExecute = nameof(CanStart))]
@@ -312,6 +315,11 @@ public sealed partial class ScanViewModel : ViewModelBase
             if (preferences is not null)
             {
                 ProgressText = Loc.Get("Scan.PreparingAi");
+                if (BeforeAi is { } release)
+                {
+                    await release();
+                }
+
                 var prepared = await AiSetup.PrepareAsync(preferences with { ModelsDirectory = _env.ModelsDirectory }, analyzer, ct: ct);
                 if (!prepared.Succeeded)
                 {

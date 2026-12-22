@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.AI.Hardware;
 using ScriptDeepView.AI.Models;
@@ -13,12 +14,14 @@ namespace ScriptDeepView.Desktop.ViewModels;
 public sealed partial class SettingsViewModel : ViewModelBase
 {
     private readonly AppEnvironment _env;
+    private readonly IDialogService _dialogs;
     private readonly bool _loading;
     private readonly ModelRecommendation _recommendation;
 
-    public SettingsViewModel(AppEnvironment env, IHardwareProbe? probe = null)
+    public SettingsViewModel(AppEnvironment env, IHardwareProbe? probe = null, IDialogService? dialogs = null)
     {
         _env = env;
+        _dialogs = dialogs ?? new NullDialogService();
         CultureChoices =
         [
             new(string.Empty, Loc.Get("Settings.SystemLanguage")),
@@ -30,6 +33,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ContextChoices = [.. ContextBudget.Choices.Append(context).Distinct().Order().Select(c => new Choice<int>(c, ContextLabel(c)))];
         _loading = true;
         Context = ContextChoices.First(c => c.Value == context);
+        ToleranceChoices = [.. Enum.GetValues<ChatTolerance>().Select(t => new Choice<ChatTolerance>(t, Loc.Get("Settings.Tolerance." + t)))];
+        Tolerance = ToleranceChoices.First(c => c.Value == env.Settings.Ai.ChatTolerance);
         SplitLongScripts = env.Settings.Ai.SplitLongScripts;
         Culture = CultureChoices.FirstOrDefault(c => c.Value == (env.Settings.Culture ?? string.Empty)) ?? CultureChoices[0];
         _loading = false;
@@ -54,6 +59,62 @@ public sealed partial class SettingsViewModel : ViewModelBase
     /// <summary>Avertissement si le modèle et ce contexte dépassent la mémoire utilisable, ou si le contexte se règle dans LM Studio.</summary>
     [ObservableProperty]
     public partial string? ContextWarning { get; set; }
+
+    /// <summary>Niveaux de tolérance des discussions.</summary>
+    public IReadOnlyList<Choice<ChatTolerance>> ToleranceChoices { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToleranceHint))]
+    public partial Choice<ChatTolerance> Tolerance { get; set; }
+
+    public string ToleranceHint => Loc.Get("Settings.ToleranceHint." + (Tolerance?.Value ?? ChatTolerance.Tolerant));
+
+    partial void OnToleranceChanged(Choice<ChatTolerance> value)
+    {
+        if (!_loading && value is not null)
+        {
+            _env.UpdateSettings(s => s with { Ai = s.Ai with { ChatTolerance = value.Value } });
+        }
+    }
+
+    /// <summary>Résultat de l'effacement des discussions.</summary>
+    [ObservableProperty]
+    public partial string? ChatsText { get; set; }
+
+    /// <summary>Efface les discussions de tous les scripts, y compris ceux qui ne figurent plus dans aucun scan.</summary>
+    [RelayCommand]
+    private async Task DeleteChatsAsync()
+    {
+        try
+        {
+            var count = await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                return await store.CountChatsAsync().ConfigureAwait(false);
+            });
+            if (count == 0)
+            {
+                ChatsText = Loc.Get("Settings.NoChats");
+                return;
+            }
+
+            if (!await _dialogs.ConfirmAsync(Loc.Get("Chat.DeleteTitle"), Loc.Format("Settings.DeleteChatsConfirm", count)))
+            {
+                return;
+            }
+
+            await Task.Run(async () =>
+            {
+                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                await store.DeleteAllChatsAsync().ConfigureAwait(false);
+            });
+            ChatsText = Loc.Get("Settings.ChatsDeleted");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            ChatsText = Loc.Format("Common.Error", ex.Message);
+        }
+    }
 
     private static string ContextLabel(int tokens) =>
         Loc.Format(tokens == ContextBudget.Default ? "Settings.ContextDefault" : "Settings.ContextTokens", tokens.ToString("N0", Strings.EffectiveCulture));

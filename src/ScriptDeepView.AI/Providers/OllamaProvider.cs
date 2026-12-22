@@ -71,9 +71,7 @@ public sealed class OllamaProvider : HttpLlmProvider
             ["model"] = request.Model,
             ["stream"] = false,
             ["keep_alive"] = "10m",
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = request.SystemPrompt },
-                new JsonObject { ["role"] = "user", ["content"] = request.UserPrompt }),
+            ["messages"] = new JsonArray([.. request.AllMessages().Select(m => new JsonObject { ["role"] = m.Role, ["content"] = m.Content })]),
             ["options"] = options,
         };
 

@@ -17,13 +17,35 @@ public static partial class SecretRedactor
         {
             var text = PrivateKey().Replace(content, Mask);
             text = KnownToken().Replace(text, Mask);
-            text = Assignment().Replace(text, m => m.Groups["prefix"].Value + Mask + m.Groups["quote"].Value);
+            text = Assignment().Replace(text, m => m.Groups["prefix"].Value + Mask);
             text = UrlCredentials().Replace(text, m => m.Groups["scheme"].Value + Mask + "@");
             return text;
         }
         catch (RegexMatchTimeoutException)
         {
             // Contenu pathologique : on n'envoie rien plutôt qu'un contenu non masqué.
+            return Mask;
+        }
+    }
+
+    /// <summary>
+    /// Masque les secrets d'un texte rédigé (question, commentaire). Contrairement à un script, « le token utilisé » n'y est pas une
+    /// affectation : seules les valeurs qui suivent « = » ou « : » et contiennent un chiffre, ou sont entre guillemets, sont masquées.
+    /// </summary>
+    public static string RedactProse(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            text = KnownToken().Replace(PrivateKey().Replace(text, Mask), Mask);
+            text = Assignment().Replace(text, m =>
+                m.Groups["prefix"].Value.AsSpan().ContainsAny('=', ':') && (m.Groups["quote"].Length > 0 || m.Groups["value"].Value.Any(char.IsAsciiDigit))
+                    ? m.Groups["prefix"].Value + Mask
+                    : m.Value);
+            return UrlCredentials().Replace(text, m => m.Groups["scheme"].Value + Mask + "@");
+        }
+        catch (RegexMatchTimeoutException)
+        {
             return Mask;
         }
     }

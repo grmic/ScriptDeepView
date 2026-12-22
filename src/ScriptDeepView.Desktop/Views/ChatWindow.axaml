@@ -1,0 +1,96 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ScriptDeepView.Desktop.ViewModels"
+        xmlns:loc="using:ScriptDeepView.Desktop.Localization"
+        x:Class="ScriptDeepView.Desktop.Views.ChatWindow"
+        x:DataType="vm:ChatViewModel"
+        Title="{Binding Title}" Width="820" Height="760" MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+    <StackPanel Grid.Row="0" Spacing="6">
+      <TextBlock Classes="h1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="0" />
+      <SelectableTextBlock Text="{Binding Path}" Classes="mono" TextWrapping="Wrap" />
+      <DockPanel IsEnabled="{Binding IsIdle}">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+          <Button Content="{loc:Tr Chat.New}" Command="{Binding NewCommand}" />
+          <Button Content="{loc:Tr Chat.Delete}" Command="{Binding DeleteCommand}" />
+          <Button Content="{loc:Tr Chat.Export}" Command="{Binding ExportCommand}" Margin="0" />
+        </StackPanel>
+        <ComboBox ItemsSource="{Binding SavedChats}" SelectedItem="{Binding SelectedChat}" HorizontalAlignment="Stretch"
+                  PlaceholderText="{loc:Tr Chat.Saved}" />
+      </DockPanel>
+      <CheckBox Content="{loc:Tr Chat.Keep}" IsChecked="{Binding KeepChats}" ToolTip.Tip="{loc:Tr Chat.KeepHelp}" />
+      <TextBlock Text="{Binding Warning}" Classes="error" IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="card" Padding="0" Margin="0,8">
+      <Panel>
+        <TextBlock Text="{loc:Tr Chat.Empty}" Classes="muted" IsVisible="{Binding IsEmpty}" Margin="16" />
+        <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Messages}" Margin="14">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChatMessageViewModel">
+                <Border Classes="message" Classes.user="{Binding IsUser}">
+                  <StackPanel Spacing="4">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Content="{loc:Tr Chat.Copy}" FontSize="12" Padding="8,2" Margin="0"
+                              Command="{Binding $parent[Window].((vm:ChatViewModel)DataContext).CopyCommand}" CommandParameter="{Binding}" />
+                      <TextBlock Text="{Binding Author}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Segments}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ChatSegment">
+                          <Panel>
+                            <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" IsVisible="{Binding !IsCode}" Margin="0,2" />
+                            <Border Classes="code" IsVisible="{Binding IsCode}">
+                              <SelectableTextBlock Text="{Binding Text}" Classes="mono" TextWrapping="Wrap" />
+                            </Border>
+                          </Panel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Note}" Classes="muted" FontSize="12" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+    </Border>
+
+    <StackPanel Grid.Row="2" Spacing="6">
+      <TextBlock Text="{Binding StatusMessage}" Classes.error="{Binding StatusIsError}" TextWrapping="Wrap"
+                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsAnswering}" />
+      <DockPanel>
+        <Panel DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="8,0,0,0">
+          <Button Content="{loc:Tr Chat.Send}" Classes="accent" Command="{Binding SendCommand}" IsVisible="{Binding IsIdle}" Margin="0" />
+          <Button Content="{loc:Tr Chat.Stop}" Command="{Binding StopCommand}" IsVisible="{Binding IsAnswering}" Margin="0" />
+        </Panel>
+        <TextBox x:Name="Question" Text="{Binding Input}" PlaceholderText="{loc:Tr Chat.Placeholder}" AcceptsReturn="True" TextWrapping="Wrap"
+                 MaxLength="4000" MaxHeight="150" />
+      </DockPanel>
+      <TextBlock Classes="muted" FontSize="12" Text="{loc:Tr Chat.Reminder}" />
+      <TextBlock Classes="muted" FontSize="12" Text="{Binding ToleranceText}" />
+    </StackPanel>
+  </Grid>
+  <Window.Styles>
+    <Style Selector="Border.message">
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,0,48,10" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListLowBrush}" />
+    </Style>
+    <Style Selector="Border.message.user">
+      <Setter Property="Margin" Value="48,0,0,10" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListAccentLowBrush}" />
+    </Style>
+    <Style Selector="Border.code">
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="Margin" Value="0,4" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
+  </Window.Styles>
+</Window>

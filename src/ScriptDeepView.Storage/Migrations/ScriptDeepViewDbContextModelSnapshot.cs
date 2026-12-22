@@ -142,6 +142,83 @@ namespace ScriptDeepView.Storage.Migrations
                     b.ToTable("AiBenchmarks", (string)null);
                 });
 
+            modelBuilder.Entity("ScriptDeepView.Storage.Entities.ChatConversationEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Sha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Path");
+
+                    b.ToTable("ChatConversations", (string)null);
+                });
+
+            modelBuilder.Entity("ScriptDeepView.Storage.Entities.ChatKeptScriptEntity", b =>
+                {
+                    b.Property<string>("Path")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Path");
+
+                    b.ToTable("ChatKeptScripts", (string)null);
+                });
+
+            modelBuilder.Entity("ScriptDeepView.Storage.Entities.ChatMessageEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ConversationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Refused")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.ToTable("ChatMessages", (string)null);
+                });
+
             modelBuilder.Entity("ScriptDeepView.Storage.Entities.FindingAnnotationEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -401,6 +478,17 @@ namespace ScriptDeepView.Storage.Migrations
                     b.ToTable("ScriptFiles", (string)null);
                 });
 
+            modelBuilder.Entity("ScriptDeepView.Storage.Entities.ChatMessageEntity", b =>
+                {
+                    b.HasOne("ScriptDeepView.Storage.Entities.ChatConversationEntity", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
             modelBuilder.Entity("ScriptDeepView.Storage.Entities.FindingEntity", b =>
                 {
                     b.HasOne("ScriptDeepView.Storage.Entities.ScriptFileEntity", "ScriptFile")
@@ -421,6 +509,11 @@ namespace ScriptDeepView.Storage.Migrations
                         .IsRequired();
 
                     b.Navigation("Scan");
+                });
+
+            modelBuilder.Entity("ScriptDeepView.Storage.Entities.ChatConversationEntity", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("ScriptDeepView.Storage.Entities.ScanEntity", b =>

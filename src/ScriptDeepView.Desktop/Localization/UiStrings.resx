@@ -261,7 +261,7 @@
   <data name="Results.DeleteCheckedConfirm" xml:space="preserve"><value>Retirer {0} script(s), avec tous leurs constats, des résultats du scan n° {1} ? Les fichiers eux-mêmes ne sont pas touchés.</value></data>
   <data name="Results.DeletedChecked" xml:space="preserve"><value>{0} script(s) retiré(s) des résultats.</value></data>
   <data name="History.DeleteAll" xml:space="preserve"><value>Tout effacer…</value></data>
-  <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Effacer définitivement tous les scans et les descriptions de l'IA ? Vos scripts, statuts, commentaires, langages appris et mesures de performances sont conservés.</value></data>
+  <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Effacer définitivement tous les scans et les descriptions de l'IA ? Vos scripts, statuts, commentaires, discussions, langages appris et mesures de performances sont conservés.</value></data>
   <data name="History.DeletedAll" xml:space="preserve"><value>Tous les résultats sont effacés.</value></data>
   <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Sélection seulement</value></data>
   <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limite le rapport aux constats et aux scripts cochés.</value></data>
@@ -286,4 +286,53 @@
   <data name="Results.StatusFalsePositive" xml:space="preserve"><value>Faux positif</value></data>
   <data name="Results.Comment" xml:space="preserve"><value>Commentaire (enregistré automatiquement)</value></data>
   <data name="Results.AnnotationHelp" xml:space="preserve"><value>Statut et commentaire sont conservés d'un scan à l'autre tant que le code concerné ne change pas.</value></data>
+  <data name="Results.Discuss" xml:space="preserve"><value>En discuter…</value></data>
+  <data name="Results.DiscussScript" xml:space="preserve"><value>Discuter du script sélectionné…</value></data>
+  <data name="Results.DiscussHelp" xml:space="preserve"><value>Ouvre une discussion avec l'IA locale sur ce script.</value></data>
+  <data name="Chat.Title" xml:space="preserve"><value>Discussion : {0}</value></data>
+  <data name="Chat.You" xml:space="preserve"><value>Vous</value></data>
+  <data name="Chat.Ai" xml:space="preserve"><value>IA</value></data>
+  <data name="Chat.Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Chat.Send" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="Chat.Stop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="Chat.New" xml:space="preserve"><value>Nouvelle discussion</value></data>
+  <data name="Chat.Delete" xml:space="preserve"><value>Effacer…</value></data>
+  <data name="Chat.Export" xml:space="preserve"><value>Exporter…</value></data>
+  <data name="Chat.ExportTitle" xml:space="preserve"><value>Exporter la discussion</value></data>
+  <data name="Chat.NothingToExport" xml:space="preserve"><value>Aucune réponse à exporter.</value></data>
+  <data name="Chat.Saved" xml:space="preserve"><value>Discussions conservées</value></data>
+  <data name="Chat.Keep" xml:space="preserve"><value>Conserver les discussions de ce script</value></data>
+  <data name="Chat.KeepHelp" xml:space="preserve"><value>Enregistre cette discussion et les suivantes sur ce script dans la base locale. Décoché, rien de nouveau n'est enregistré ; les discussions déjà conservées restent jusqu'à ce que vous les effaciez.</value></data>
+  <data name="Chat.Empty" xml:space="preserve"><value>Posez une question sur ce script, ses constats, sa sécurité ou les bonnes pratiques. L'IA reçoit le script avec ses secrets masqués, les constats et vos commentaires. Elle répond seulement : elle ne peut rien exécuter ni modifier.</value></data>
+  <data name="Chat.Placeholder" xml:space="preserve"><value>Votre question (Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne)</value></data>
+  <data name="Chat.Reminder" xml:space="preserve"><value>Un modèle local peut se tromper, surtout sur les détails des normes (OWASP, CIS, NIST). Vérifiez ses réponses avant de modifier un script.</value></data>
+  <data name="Chat.Tolerance" xml:space="preserve"><value>Tolérance aux questions hors sujet : {0} (modifiable dans Paramètres)</value></data>
+  <data name="Chat.FindingQuestion" xml:space="preserve"><value>Explique le constat « {0} » (ligne {1}) : quel est le risque dans ce script, et comment le corriger ?</value></data>
+  <data name="Chat.Thinking" xml:space="preserve"><value>L'IA prépare sa réponse. La première question est plus longue : le modèle se charge.</value></data>
+  <data name="Chat.ScanRunning" xml:space="preserve"><value>Un scan est en cours. Posez votre question quand il sera terminé.</value></data>
+  <data name="Chat.Stopped" xml:space="preserve"><value>Réponse arrêtée.</value></data>
+  <data name="Chat.Interrupted" xml:space="preserve"><value>[Réponse interrompue]</value></data>
+  <data name="Chat.Cut" xml:space="preserve"><value>[Réponse coupée : longueur maximale atteinte. Demandez « continue » pour la suite.]</value></data>
+  <data name="Chat.Speed" xml:space="preserve"><value>{0} tokens/s</value></data>
+  <data name="Chat.Partial" xml:space="preserve"><value>script trop long : passages utiles seulement</value></data>
+  <data name="Chat.HistoryTrimmed" xml:space="preserve"><value>début de la discussion non relu</value></data>
+  <data name="Chat.ScriptChanged" xml:space="preserve"><value>Ce script a été modifié depuis l'analyse. L'IA lit la version actuelle ; les lignes des constats peuvent être décalées.</value></data>
+  <data name="Chat.OldConversation" xml:space="preserve"><value>Ce script a été modifié depuis le début de cette discussion : les anciennes réponses peuvent ne plus correspondre. L'IA lit la version actuelle.</value></data>
+  <data name="Chat.NoContent" xml:space="preserve"><value>L'IA répond seulement à partir des constats et de la description.</value></data>
+  <data name="Chat.SaveFailed" xml:space="preserve"><value>Discussion non enregistrée : {0}</value></data>
+  <data name="Chat.DeleteTitle" xml:space="preserve"><value>Effacer</value></data>
+  <data name="Chat.DeleteConfirm" xml:space="preserve"><value>Effacer définitivement cette discussion ? {0}</value></data>
+  <data name="Chat.Deleted" xml:space="preserve"><value>Discussion effacée.</value></data>
+  <data name="Settings.Chats" xml:space="preserve"><value>Discussions avec l'IA</value></data>
+  <data name="Settings.Tolerance" xml:space="preserve"><value>Tolérance aux questions hors sujet</value></data>
+  <data name="Settings.Tolerance.Strict" xml:space="preserve"><value>Strict</value></data>
+  <data name="Settings.Tolerance.Balanced" xml:space="preserve"><value>Équilibré</value></data>
+  <data name="Settings.Tolerance.Tolerant" xml:space="preserve"><value>Tolérant</value></data>
+  <data name="Settings.ToleranceHint.Strict" xml:space="preserve"><value>Seulement les questions sur le script ouvert et sa sécurité.</value></data>
+  <data name="Settings.ToleranceHint.Balanced" xml:space="preserve"><value>Aussi le développement, les bonnes pratiques et les référentiels de sécurité en général.</value></data>
+  <data name="Settings.ToleranceHint.Tolerant" xml:space="preserve"><value>Comme Équilibré, mais en cas de doute l'IA répond : seules les questions manifestement hors sujet sont refusées. Conseillé avec un petit modèle, qui juge parfois mal.</value></data>
+  <data name="Settings.DeleteChats" xml:space="preserve"><value>Effacer toutes les discussions…</value></data>
+  <data name="Settings.DeleteChatsConfirm" xml:space="preserve"><value>Effacer définitivement les {0} discussion(s) conservée(s), pour tous les scripts ?</value></data>
+  <data name="Settings.NoChats" xml:space="preserve"><value>Aucune discussion conservée.</value></data>
+  <data name="Settings.ChatsDeleted" xml:space="preserve"><value>Toutes les discussions sont effacées.</value></data>
 </root>

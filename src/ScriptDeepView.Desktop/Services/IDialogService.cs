@@ -1,3 +1,5 @@
+using ScriptDeepView.Desktop.ViewModels;
+
 namespace ScriptDeepView.Desktop.Services;
 
 /// <summary>Boîtes de dialogue du système, derrière une interface pour garder les vues-modèles testables.</summary>
@@ -17,6 +19,9 @@ public interface IDialogService
 
     /// <summary>Copie un texte dans le presse-papiers.</summary>
     Task CopyToClipboardAsync(string text);
+
+    /// <summary>Ouvre une discussion dans sa propre fenêtre, ou ramène au premier plan celle déjà ouverte. <paramref name="closed"/> est appelé à sa fermeture.</summary>
+    void ShowChat(ChatViewModel chat, Action closed);
 
     /// <summary>Fenêtre « À propos ».</summary>
     Task ShowAboutAsync();
@@ -48,6 +53,10 @@ public sealed class NullDialogService : IDialogService
     }
 
     public Task<bool> ConfirmAsync(string title, string message) => Task.FromResult(ConfirmResult);
+
+    public List<(ChatViewModel Chat, Action Closed)> Chats { get; } = [];
+
+    public void ShowChat(ChatViewModel chat, Action closed) => Chats.Add((chat, closed));
 
     public int AboutShown { get; private set; }
 

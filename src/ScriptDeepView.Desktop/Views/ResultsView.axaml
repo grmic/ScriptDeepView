@@ -101,6 +101,7 @@
           <StackPanel Spacing="4" DataContext="{Binding Selected}" x:DataType="vm:FindingRow">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{loc:Tr Results.Discuss}" Classes="accent" ToolTip.Tip="{loc:Tr Results.DiscussHelp}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).ChatAboutFindingCommand}" />
                 <Button Content="{loc:Tr Common.Copy}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).CopyPathCommand}" />
                 <Button Content="{loc:Tr Results.TeachLanguage}" Command="{Binding $parent[UserControl].((vm:ResultsViewModel)DataContext).TeachLanguageCommand}" Margin="0" />
               </StackPanel>
@@ -142,8 +143,9 @@
         <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
           <Button Content="{loc:Tr Results.CheckAll}" Command="{Binding CheckAllCommand}" />
           <Button Content="{loc:Tr Results.UncheckAll}" Command="{Binding UncheckAllCommand}" />
+          <Button Content="{loc:Tr Results.DiscussScript}" Classes="accent" ToolTip.Tip="{loc:Tr Results.DiscussHelp}" Command="{Binding ChatAboutScriptCommand}" />
         </StackPanel>
-        <DataGrid Grid.Row="1" ItemsSource="{Binding Scripts}" IsReadOnly="True" CanUserSortColumns="True" CanUserResizeColumns="True"
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Scripts}" SelectedItem="{Binding SelectedScript}" SelectionMode="Single" IsReadOnly="True" CanUserSortColumns="True" CanUserResizeColumns="True"
                   GridLinesVisibility="Horizontal" HeadersVisibility="Column">
           <DataGrid.Columns>
             <DataGridTemplateColumn Width="44" CanUserResize="False">

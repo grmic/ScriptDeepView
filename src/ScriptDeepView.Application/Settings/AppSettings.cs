@@ -38,6 +38,10 @@ public sealed record AiSettings
 
     /// <summary>Analyse par parties les scripts trop longs pour le contexte.</summary>
     public bool SplitLongScripts { get; init; } = true;
+
+    /// <summary>Sujets acceptés dans les discussions sur un script : strict, balanced ou tolerant.</summary>
+    [JsonConverter(typeof(ChatToleranceConverter))]
+    public ChatTolerance ChatTolerance { get; init; } = ChatTolerance.Tolerant;
 }
 
 /// <summary>
@@ -148,6 +152,29 @@ public sealed record AppSettings
 
     private static string[] Clean(IReadOnlyList<string>? values) =>
         [.. (values ?? []).Where(v => !string.IsNullOrWhiteSpace(v) && v.Length <= 4096).Select(v => v.Trim()).Distinct(StringComparer.Ordinal).Take(1000)];
+}
+
+/// <summary>Tolérance écrite en toutes lettres ; une valeur inconnue donne la valeur par défaut, sans perdre les autres réglages.</summary>
+internal sealed class ChatToleranceConverter : JsonConverter<ChatTolerance>
+{
+    public override ChatTolerance Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.String)
+        {
+            reader.Skip();
+            return ChatTolerance.Tolerant;
+        }
+
+        return reader.GetString()?.ToUpperInvariant() switch
+        {
+            "STRICT" => ChatTolerance.Strict,
+            "BALANCED" => ChatTolerance.Balanced,
+            _ => ChatTolerance.Tolerant,
+        };
+    }
+
+    public override void Write(Utf8JsonWriter writer, ChatTolerance value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.ToString().ToLowerInvariant());
 }
 
 /// <summary>Lecture et écriture du fichier de réglages.</summary>

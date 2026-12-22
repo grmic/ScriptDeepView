@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using ScriptDeepView.Desktop.Localization;
+using ScriptDeepView.Desktop.ViewModels;
 using ScriptDeepView.Desktop.Views;
 
 namespace ScriptDeepView.Desktop.Services;
@@ -36,6 +37,32 @@ public sealed class AvaloniaDialogService(Window owner) : IDialogService
 
     public Task<bool> ConfirmAsync(string title, string message) =>
         new ConfirmDialog(title, message, Loc.Get("Dialog.Yes"), Loc.Get("Dialog.No")).ShowDialog<bool>(owner);
+
+    private readonly Dictionary<ChatViewModel, ChatWindow> _chats = [];
+
+    public void ShowChat(ChatViewModel chat, Action closed)
+    {
+        if (_chats.TryGetValue(chat, out var open))
+        {
+            if (open.WindowState == WindowState.Minimized)
+            {
+                open.WindowState = WindowState.Normal;
+            }
+
+            open.Activate();
+            return;
+        }
+
+        // Sans propriétaire : la fenêtre principale peut passer devant pour consulter les constats.
+        var window = new ChatWindow { DataContext = chat };
+        _chats[chat] = window;
+        window.Closed += (_, _) =>
+        {
+            _chats.Remove(chat);
+            closed();
+        };
+        window.Show();
+    }
 
     public Task ShowAboutAsync() => new AboutWindow().ShowDialog(owner);
 

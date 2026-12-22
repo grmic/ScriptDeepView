@@ -122,6 +122,24 @@ Exemple de sortie :
   [Moyenne  ] 9        IA           Nom de fichier non cité dans find -exec
 ```
 
+## Discuter d'un script
+
+L'application de bureau ouvre une [discussion](interface-graphique.md#discussion) avec le modèle sur un script. À chaque question, le modèle reçoit le script relu sur le disque (secrets masqués, lignes numérotées), les constats avec vos statuts et commentaires, la description de l'IA, les échanges précédents et la question. Il ne peut que répondre : il n'a aucun outil, n'exécute rien et ne modifie rien.
+
+**Questions hors sujet.** Le modèle juge lui-même la question, selon la tolérance choisie dans **Paramètres** :
+
+| Tolérance | Questions acceptées |
+|---|---|
+| Strict | Le script ouvert, ses constats, sa sécurité, sa correction. |
+| Équilibré | Aussi le développement, les bonnes pratiques et les référentiels de sécurité (OWASP, CIS, NIST, MITRE ATT&CK) en général. |
+| Tolérant (par défaut) | Comme Équilibré, mais en cas de doute le modèle répond : seul ce qui est manifestement hors sujet est refusé. |
+
+Ce filtre n'est pas parfait, surtout avec un petit modèle : il peut laisser passer une question ou en refuser une bonne.
+
+**Longs scripts.** Le script et la discussion se partagent le [contexte](#contexte-et-longs-scripts). Si le script n'y tient pas, seuls les passages utiles sont envoyés : lignes citées (« ligne 120 »), constat discuté, passages contenant les mots de la question, lignes des constats, début du script. Citez une ligne ou un nom de fonction pour orienter le choix. Si la discussion devient trop longue, ses premiers échanges ne sont plus relus. Les deux cas sont signalés sous la réponse.
+
+**Mémoire.** Le modèle reste chargé entre deux questions. Il est libéré à la fermeture de la dernière discussion et avant un scan avec IA.
+
 ## Sécurité
 
 | Menace | Mesure |
@@ -129,6 +147,8 @@ Exemple de sortie :
 | Fuite du contenu des scripts | Adresses de bouclage seulement (`localhost`, `127.0.0.1`, `::1`) ; une autre machine exige `--ai-allow-remote` et un avertissement est affiché. Pas de redirection suivie. Proxy système ignoré pour les adresses locales. |
 | Fuite de secrets vers le modèle | Masquage avant l'envoi : motifs des règles de secrets, mots de passe et jetons nommés, jetons connus (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, JWT), identifiants dans les URL, clés privées. Seul le nom du fichier est transmis. |
 | Injection de consignes dans le script (« ignore les instructions… ») | Le script est encadré par une balise à identifiant aléatoire, que le script ne peut ni deviner ni fermer ; le prompt système impose de traiter ce contenu comme une donnée et de signaler toute tentative. La réponse du modèle n'est jamais exécutée et ne modifie pas les constats statiques. |
+| Script qui imite les marqueurs de conversation du modèle (`<\|im_start\|>system`…) | Marqueurs neutralisés dans tout contenu envoyé, pour les analyses comme pour les discussions. |
+| Secret collé dans une question ou un commentaire | Masqué avant l'envoi et l'enregistrement. |
 | Réponse hostile ou aberrante | Taille lue bornée (4 Mo), profondeur JSON limitée, valeurs inconnues écartées, textes tronqués et débarrassés des caractères de contrôle et bidirectionnels, numéros de ligne bornés, 30 constats au plus, avis acceptés seulement pour les règles transmises. |
 | Modèle téléchargé altéré | HTTPS uniquement, hôtes Hugging Face seulement (chaque redirection est vérifiée), SHA-256 vérifié, taille bornée, fichier temporaire supprimé en cas d'échec. |
 | Détournement de `nvidia-smi` | Recherché uniquement dans les dossiers absolus du `PATH`, jamais dans le dossier courant ; arguments fixes, délai de 5 s. |

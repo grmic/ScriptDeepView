@@ -70,9 +70,7 @@ public sealed class OpenAiCompatibleProvider : HttpLlmProvider
             ["stream"] = false,
             ["temperature"] = request.Temperature,
             ["max_tokens"] = request.MaxTokens,
-            ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = request.SystemPrompt },
-                new JsonObject { ["role"] = "user", ["content"] = request.UserPrompt }),
+            ["messages"] = new JsonArray([.. request.AllMessages().Select(m => new JsonObject { ["role"] = m.Role, ["content"] = m.Content })]),
         };
 
         if (useSchema && request.JsonSchema is { } schema)

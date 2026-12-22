@@ -125,6 +125,25 @@ public class HeadlessUiTests
                 Assert.NotEmpty(vm.Scan.Terminal.Lines);
                 Capture(window, screenshots, "8-terminal");
 
+                var chatRow = vm.Results.Findings.First(f => f.Path.EndsWith("install.sh", StringComparison.Ordinal));
+                var llm = new FakeLlmProvider(
+                    "La ligne 2 télécharge un script et l'exécute aussitôt avec les droits administrateur. Si le serveur ou la connexion est compromis, un attaquant contrôle la machine.\n\nTéléchargez le fichier, vérifiez son empreinte, puis lancez-le :\n```bash\ncurl -fsSLo i.sh https://example.org/i.sh\nsha256sum -c i.sh.sha256\nsudo bash i.sh\n```",
+                    "HORS_SUJET");
+                var chat = new ChatViewModel(env, new NullDialogService(), ChatTests.Engine(llm), new ChatRequest(chatRow.File, [], new AI.Analysis.ChatFinding(chatRow.RuleId, chatRow.Title, chatRow.Severity, chatRow.Line)));
+                await chat.LoadAsync();
+                var chatWindow = new ChatWindow { DataContext = chat };
+                chatWindow.Show();
+                await Settle();
+                chatWindow.KeyPressQwerty(Avalonia.Input.PhysicalKey.Enter, Avalonia.Input.RawInputModifiers.None);
+                await Settle(500);
+                Assert.Equal(2, chat.Messages.Count);
+                chat.KeepChats = true;
+                chat.Input = "Quelle est la meilleure recette de tarte ?";
+                await chat.SendCommand.ExecuteAsync(null);
+                await Settle();
+                Capture(chatWindow, screenshots, "11-discussion");
+                chatWindow.Close();
+
                 var about = new AboutWindow();
                 _ = about.ShowDialog(window);
                 await Settle();

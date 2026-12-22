@@ -31,6 +31,16 @@ public interface ILlmProvider
 /// <param name="SizeBytes">Taille sur disque, si connue.</param>
 public sealed record LlmModelInfo(string Id, int? ContextLength = null, long? SizeBytes = null);
 
+/// <summary>Auteur d'un message de conversation.</summary>
+public enum LlmRole
+{
+    User,
+    Assistant,
+}
+
+/// <summary>Message d'une conversation.</summary>
+public sealed record LlmMessage(LlmRole Role, string Content);
+
 /// <summary>Requête adressée au modèle.</summary>
 /// <param name="Model">Modèle à utiliser.</param>
 /// <param name="SystemPrompt">Consignes (localisées dans la langue de l'interface).</param>
@@ -52,6 +62,23 @@ public sealed record LlmRequest(
 {
     /// <summary>Reçoit la vitesse de génération pendant la réponse, si le fournisseur la connaît (moteur intégré).</summary>
     public IProgress<double>? Speed { get; init; }
+
+    /// <summary>Messages placés entre les consignes et <see cref="UserPrompt"/> (discussion).</summary>
+    public IReadOnlyList<LlmMessage> Conversation { get; init; } = [];
+
+    /// <summary>Reçoit le texte déjà généré, au fil de la réponse, si le fournisseur le permet (moteur intégré).</summary>
+    public IProgress<string>? PartialText { get; init; }
+
+    /// <summary>
+    /// Tous les messages dans l'ordre, consignes comprises, avec le nom de rôle attendu par les modèles. Les marqueurs de conversation
+    /// présents dans les contenus sont neutralisés.
+    /// </summary>
+    public IEnumerable<(string Role, string Content)> AllMessages() =>
+    [
+        ("system", SystemPrompt),
+        .. Conversation.Select(m => (m.Role == LlmRole.User ? "user" : "assistant", Analysis.ControlTokens.Neutralize(m.Content))),
+        ("user", Analysis.ControlTokens.Neutralize(UserPrompt)),
+    ];
 }
 
 /// <summary>Réponse du modèle.</summary>

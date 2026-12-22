@@ -25,6 +25,8 @@ ScriptDeepView lit des fichiers potentiellement malveillants. Son propre code es
 | Fichier binaire ou piégé | Fichiers contenant un octet nul écartés ; taille maximale. | `SecurityTests.Binary_content_is_rejected_by_decoder` |
 | Fuite du contenu des scripts vers un service d'IA | Adresses de bouclage seulement, sauf `--ai-allow-remote` ; pas de redirection ; secrets masqués avant l'envoi ; nom de fichier sans chemin ([détails](ia-locale.md#sécurité)). | `AiSecurityTests.*endpoints*`, `Redirects_are_not_followed`, `Secrets_are_redacted_before_sending` |
 | Injection de consignes dans le prompt par un script | Balise de données à identifiant aléatoire, neutralisée si elle apparaît dans le script ; consigne explicite au modèle. | `AiSecurityTests.Script_cannot_close_the_data_block_to_inject_instructions` |
+| Script qui imite les marqueurs de conversation du modèle pour se faire passer pour les consignes | Marqueurs neutralisés dans tout contenu envoyé. | `ChatTests.Script_cannot_impersonate_the_system_or_the_user` |
+| Discussion détournée par un script | Le modèle n'a aucun outil ; ses réponses sont affichées comme du texte, sans lien ni exécution. Rien n'est enregistré sans l'accord de l'utilisateur ; secrets masqués dans les questions. | `ChatTests.Nothing_is_saved_until_the_user_asks_*`, `Secrets_in_questions_*` |
 | Réponse hostile du modèle | Taille, profondeur, nombre de constats et longueurs bornés ; valeurs inconnues écartées ; caractères de contrôle supprimés. | `AiSecurityTests.Hostile_model_output_is_bounded_and_sanitized` |
 | Modèle téléchargé altéré | HTTPS, hôtes Hugging Face seulement à chaque redirection, SHA-256 vérifié, taille bornée, pas de fichier partiel laissé. | `AiSecurityTests.Download_*` |
 | Exécutable détourné (`nvidia-smi`) | Chemin absolu du `PATH` seulement, arguments fixes, délai. | `AiSecurityTests.Relative_path_entries_are_ignored_when_looking_for_nvidia_smi` |
@@ -35,6 +37,7 @@ ScriptDeepView lit des fichiers potentiellement malveillants. Son propre code es
 - Un secret d'un format inconnu, sans nom évocateur et de faible entropie (mot de passe court passé à une fonction maison, par exemple) peut ne pas être reconnu, donc ni signalé ni masqué.
 - La base SQLite contient les chemins et extraits de code : protégez-la comme le code lui-même.
 - Le masquage des secrets avant l'envoi à l'IA repose sur des motifs : un secret d'un format inconnu peut être transmis au modèle (local par défaut).
+- Les réponses d'une discussion conservée sont enregistrées telles quelles.
 - Un modèle peut se tromper ou être influencé par un script malveillant : ses constats sont des indications, jamais une preuve d'innocuité. Seuls les constats statiques décident du code de sortie.
 - L'ouverture des formats 7z et rar repose sur SharpCompress ; un défaut de cette bibliothèque reste possible. Les archives restent désactivées par défaut.
 - Avec `--archives`, le pire cas de mémoire est d'environ 512 Mo par fil d'analyse (voir [archives](archives.md)).

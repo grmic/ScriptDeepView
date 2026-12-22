@@ -261,7 +261,7 @@
   <data name="Results.DeleteCheckedConfirm" xml:space="preserve"><value>Remove {0} script(s), with all their findings, from the results of scan #{1}? The files themselves are not touched.</value></data>
   <data name="Results.DeletedChecked" xml:space="preserve"><value>{0} script(s) removed from the results.</value></data>
   <data name="History.DeleteAll" xml:space="preserve"><value>Delete all…</value></data>
-  <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Permanently delete all scans and AI descriptions? Your scripts, statuses, comments, learned languages and performance measurements are kept.</value></data>
+  <data name="History.DeleteAllConfirm" xml:space="preserve"><value>Permanently delete all scans and AI descriptions? Your scripts, statuses, comments, discussions, learned languages and performance measurements are kept.</value></data>
   <data name="History.DeletedAll" xml:space="preserve"><value>All results have been deleted.</value></data>
   <data name="Results.ExportSelectionOnly" xml:space="preserve"><value>Selection only</value></data>
   <data name="Results.ExportSelectionHelp" xml:space="preserve"><value>Limits the report to the checked findings and scripts.</value></data>
@@ -286,4 +286,53 @@
   <data name="Results.StatusFalsePositive" xml:space="preserve"><value>False positive</value></data>
   <data name="Results.Comment" xml:space="preserve"><value>Comment (saved automatically)</value></data>
   <data name="Results.AnnotationHelp" xml:space="preserve"><value>Status and comment are kept from one scan to the next as long as the code concerned does not change.</value></data>
+  <data name="Results.Discuss" xml:space="preserve"><value>Discuss…</value></data>
+  <data name="Results.DiscussScript" xml:space="preserve"><value>Discuss the selected script…</value></data>
+  <data name="Results.DiscussHelp" xml:space="preserve"><value>Opens a chat with the local AI about this script.</value></data>
+  <data name="Chat.Title" xml:space="preserve"><value>Chat: {0}</value></data>
+  <data name="Chat.You" xml:space="preserve"><value>You</value></data>
+  <data name="Chat.Ai" xml:space="preserve"><value>AI</value></data>
+  <data name="Chat.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Chat.Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Chat.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Chat.New" xml:space="preserve"><value>New chat</value></data>
+  <data name="Chat.Delete" xml:space="preserve"><value>Delete…</value></data>
+  <data name="Chat.Export" xml:space="preserve"><value>Export…</value></data>
+  <data name="Chat.ExportTitle" xml:space="preserve"><value>Export the chat</value></data>
+  <data name="Chat.NothingToExport" xml:space="preserve"><value>No answer to export.</value></data>
+  <data name="Chat.Saved" xml:space="preserve"><value>Saved chats</value></data>
+  <data name="Chat.Keep" xml:space="preserve"><value>Keep the chats about this script</value></data>
+  <data name="Chat.KeepHelp" xml:space="preserve"><value>Saves this chat and the next ones about this script in the local database. When unchecked, nothing new is saved; chats already kept stay until you delete them.</value></data>
+  <data name="Chat.Empty" xml:space="preserve"><value>Ask a question about this script, its findings, its security or best practices. The AI receives the script with its secrets masked, the findings and your comments. It only answers: it cannot run or modify anything.</value></data>
+  <data name="Chat.Placeholder" xml:space="preserve"><value>Your question (Enter to send, Shift+Enter for a new line)</value></data>
+  <data name="Chat.Reminder" xml:space="preserve"><value>A local model can be wrong, especially about details of standards (OWASP, CIS, NIST). Check its answers before changing a script.</value></data>
+  <data name="Chat.Tolerance" xml:space="preserve"><value>Tolerance for off-topic questions: {0} (can be changed in Settings)</value></data>
+  <data name="Chat.FindingQuestion" xml:space="preserve"><value>Explain the finding "{0}" (line {1}): what is the risk in this script, and how can it be fixed?</value></data>
+  <data name="Chat.Thinking" xml:space="preserve"><value>The AI is preparing its answer. The first question takes longer: the model is loading.</value></data>
+  <data name="Chat.ScanRunning" xml:space="preserve"><value>A scan is running. Ask your question once it has finished.</value></data>
+  <data name="Chat.Stopped" xml:space="preserve"><value>Answer stopped.</value></data>
+  <data name="Chat.Interrupted" xml:space="preserve"><value>[Answer interrupted]</value></data>
+  <data name="Chat.Cut" xml:space="preserve"><value>[Answer cut off: maximum length reached. Ask "continue" for the rest.]</value></data>
+  <data name="Chat.Speed" xml:space="preserve"><value>{0} tokens/s</value></data>
+  <data name="Chat.Partial" xml:space="preserve"><value>script too long: relevant passages only</value></data>
+  <data name="Chat.HistoryTrimmed" xml:space="preserve"><value>start of the chat not re-read</value></data>
+  <data name="Chat.ScriptChanged" xml:space="preserve"><value>This script was modified after the analysis. The AI reads the current version; the lines of the findings may be off.</value></data>
+  <data name="Chat.OldConversation" xml:space="preserve"><value>This script was modified after this chat started: earlier answers may no longer match. The AI reads the current version.</value></data>
+  <data name="Chat.NoContent" xml:space="preserve"><value>The AI answers only from the findings and the description.</value></data>
+  <data name="Chat.SaveFailed" xml:space="preserve"><value>Chat not saved: {0}</value></data>
+  <data name="Chat.DeleteTitle" xml:space="preserve"><value>Delete</value></data>
+  <data name="Chat.DeleteConfirm" xml:space="preserve"><value>Permanently delete this chat? {0}</value></data>
+  <data name="Chat.Deleted" xml:space="preserve"><value>Chat deleted.</value></data>
+  <data name="Settings.Chats" xml:space="preserve"><value>Chats with the AI</value></data>
+  <data name="Settings.Tolerance" xml:space="preserve"><value>Tolerance for off-topic questions</value></data>
+  <data name="Settings.Tolerance.Strict" xml:space="preserve"><value>Strict</value></data>
+  <data name="Settings.Tolerance.Balanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="Settings.Tolerance.Tolerant" xml:space="preserve"><value>Tolerant</value></data>
+  <data name="Settings.ToleranceHint.Strict" xml:space="preserve"><value>Only questions about the open script and its security.</value></data>
+  <data name="Settings.ToleranceHint.Balanced" xml:space="preserve"><value>Also development, best practices and security frameworks in general.</value></data>
+  <data name="Settings.ToleranceHint.Tolerant" xml:space="preserve"><value>Like Balanced, but when in doubt the AI answers: only clearly off-topic questions are refused. Recommended with a small model, whose judgement is sometimes poor.</value></data>
+  <data name="Settings.DeleteChats" xml:space="preserve"><value>Delete all chats…</value></data>
+  <data name="Settings.DeleteChatsConfirm" xml:space="preserve"><value>Permanently delete the {0} saved chat(s), for all scripts?</value></data>
+  <data name="Settings.NoChats" xml:space="preserve"><value>No saved chat.</value></data>
+  <data name="Settings.ChatsDeleted" xml:space="preserve"><value>All chats have been deleted.</value></data>
 </root>

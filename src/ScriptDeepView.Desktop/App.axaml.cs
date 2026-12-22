@@ -15,6 +15,8 @@ public sealed class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Les fenêtres de discussion se ferment avec la fenêtre principale.
+            desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             var window = new MainWindow();
             window.DataContext = new MainWindowViewModel(AppEnvironment.CreateDefault(), new AvaloniaDialogService(window));
             desktop.MainWindow = window;

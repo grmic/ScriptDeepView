@@ -40,6 +40,11 @@
 - Contexte du modèle réglable, avec la longueur lue et la mémoire estimée.
 - Analyse des longs scripts par parties, au choix de l'utilisateur.
 
+## 0.6.0 : discussion avec l'IA (terminée)
+
+- Discussion avec le modèle local sur un script ou un constat, avec tolérance réglable aux questions hors sujet.
+- Conservation des discussions au choix de l'utilisateur, par script ; relecture, export et effacement.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.
