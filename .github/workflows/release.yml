@@ -110,6 +110,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          # Le service Docker du runner n'est pas toujours démarré.
+          Start-Service docker
+          for ($i = 0; $i -lt 30; $i++) {
+            docker info *> $null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep 2
+          }
           $app = (Resolve-Path "out/sdv-${env:VERSION}-${env:RID}").Path
           docker run --rm --mount "type=bind,source=$app,target=C:\sdv" mcr.microsoft.com/windows/servercore:ltsc2025 cmd /c "(if exist C:\Windows\System32\msvcp140.dll exit 3) & C:\sdv\sdv.exe ai status"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
