@@ -108,7 +108,8 @@ public class PrioritiesTests
         var full = ReportFilter.Apply(report, includeFalsePositives: true);
         var html = HtmlReportWriter.Render(full);
         Assert.Contains("&lt;b&gt;tests&lt;/b&gt;", html, StringComparison.Ordinal);
-        Assert.True(html.IndexOf("/prod/", StringComparison.Ordinal) < html.IndexOf("/tests/", StringComparison.Ordinal));
+        var slashes = html.Replace('\\', '/');
+        Assert.True(slashes.IndexOf("/prod/", StringComparison.Ordinal) < slashes.IndexOf("/tests/", StringComparison.Ordinal));
         using var sarif = JsonDocument.Parse(SarifReportWriter.Render(full));
         var suppressed = Assert.Single(sarif.RootElement.GetProperty("runs")[0].GetProperty("results").EnumerateArray(), r => r.TryGetProperty("suppressions", out _));
         Assert.Equal("<b>tests</b>", suppressed.GetProperty("suppressions")[0].GetProperty("justification").GetString());
