@@ -1,5 +1,170 @@
 # ScriptDeepView
 
+**English** · [Français](#scriptdeepview-français)
+
+ScriptDeepView finds every script in the locations you choose, then, for each one:
+
+- identifies the **language** and estimates the minimum **version** it needs;
+- analyses it from a **security** standpoint (dynamic execution, download-and-execute, disabled protections…);
+- detects **secrets**: passwords, API keys and tokens, connection strings, private keys. Their values are masked everywhere;
+- spots **buggy or inefficient code**;
+- writes a **description of what it does** and gives a second opinion using a **local AI**: built-in engine (llama.cpp, Metal on Apple Silicon, Vulkan on NVIDIA or AMD graphics cards), Ollama or LM Studio, with a model recommended for your machine;
+- **learns** the languages you specify for scripts it does not recognise.
+
+Results are stored in a **SQLite** database, which keeps the scan history. A file whose content has not changed is not analysed again.
+
+Written in C# / .NET 10, compatible with **Windows**, **macOS Apple Silicon** and **Linux**. The interface is available in French and English, and designed to support other languages.
+
+> Status: **stage 3** complete: desktop application and HTML/SARIF reports, on top of the local AI (stage 2) and the foundation (discovery, detection, YAML rules, secrets, archives, SQLite, command line). See the [roadmap](docs/feuille-de-route.md).
+
+> The detailed documentation in [`docs/`](docs) is currently in French only.
+
+![Desktop application: Results screen (French interface)](docs/images/2-resultats.png)
+
+## Supported languages
+
+PowerShell, Bash, sh, zsh, Python, JavaScript, TypeScript, Batch (cmd), VBScript, Perl, Ruby, PHP, Lua, AppleScript, AutoIt, AutoHotkey, fish, csh/tcsh, Tcl, Awk, sed, Groovy and R.
+Detection combines the shebang, the extension and, for files without an extension, content heuristics ([details](docs/detection-langages.md)).
+
+## Quick start
+
+Prerequisite: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+The command line is in French by default: add `--lang en`, or set the `SDV_LANG=en` environment variable, to use it in English.
+
+```bash
+git clone https://github.com/grmic/ScriptDeepView.git
+cd ScriptDeepView
+dotnet build -c Release
+
+# Scan a folder (unlimited depth)
+dotnet run --project src/ScriptDeepView.Cli -c Release -- scan ~/scripts
+
+# Limit the depth, look inside archives, show only serious findings
+dotnet run --project src/ScriptDeepView.Cli -c Release -- scan /opt /srv/deploy --depth 2 --archives -s High
+
+# With the local AI: show the hardware and the recommended model, install it, scan
+dotnet run --project src/ScriptDeepView.Cli -c Release -- ai status
+dotnet run --project src/ScriptDeepView.Cli -c Release -- ai download
+dotnet run --project src/ScriptDeepView.Cli -c Release -- scan ~/scripts --ai
+
+# Specify the language of an unrecognised script (remembered for later scans)
+dotnet run --project src/ScriptDeepView.Cli -c Release -- lang set ~/tools/deploy Ruby
+
+# History, and showing a past scan again
+dotnet run --project src/ScriptDeepView.Cli -c Release -- history
+dotnet run --project src/ScriptDeepView.Cli -c Release -- show 3 --json report.json
+```
+
+Desktop application ([guide](docs/interface-graphique.md)):
+
+```bash
+dotnet run --project src/ScriptDeepView.Desktop -c Release
+# or, on macOS Apple Silicon, build ScriptDeepView.app into dist/macos:
+build/macos-app.sh
+```
+
+Reports and comparison:
+
+```bash
+sdv show 3 --html report.html --sarif report.sarif
+sdv diff 3 4
+```
+
+To build a self-contained `sdv` executable:
+
+```bash
+# Windows x64, macOS Apple Silicon, Linux x64
+dotnet publish src/ScriptDeepView.Cli -c Release -r win-x64   --self-contained -o dist/win-x64
+dotnet publish src/ScriptDeepView.Cli -c Release -r osx-arm64 --self-contained -o dist/osx-arm64
+dotnet publish src/ScriptDeepView.Cli -c Release -r linux-x64 --self-contained -o dist/linux-x64
+```
+
+For each release published on GitHub, these executables and the desktop application are built and attached to the release automatically ([details](docs/developpement.md#publier-une-release)).
+
+Sample output (with `--lang en`):
+
+```text
+/home/alice/scripts/install.sh
+  Bash 4.0+ · 8 lines
+  [Critical ] 3:1      SDV-SH-001   Remote script executed directly (curl | sh)
+             curl -fsSL https://example.org/install.sh | sudo bash
+             → Download to a file, verify hash or signature, then execute.
+  [High     ] 4:1      SDV-SH-004   rm -r on a path built from a variable
+             rm -rf "$TARGET/"
+             → Guard with ${VAR:?} to fail if the variable is empty (otherwise / may be erased).
+```
+
+All commands and options: [docs/utilisation-cli.md](docs/utilisation-cli.md).
+
+To add your own rules, drop a YAML file into your personal rules folder, or pass `--rules <folder>` ([format](docs/regles-yaml.md)).
+
+## Main features
+
+| Feature | Details |
+|---|---|
+| Parallel discovery | Several locations scanned in parallel, **configurable depth** globally (`--depth`) or per folder (`--depth-for`), exclusions by folder name or glob pattern, maximum file size. |
+| Archives (optional) | zip, 7z, tar, tar.gz/tgz, bz2, xz, rar, jar, nupkg, whl… including nested ones, read **in memory** with safeguards against decompression bombs ([details](docs/archives.md)). |
+| 117 static rules | Security, bugs and performance, with severity, line, excerpt and suggested fix ([catalogue](docs/regles.md)). |
+| YAML rules | One file per language in [`rules/`](rules), plus your own rule folders, validated on load ([format](docs/regles-yaml.md)). |
+| Secrets | Passwords, GitHub, GitLab, Slack, OpenAI, Anthropic, Stripe, Google, AWS or Azure tokens, connection strings, credentials in URLs, JWTs, private keys, high-entropy strings. Values are masked in the database, the console and the reports. |
+| Local AI (optional) | Description of each script, overall risk, additional findings, opinion on each static finding. Built-in engine, Ollama or LM Studio; model recommended according to memory and GPU; nothing leaves the machine; secrets masked before being sent to the model ([details](docs/ia-locale.md)). |
+| Chat with the AI | Ask the local model about a script or a finding, in the desktop application; adjustable tolerance for off-topic questions; conversations kept only if you choose to ([details](docs/ia-locale.md#discuter-dun-script)). |
+| Language learning | `sdv lang set <file> <language>`: the correction then applies to the same content, the same extension or the same interpreter, and to similar content ([details](docs/apprentissage-langages.md)). |
+| SQLite | Scans, files, findings, AI analyses and language corrections; reuse based on SHA-256 hashes ([details](docs/stockage.md)). |
+| Desktop application | Avalonia (Windows, macOS, Linux): locations and depths, options, progress, filterable findings, script excerpt, history and comparison, rules, AI, languages ([guide](docs/interface-graphique.md)). |
+| Reports | Coloured console, JSON, self-contained script-free **HTML**, **SARIF 2.1.0** (GitHub code scanning…), comparison of two scans (`sdv diff`). Configurable exit code for continuous integration (`--fail-on`) ([details](docs/rapports.md)). |
+| Multilingual | Texts in `.resx` files, French by default ([add a language](docs/localisation.md)). |
+
+## Architecture
+
+```text
+src/
+  ScriptDeepView.Core          Model, discovery, language/version detection, archives, localisation
+  ScriptDeepView.Analyzers     Rule engine, YAML loading, secret masking
+  ScriptDeepView.AI            Ollama / LM Studio providers, hardware, model recommendation and download, prompts
+  ScriptDeepView.AI.Embedded   Built-in engine (LLamaSharp, GGUF models, Metal)
+  ScriptDeepView.Storage       EF Core + SQLite, migrations
+  ScriptDeepView.Application   Scan orchestration and reports, with no user interface dependency
+  ScriptDeepView.Cli           "sdv" command line
+  ScriptDeepView.Desktop       Desktop application (Avalonia, MVVM)
+rules/                         Bundled rules (YAML, one file per language + secrets)
+tests/
+  ScriptDeepView.Tests         Unit, integration and security tests (xUnit v3)
+```
+
+The core does not depend on any user interface: the CLI, the desktop application (Avalonia) and a possible future **web interface** (ASP.NET Core / Blazor) all call the same `ScanService`. See [docs/architecture.md](docs/architecture.md).
+
+## Security
+
+ScriptDeepView treats the scripts it analyses as **hostile**: it never executes them, never modifies them, extracts nothing to disk and neutralises control sequences before display. The code is checked by the .NET security analysers (`All` mode, warnings treated as errors), the NuGet dependency audit, CodeQL and a dedicated set of security tests. See [docs/securite.md](docs/securite.md).
+
+## Documentation
+
+These pages are in French.
+
+- [Architecture](docs/architecture.md)
+- [Desktop application](docs/interface-graphique.md)
+- [Using the command line](docs/utilisation-cli.md)
+- [HTML, JSON and SARIF reports, comparison](docs/rapports.md)
+- [Language and version detection](docs/detection-langages.md)
+- [Rule catalogue](docs/regles.md)
+- [Writing YAML rules](docs/regles-yaml.md)
+- [Archives](docs/archives.md)
+- [SQLite storage](docs/stockage.md)
+- [Local AI analysis](docs/ia-locale.md)
+- [Language learning](docs/apprentissage-langages.md)
+- [Security and security tests](docs/securite.md)
+- [Localisation](docs/localisation.md)
+- [Development: build, test, add a rule](docs/developpement.md)
+- [Roadmap](docs/feuille-de-route.md)
+
+---
+
+# ScriptDeepView (français)
+
+[English](#scriptdeepview) · **Français**
+
 ScriptDeepView découvre tous les scripts présents dans les emplacements choisis, puis, pour chacun :
 
 - identifie le **langage** et estime sa **version** minimale ;
