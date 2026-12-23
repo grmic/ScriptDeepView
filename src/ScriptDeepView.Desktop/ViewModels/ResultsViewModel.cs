@@ -172,6 +172,16 @@ public sealed partial class ResultsViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? CountText { get; set; }
 
+    /// <summary>Message affiché à la place du tableau des constats quand les filtres n'en laissent aucun.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanShowScripts))]
+    public partial string? EmptyText { get; set; }
+
+    public bool CanShowScripts => EmptyText is not null && Scripts.Count > 0;
+
+    [RelayCommand]
+    private void ShowScripts() => SelectedTab = 1;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyCanExecuteChangedFor(nameof(CopyPathCommand))]
@@ -380,6 +390,16 @@ public sealed partial class ResultsViewModel : ViewModelBase
     {
         var hidden = ShowFalsePositives ? 0 : _all.Count(r => r.Annotation.IsFalsePositive);
         CountText = Loc.Format("Results.Count", Findings.Count, _all.Count);
+        var fromAi = _all.Count(r => r.FromAi);
+        if (fromAi > 0)
+        {
+            // L'en-tête et les pastilles ne comptent que les règles.
+            CountText += " (" + Loc.Format("Results.CountSources", _all.Count - fromAi, fromAi) + ")";
+        }
+
+        EmptyText = Report is null || Findings.Count > 0 ? null
+            : Scripts.Count > 0 ? Loc.Format("Results.NoFindingButScripts", Scripts.Count)
+            : Loc.Get("Results.NoFinding");
         if (hidden > 0)
         {
             CountText += " · " + Loc.Format("Results.HiddenFalsePositives", hidden);

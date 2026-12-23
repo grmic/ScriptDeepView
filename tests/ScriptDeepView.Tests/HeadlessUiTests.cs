@@ -182,6 +182,16 @@ public class HeadlessUiTests
                 Assert.Single(grid.SelectedItems);
                 await Settle();
                 Capture(window, screenshots, "2-resultats");
+                var selected = vm.Results.Selected;
+                vm.Results.MinSeverity = vm.Results.SeverityChoices[^1];
+                vm.Results.Category = vm.Results.CategoryChoices[^1];
+                await Settle();
+                Assert.NotNull(vm.Results.EmptyText);
+                Capture(window, screenshots, "2c-aucun-constat");
+                vm.Results.MinSeverity = vm.Results.SeverityChoices[0];
+                vm.Results.Category = vm.Results.CategoryChoices[0];
+                vm.Results.Selected = selected;
+                await Settle();
 
                 var tabs = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<TabControl>().Single();
                 tabs.SelectedIndex = 1;

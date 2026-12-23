@@ -30,4 +30,5 @@ public enum ScriptLanguage
     CSharp,
     C,
     Rust,
+    Cpp,
 }

@@ -43,8 +43,8 @@ Les emplacements et les options sont mémorisés d'une session à l'autre.
 
 ![Écran Résultats](images/2-resultats.png)
 
-- Synthèse du scan : nombre de fichiers et de constats par gravité, fournisseur et modèle d'IA utilisés.
-- **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA, constats écartés (faux positifs et règles ignorées, masqués par défaut). Les colonnes se trient d'un clic.
+- Synthèse du scan : nombre de fichiers et de constats des règles par gravité (ceux de l'IA sont comptés à part, au-dessus du tableau), fournisseur et modèle d'IA utilisés.
+- **Filtres** : texte (chemin, règle, titre, extrait), gravité minimale, famille (sécurité, bug, performance), langage, constats proposés par l'IA, constats écartés (faux positifs et règles ignorées, masqués par défaut). Si aucun constat ne correspond, un message indique combien de scripts correspondent et **Afficher les scripts** ouvre leur onglet. Les colonnes se trient d'un clic.
 - **Détail** du constat sélectionné : chemin complet, règle, extrait, correction proposée, avis de l'IA sur ce constat, **description de la fonction du script** par l'IA, et **extrait du fichier** autour de la ligne concernée (secrets masqués). Le fichier est relu sur le disque pour l'extrait : un avertissement s'affiche s'il a changé depuis le scan.
 - **Statut et commentaire** : « À vérifier », « Positif » ou « Faux positif », avec un commentaire libre, enregistrés automatiquement. Ils sont conservés d'un scan à l'autre tant que le code concerné ne change pas ([détails](stockage.md#statuts-et-commentaires)). Un faux positif reste affiché jusqu'au prochain filtre, pour pouvoir le commenter.
 - **Risque** : l'onglet **Scripts** donne à chaque script un score de 0 à 100 et met les plus risqués en tête ([calcul](rapports.md#score-de-risque)). Il suit vos avis immédiatement. **Voir ses constats** affiche ceux du script sélectionné.

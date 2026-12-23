@@ -54,10 +54,9 @@ public sealed partial class LanguageDetector
         var ext = Path.GetExtension(path);
         if (!string.IsNullOrEmpty(ext) && LanguageCatalog.Extensions.TryGetValue(ext, out var fromExt))
         {
-            // Un en-tête .h peut aussi être du C++ ou de l'Objective-C, qui ne sont pas pris en charge.
-            return fromExt == ScriptLanguage.C && ext.Equals(".h", StringComparison.OrdinalIgnoreCase) && IsCppOrObjectiveC(content)
-                ? LanguageDetection.Unknown
-                : new LanguageDetection(fromExt, 0.9, DetectionMethod.Extension);
+            // Un en-tête .h peut aussi être du C++, ou de l'Objective-C qui n'est pas pris en charge.
+            var language = ext.Equals(".h", StringComparison.OrdinalIgnoreCase) ? RefineC(content) : fromExt;
+            return language == ScriptLanguage.Unknown ? LanguageDetection.Unknown : new LanguageDetection(language, 0.9, DetectionMethod.Extension);
         }
 
         // Fichier texte générique sans shebang connu : pas d'heuristique de contenu (trop de faux positifs).
@@ -90,23 +89,36 @@ public sealed partial class LanguageDetector
 
         var ordered = scores.OrderByDescending(kv => kv.Value).ToList();
         var best = ordered[0];
-        if (best.Value < 6 || (best.Key == ScriptLanguage.C && IsCppOrObjectiveC(content)))
+        var winner = best.Key == ScriptLanguage.C ? RefineC(content) : best.Key;
+        if (best.Value < 6 || winner == ScriptLanguage.Unknown)
         {
             return LanguageDetection.Unknown;
         }
 
         var second = ordered.Count > 1 ? ordered[1].Value : 0;
         var confidence = Math.Clamp(0.4 + ((best.Value - second) / (double)(best.Value + 10)), 0.4, 0.8);
-        return new LanguageDetection(best.Key, Math.Round(confidence, 2), DetectionMethod.Content);
+        return new LanguageDetection(winner, Math.Round(confidence, 2), DetectionMethod.Content);
     }
 
     /// <summary>
-    /// Syntaxe propre au C++ ou à l'Objective-C. Le bloc <c>#ifdef __cplusplus</c> des en-têtes C (<c>extern "C" {</c>) n'en est pas une.
+    /// Départage le C, le C++ et l'Objective-C (<see cref="ScriptLanguage.Unknown"/>, non pris en charge) pour un contenu qui ressemble à du C.
+    /// Les blocs <c>#ifdef __cplusplus</c> des en-têtes C (<c>extern "C" {</c>) ne comptent pas.
     /// </summary>
-    private static bool IsCppOrObjectiveC(string content) =>
-        CppIdioms().IsMatch(content.Length > 65_536 ? content[..65_536] : content);
+    private static ScriptLanguage RefineC(string content)
+    {
+        var sample = CplusplusBlock().Replace(content.Length > 65_536 ? content[..65_536] : content, string.Empty);
+        return ObjectiveCIdioms().IsMatch(sample) ? ScriptLanguage.Unknown
+            : CppIdioms().IsMatch(sample) ? ScriptLanguage.Cpp
+            : ScriptLanguage.C;
+    }
 
-    [GeneratedRegex(@"^[ \t]*(using\s+namespace\s+\w|(inline\s+)?namespace(\s+[\w:]+)?\s*\{?\s*$|template\s*<|(public|private|protected)\s*:|class\s+\w[\w\s]*([:{]|$)|#\s*include\s*<[a-z_]+>|@(interface|protocol|class|end)\b|#\s*import\s*[<""])|\bstd::\w", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^[ \t]*#[ \t]*if(def)?\b[^\n]*__cplusplus(?:(?!^[ \t]*#[ \t]*(else|elif|endif)\b)[\s\S])*", RegexOptions.Multiline)]
+    private static partial Regex CplusplusBlock();
+
+    [GeneratedRegex(@"^[ \t]*(@(interface|protocol|class|end|implementation)\b|#\s*import\s*[<""])", RegexOptions.Multiline)]
+    private static partial Regex ObjectiveCIdioms();
+
+    [GeneratedRegex(@"^[ \t]*(using\s+namespace\s+\w|(inline\s+)?namespace(\s+[\w:]+)?\s*(\{|$)|template\s*<|(public|private|protected)\s*:|class\s+\w[\w\s]*([:{]|$)|#\s*include\s*<[a-z_]+>)|\bstd::\w", RegexOptions.Multiline)]
     private static partial Regex CppIdioms();
 
     [GeneratedRegex(@"^\s*(using\s+(static\s+)?[A-Z][\w.]*\s*;|namespace\s+[\w.]+\s*[;{]?\s*$|(public|internal)\s+(static\s+|sealed\s+|abstract\s+|partial\s+)*(class|struct|record|interface|enum)\s+\w+|#:(package|sdk|property|project)\s)|\bConsole\.Write(Line)?\(", RegexOptions.Multiline)]

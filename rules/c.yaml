@@ -1,4 +1,4 @@
-# Règles d'analyse de ScriptDeepView — C (certaines règles valent aussi pour C# et Rust).
+# Règles d'analyse de ScriptDeepView — C et C++ (certaines règles valent aussi pour C# et Rust).
 # Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
 version: 1
 rules:
@@ -6,7 +6,7 @@ rules:
   - id: SDV-C-001
     category: security
     severity: critical
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])gets\s*\(\s*(?!void\b|char\b)\w'
     title:
       fr: 'gets() : débordement de tampon impossible à éviter'
@@ -18,7 +18,7 @@ rules:
   - id: SDV-C-002
     category: security
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])(strcpy|strcat|wcscpy|wcscat|stpcpy|lstrcpy[AW]?|lstrcat[AW]?|_tcscpy|_tcscat)\s*\(\s*(?!(const|char|wchar_t|void|LP\w+)\b)[^,;]+,(?!\s*(L?"|_T\())|(?<![\w.>])v?sprintf\s*\(\s*(?!(const|char)\b)[^,;]+,\s*"[^"]*%[-+ #0]*\d*l?s'
     title:
       fr: 'Copie de texte sans limite de taille (strcpy, strcat, sprintf %s)'
@@ -30,7 +30,7 @@ rules:
   - id: SDV-C-003
     category: security
     severity: high
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])[fs]?w?scanf(_s)?\s*\([^"]*"([^"%]|%[^s\["])*%(l?s|l?\[)'
     exclude-line: 'scanf_s'
     title:
@@ -43,7 +43,7 @@ rules:
   - id: SDV-C-004
     category: security
     severity: high
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])(v?printf|(fprintf|dprintf|syslog)\s*\([^,"]+,|v?sprintf\s*\([^,"]+,|snprintf\s*\([^,"]+,[^,"]+,)\s*\(?\s*(?![A-Z][A-Z0-9_]*\s*\))(?!(const|char|void|__VA_ARGS__)\b)[a-z_]\w*(\[[^\]]*\]|->\w+|\.\w+)*\s*\)\s*;'
     title:
       fr: 'Chaîne de format fournie par une variable'
@@ -55,7 +55,7 @@ rules:
   - id: SDV-C-005
     category: security
     severity: high
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])(system|_wsystem|popen|_popen|WinExec|ShellExecute(Ex)?[AW]?)\s*\(\s*(?!(const|char|void|NULL|FILE|LP\w+|HWND)\b)(?!0\s*\))(?![A-Z][A-Z0-9_]*\s*[,)])[A-Za-z_&]'
     exclude-line: '^\s*#\s*define\b|/[/*].*\b(system|popen)\s*\('
     title:
@@ -68,7 +68,7 @@ rules:
   - id: SDV-C-006
     category: security
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])(mktemp|tmpnam|tmpnam_r|tempnam|_mktemp|_tempnam)\s*\(\s*(?!(char|const)\b)'
     title:
       fr: 'Nom de fichier temporaire prévisible (mktemp, tmpnam)'
@@ -80,9 +80,9 @@ rules:
   - id: SDV-C-007
     category: security
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '\b(MD5|SHA1|DES|RC4)(_Init|_Update|_Final|_set_key|_ecb_encrypt|_ncbc_encrypt)?\s*\(\s*(?!(const|unsigned|void)\b)\w|\bEVP_(md5|sha1|rc4|des_\w+|\w+_ecb)\s*\(\s*\)|\bCALG_(MD5|SHA1|RC4|DES)\b'
-    exclude-line: '^\s*#\s*define\b|\bcase\b'
+    exclude-line: '^\s*#\s*define\b|\bcase\b|\bvoid\s+(MD5|SHA1|DES|RC4)\w*\s*\('
     title:
       fr: 'Algorithme cryptographique faible (MD5, SHA-1, DES, RC4, ECB)'
       en: 'Weak cryptographic algorithm (MD5, SHA-1, DES, RC4, ECB)'
@@ -93,7 +93,7 @@ rules:
   - id: SDV-C-008
     category: security
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?i)(password|passwd|secret|token|salt|nonce|otp|session_?id)\w*(\s*\[[^\]]*\])?\s*[|^+]?=[^=].*\b(rand|random|rand_r|lrand48)\s*\('
     title:
       fr: 'Valeur secrète tirée avec rand() (prévisible)'
@@ -105,7 +105,7 @@ rules:
   - id: SDV-C-009
     category: security
     severity: high
-    languages: [C, CSharp, Rust]
+    languages: [C, Cpp, CSharp, Rust]
     pattern: '\b(VirtualAllocEx|VirtualProtectEx|WriteProcessMemory|CreateRemoteThread(Ex)?|NtCreateThreadEx|NtUnmapViewOfSection|ZwUnmapViewOfSection|QueueUserAPC|RtlCreateUserThread|NtWriteVirtualMemory)\s*\('
     title:
       fr: 'Injection de code dans un autre processus'
@@ -117,7 +117,7 @@ rules:
   - id: SDV-C-010
     category: security
     severity: high
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '\bSSL_VERIFY_NONE\b|\bCURLOPT_SSL_VERIFY(PEER|HOST)\s*,\s*(0L?|FALSE|false)\b'
     exclude-line: '[=!]=\s*SSL_VERIFY_NONE|#\s*define|\bcase\b'
     title:
@@ -130,7 +130,7 @@ rules:
   - id: SDV-C-011
     category: security
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])f?chmod(at)?\s*\([^;]*,\s*0?[0-7]?[0-7][0-7][2367]\s*[,)]|(?<![\w.>])umask\s*\(\s*0+\s*\)'
     title:
       fr: 'Fichier modifiable par tous (chmod 0777 ou 0666, umask(0))'
@@ -142,7 +142,7 @@ rules:
   - id: SDV-C-012
     category: security
     severity: high
-    languages: [C, CSharp, Rust]
+    languages: [C, Cpp, CSharp, Rust]
     pattern: '"(/usr)?(/bin/)(ba|z|da|k)?sh"|"(cmd|powershell|pwsh)(\.exe)?"'
     require-file: '\A(?=[\s\S]*(\bconnect\s*\(\s*\w+\s*,|\bnew\s+TcpClient\b|\bTcpStream::connect\b|\bWSAConnect\s*\())(?=[\s\S]*(\bdup2\s*\(|\bhStdInput\b|\bRedirectStandardInput\b|\bStdio::piped\b|\bfrom_raw_fd\b))'
     title:
@@ -155,7 +155,7 @@ rules:
   - id: SDV-C-013
     category: bug
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '\b(if|while)\s*\(\s*[A-Za-z_][\w.]*(->\w+)*\s*=\s*(\d+|0x[0-9a-fA-F]+|NULL|true|false|TRUE|FALSE)\s*\)'
     title:
       fr: 'Affectation dans une condition (= au lieu de ==)'
@@ -167,7 +167,7 @@ rules:
   - id: SDV-C-014
     category: bug
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])([A-Za-z_]\w*((->|\.)\w+)*)\s*=\s*(\([^)]*\)\s*)?realloc\s*\(\s*\1\s*,'
     title:
       fr: 'realloc affecté au même pointeur (fuite de mémoire en cas d''échec)'
@@ -179,7 +179,7 @@ rules:
   - id: SDV-C-015
     category: bug
     severity: high
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>*])\*?\s*([A-Za-z_]\w*)\s*=\s*(\([^)]*\)\s*)?(malloc\s*\(|calloc\s*\([^;]*,)\s*sizeof\s*\(?\s*\1\s*\)'
     title:
       fr: 'Taille du pointeur au lieu de la taille de l''objet (sizeof)'
@@ -191,7 +191,7 @@ rules:
   - id: SDV-C-016
     category: bug
     severity: low
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '\bwhile\s*\(\s*!\s*feof\s*\('
     title:
       fr: 'Boucle while (!feof(f)) : dernière lecture traitée en double'
@@ -203,7 +203,7 @@ rules:
   - id: SDV-C-017
     category: bug
     severity: medium
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '^\s*(else\s+)?if\s*\((?>[^()]|\((?>[^()]|\([^()]*\))*\))*\)\s*;\s*(/[/*].*)?$'
     title:
       fr: 'if suivi d''un point-virgule : la condition ne sert à rien'
@@ -215,7 +215,7 @@ rules:
   - id: SDV-C-018
     category: bug
     severity: low
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])strncpy\s*\([^;]*,\s*sizeof\s*(\(\s*[\w.>-]+\s*\)|\w[\w.>-]*)\s*\)'
     exclude-line: 'strncpy\s*\([^,]+,\s*"'
     title:
@@ -228,7 +228,7 @@ rules:
   - id: SDV-C-019
     category: bug
     severity: info
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '(?<![\w.>])ato(i|l|ll|f)\s*\(\s*(?!(const|char)\b)'
     title:
       fr: 'atoi ne signale pas les nombres invalides'
@@ -240,7 +240,7 @@ rules:
   - id: SDV-C-020
     category: performance
     severity: low
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '\bfor\s*\([^;]*;[^;]*[<>=]\s*(\(\w+\)\s*)?strlen\s*\(|\bwhile\s*\([^;]*<=?\s*(\(\w+\)\s*)?strlen\s*\('
     title:
       fr: 'strlen recalculé à chaque tour de boucle'
@@ -252,7 +252,7 @@ rules:
   - id: SDV-C-021
     category: performance
     severity: low
-    languages: [C]
+    languages: [C, Cpp]
     pattern: '\bwhile\s*\(\s*(1|true)\s*\)\s*;|\bfor\s*\(\s*;\s*;\s*\)\s*;'
     skip-if-file: '\}\s*while\s*\(\s*(1|true)\s*\)\s*;'
     title:

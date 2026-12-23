@@ -51,7 +51,7 @@ sdv rules --validate ./mes-regles/
 | `id` | oui | Identifiant unique : 2 à 5 segments en majuscules et chiffres séparés par des tirets (`SDV-PY-001`, `ACME-SEC-12`). Une règle personnelle ne peut pas reprendre l'identifiant d'une règle livrée : désactivez l'originale (`disable`) et créez-en une autre. |
 | `category` | oui | `security`, `bug` ou `performance`. |
 | `severity` | oui | `info`, `low`, `medium`, `high` ou `critical`. |
-| `languages` | non | Liste parmi `PowerShell`, `Bash`, `Sh`, `Zsh`, `Python`, `JavaScript`, `TypeScript`, `Batch`, `VBScript`, `Perl`, `Ruby`, `Php`, `Lua`, `AppleScript`, `AutoIt`, `AutoHotkey`, `Fish`, `Csh`, `Tcl`, `Awk`, `Sed`, `Groovy`, `R`, `CSharp`, `C`, `Rust`. Absent = tous. |
+| `languages` | non | Liste parmi `PowerShell`, `Bash`, `Sh`, `Zsh`, `Python`, `JavaScript`, `TypeScript`, `Batch`, `VBScript`, `Perl`, `Ruby`, `Php`, `Lua`, `AppleScript`, `AutoIt`, `AutoHotkey`, `Fish`, `Csh`, `Tcl`, `Awk`, `Sed`, `Groovy`, `R`, `CSharp`, `C`, `Cpp`, `Rust`. Absent = tous. |
 | `type` | non | `regex` (défaut), `missing` ou `builtin`. |
 | `pattern` | `regex`, `missing` | Expression régulière .NET. Pour `regex` : évaluée sur chaque ligne. Pour `missing` : la règle se déclenche si le motif est **absent** du fichier. |
 | `ignore-case` | non | Ignore la casse (`false` par défaut ; on peut aussi écrire `(?i)` dans le motif). |

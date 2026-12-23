@@ -6,7 +6,7 @@ Les identifiants sont stables : un identifiant supprimé n'est jamais réutilis�
 
 Colonne « Type » : *motif* = expression régulière ligne à ligne ; *absence* = signale l'absence d'un motif dans le fichier ; *C#* = logique particulière implémentée en C# ; *secret* = le motif sert aussi à masquer les secrets dans tous les extraits.
 
-171 règles livrées.
+186 règles livrées.
 
 
 ## Secrets (tous langages)
@@ -27,7 +27,7 @@ Fichier : [`rules/secrets.yaml`](../rules/secrets.yaml)
 | `SDV-GEN-012` | Sécurité | Moyenne | tous | C# | Chaîne à forte entropie (clé ou jeton probable) | Vérifier s'il s'agit d'un secret ; si oui, le révoquer et le sortir du script. |
 | `SDV-GEN-013` | Sécurité | Élevée | Bash, Batch, Sh, Zsh | motif · secret | Secret en dur dans une variable d'environnement | Charger la valeur depuis un fichier protégé (chmod 600), un coffre ou le trousseau du système. |
 | `SDV-GEN-016` | Sécurité | Élevée | Batch | motif · secret | Secret en dur dans une variable Batch (set "nom=valeur") | Demander la valeur à l'exécution (set /p) ou la lire depuis le Gestionnaire d'identifiants Windows. |
-| `SDV-GEN-017` | Sécurité | Élevée | C, C#, Rust | motif · secret | Secret en dur dans une constante (#define, tableau de caractères, &str) | Lire la valeur dans une variable d'environnement, un fichier protégé ou un coffre : elle reste lisible dans le programme compilé. |
+| `SDV-GEN-017` | Sécurité | Élevée | C, C#, C++, Rust | motif · secret | Secret en dur dans une constante (#define, tableau de caractères, &str) | Lire la valeur dans une variable d'environnement, un fichier protégé ou un coffre : elle reste lisible dans le programme compilé. |
 
 ## Tous langages
 
@@ -292,33 +292,55 @@ Fichier : [`rules/csharp.yaml`](../rules/csharp.yaml)
 | `SDV-CS-016` | Performance | Info | C# | motif | Parcours LINQ inutile (Count() == 0, Where().First()…) | Utiliser Any(), et passer la condition directement : First(x => …), Count(x => …). |
 | `SDV-CS-017` | Performance | Faible | C# | motif | Ramasse-miettes forcé (GC.Collect) | Laisser .NET gérer la mémoire ; libérer les ressources avec using. |
 
-## C
+## C et C++
 
 Fichier : [`rules/c.yaml`](../rules/c.yaml)
 
 | Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
 |---|---|---|---|---|---|---|
-| `SDV-C-001` | Sécurité | Critique | C | motif | gets() : débordement de tampon impossible à éviter | Utiliser fgets(tampon, sizeof tampon, stdin). |
-| `SDV-C-002` | Sécurité | Moyenne | C | motif | Copie de texte sans limite de taille (strcpy, strcat, sprintf %s) | Utiliser snprintf(dst, sizeof dst, "%s", src) et vérifier la valeur renvoyée. |
-| `SDV-C-003` | Sécurité | Élevée | C | motif | scanf("%s") sans largeur : débordement de tampon | Préciser la largeur maximale, par exemple %31s pour un tampon de 32 octets. |
-| `SDV-C-004` | Sécurité | Élevée | C | motif | Chaîne de format fournie par une variable | Écrire printf("%s", texte) : sinon des %n ou %s dans le texte permettent de lire ou d'écrire en mémoire. |
-| `SDV-C-005` | Sécurité | Élevée | C | motif | Commande système construite à partir d'une variable | Éviter le shell : utiliser execve ou posix_spawn avec un tableau d'arguments, et valider les valeurs. |
-| `SDV-C-006` | Sécurité | Moyenne | C | motif | Nom de fichier temporaire prévisible (mktemp, tmpnam) | Utiliser mkstemp ou tmpfile, qui créent le fichier de façon sûre. |
-| `SDV-C-007` | Sécurité | Moyenne | C | motif | Algorithme cryptographique faible (MD5, SHA-1, DES, RC4, ECB) | Utiliser EVP_sha256 pour une empreinte et EVP_aes_256_gcm pour chiffrer. |
-| `SDV-C-008` | Sécurité | Moyenne | C | motif | Valeur secrète tirée avec rand() (prévisible) | Utiliser getrandom, arc4random_buf ou BCryptGenRandom. |
-| `SDV-C-009` | Sécurité | Élevée | C, C#, Rust | motif | Injection de code dans un autre processus | Comportement typique d'un logiciel malveillant : vérifier l'origine du programme avant de le compiler ou de l'exécuter. |
-| `SDV-C-010` | Sécurité | Élevée | C | motif | Vérification du certificat TLS désactivée | Conserver SSL_VERIFY_PEER ; fournir l'autorité avec CURLOPT_CAINFO ou SSL_CTX_load_verify_locations. |
-| `SDV-C-011` | Sécurité | Moyenne | C | motif | Fichier modifiable par tous (chmod 0777 ou 0666, umask(0)) | Accorder le minimum nécessaire, par exemple 0600 ou 0750. |
-| `SDV-C-012` | Sécurité | Élevée | C, C#, Rust | motif | Shell relié à une connexion réseau (porte dérobée possible) | Ce montage donne un accès distant à la machine : ne pas exécuter le programme, l'analyser dans un environnement isolé. |
-| `SDV-C-013` | Bug | Moyenne | C | motif | Affectation dans une condition (= au lieu de ==) | Écrire == pour comparer. |
-| `SDV-C-014` | Bug | Moyenne | C | motif | realloc affecté au même pointeur (fuite de mémoire en cas d'échec) | Stocker le résultat dans un pointeur temporaire et tester NULL avant de remplacer l'original. |
-| `SDV-C-015` | Bug | Élevée | C | motif | Taille du pointeur au lieu de la taille de l'objet (sizeof) | Écrire malloc(sizeof *p). |
-| `SDV-C-016` | Bug | Faible | C | motif | Boucle while (!feof(f)) : dernière lecture traitée en double | Tester directement le résultat de la lecture : while (fgets(…) != NULL). |
-| `SDV-C-017` | Bug | Moyenne | C | motif | if suivi d'un point-virgule : la condition ne sert à rien | Retirer le point-virgule après la condition. |
-| `SDV-C-018` | Bug | Faible | C | motif | strncpy peut laisser le texte sans zéro final | Utiliser snprintf, ou ajouter dst[sizeof dst - 1] = '\0'. |
-| `SDV-C-019` | Bug | Info | C | motif | atoi ne signale pas les nombres invalides | Utiliser strtol et vérifier endptr et errno. |
-| `SDV-C-020` | Performance | Faible | C | motif | strlen recalculé à chaque tour de boucle | Calculer la longueur une seule fois avant la boucle. |
-| `SDV-C-021` | Performance | Faible | C | motif | Boucle vide infinie : un cœur du processeur occupé à 100 % | Attendre un événement ou faire une pause (pause, nanosleep, variable de condition). |
+| `SDV-C-001` | Sécurité | Critique | C, C++ | motif | gets() : débordement de tampon impossible à éviter | Utiliser fgets(tampon, sizeof tampon, stdin). |
+| `SDV-C-002` | Sécurité | Moyenne | C, C++ | motif | Copie de texte sans limite de taille (strcpy, strcat, sprintf %s) | Utiliser snprintf(dst, sizeof dst, "%s", src) et vérifier la valeur renvoyée. |
+| `SDV-C-003` | Sécurité | Élevée | C, C++ | motif | scanf("%s") sans largeur : débordement de tampon | Préciser la largeur maximale, par exemple %31s pour un tampon de 32 octets. |
+| `SDV-C-004` | Sécurité | Élevée | C, C++ | motif | Chaîne de format fournie par une variable | Écrire printf("%s", texte) : sinon des %n ou %s dans le texte permettent de lire ou d'écrire en mémoire. |
+| `SDV-C-005` | Sécurité | Élevée | C, C++ | motif | Commande système construite à partir d'une variable | Éviter le shell : utiliser execve ou posix_spawn avec un tableau d'arguments, et valider les valeurs. |
+| `SDV-C-006` | Sécurité | Moyenne | C, C++ | motif | Nom de fichier temporaire prévisible (mktemp, tmpnam) | Utiliser mkstemp ou tmpfile, qui créent le fichier de façon sûre. |
+| `SDV-C-007` | Sécurité | Moyenne | C, C++ | motif | Algorithme cryptographique faible (MD5, SHA-1, DES, RC4, ECB) | Utiliser EVP_sha256 pour une empreinte et EVP_aes_256_gcm pour chiffrer. |
+| `SDV-C-008` | Sécurité | Moyenne | C, C++ | motif | Valeur secrète tirée avec rand() (prévisible) | Utiliser getrandom, arc4random_buf ou BCryptGenRandom. |
+| `SDV-C-009` | Sécurité | Élevée | C, C#, C++, Rust | motif | Injection de code dans un autre processus | Comportement typique d'un logiciel malveillant : vérifier l'origine du programme avant de le compiler ou de l'exécuter. |
+| `SDV-C-010` | Sécurité | Élevée | C, C++ | motif | Vérification du certificat TLS désactivée | Conserver SSL_VERIFY_PEER ; fournir l'autorité avec CURLOPT_CAINFO ou SSL_CTX_load_verify_locations. |
+| `SDV-C-011` | Sécurité | Moyenne | C, C++ | motif | Fichier modifiable par tous (chmod 0777 ou 0666, umask(0)) | Accorder le minimum nécessaire, par exemple 0600 ou 0750. |
+| `SDV-C-012` | Sécurité | Élevée | C, C#, C++, Rust | motif | Shell relié à une connexion réseau (porte dérobée possible) | Ce montage donne un accès distant à la machine : ne pas exécuter le programme, l'analyser dans un environnement isolé. |
+| `SDV-C-013` | Bug | Moyenne | C, C++ | motif | Affectation dans une condition (= au lieu de ==) | Écrire == pour comparer. |
+| `SDV-C-014` | Bug | Moyenne | C, C++ | motif | realloc affecté au même pointeur (fuite de mémoire en cas d'échec) | Stocker le résultat dans un pointeur temporaire et tester NULL avant de remplacer l'original. |
+| `SDV-C-015` | Bug | Élevée | C, C++ | motif | Taille du pointeur au lieu de la taille de l'objet (sizeof) | Écrire malloc(sizeof *p). |
+| `SDV-C-016` | Bug | Faible | C, C++ | motif | Boucle while (!feof(f)) : dernière lecture traitée en double | Tester directement le résultat de la lecture : while (fgets(…) != NULL). |
+| `SDV-C-017` | Bug | Moyenne | C, C++ | motif | if suivi d'un point-virgule : la condition ne sert à rien | Retirer le point-virgule après la condition. |
+| `SDV-C-018` | Bug | Faible | C, C++ | motif | strncpy peut laisser le texte sans zéro final | Utiliser snprintf, ou ajouter dst[sizeof dst - 1] = '\0'. |
+| `SDV-C-019` | Bug | Info | C, C++ | motif | atoi ne signale pas les nombres invalides | Utiliser strtol et vérifier endptr et errno. |
+| `SDV-C-020` | Performance | Faible | C, C++ | motif | strlen recalculé à chaque tour de boucle | Calculer la longueur une seule fois avant la boucle. |
+| `SDV-C-021` | Performance | Faible | C, C++ | motif | Boucle vide infinie : un cœur du processeur occupé à 100 % | Attendre un événement ou faire une pause (pause, nanosleep, variable de condition). |
+
+## C++ seulement
+
+Fichier : [`rules/cpp.yaml`](../rules/cpp.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-CPP-001` | Sécurité | Élevée | C++ | motif | Commande système construite par concaténation | Éviter le shell : lancer le programme avec posix_spawn, execve ou Boost.Process et un argument par valeur. |
+| `SDV-CPP-002` | Sécurité | Élevée | C++ | motif | Requête SQL construite par concaténation | Utiliser une requête préparée (sqlite3_bind_*, PQexecParams, QSqlQuery::bindValue). |
+| `SDV-CPP-003` | Sécurité | Élevée | C++ | motif | Vérification du certificat TLS désactivée | Conserver la vérification (verify_peer) et fournir l'autorité de certification si nécessaire. |
+| `SDV-CPP-004` | Bug | Élevée | C++ | motif | Pointeur c_str() vers un texte temporaire déjà détruit | Garder le std::string dans une variable tant que le pointeur est utilisé. |
+| `SDV-CPP-005` | Bug | Élevée | C++ | motif | memset ou memcpy sur this : objet C++ détruit | Initialiser les membres (int x = 0;) : l'écriture brute efface la table virtuelle et les std::string. |
+| `SDV-CPP-006` | Bug | Moyenne | C++ | motif | Élément retiré du C++ depuis C++17 (auto_ptr, random_shuffle) | Utiliser std::unique_ptr et std::shuffle. |
+| `SDV-CPP-007` | Bug | Moyenne | C++ | motif | Bloc catch vide | Journaliser l'erreur, la traiter ou la laisser remonter. |
+| `SDV-CPP-008` | Bug | Faible | C++ | motif | Exception attrapée par valeur (copie tronquée) | Attraper par référence : catch (const std::exception& e). |
+| `SDV-CPP-009` | Bug | Faible | C++ | motif | throw e; relance une copie de l'exception | Écrire throw; pour relancer l'exception d'origine. |
+| `SDV-CPP-010` | Bug | Faible | C++ | motif | Comparaison avec size() - 1 : dépassement si le conteneur est vide | size() est non signé : écrire i + 1 < v.size(), ou utiliser std::ssize. |
+| `SDV-CPP-011` | Bug | Info | C++ | motif | Mémoire libérée à la main (delete) | Utiliser std::unique_ptr ou std::vector : la mémoire est libérée même en cas d'exception. |
+| `SDV-CPP-012` | Bug | Info | C++ | motif | reinterpret_cast : conversion sans contrôle | Utiliser std::bit_cast ou memcpy pour relire des octets, static_cast sinon. |
+| `SDV-CPP-013` | Performance | Info | C++ | motif | Boucle qui copie chaque élément | Écrire for (const auto& x : …) ; la copie ne convient qu'aux petites valeurs (nombres, pointeurs). |
+| `SDV-CPP-014` | Performance | Faible | C++ | motif | Paramètre const passé par copie | Ajouter & (const std::string&), ou utiliser std::string_view ou std::span. |
+| `SDV-CPP-015` | Performance | Info | C++ | motif | std::endl vide le tampon à chaque ligne | Écrire '\n' ; garder std::endl seulement si l'affichage immédiat est nécessaire. |
 
 ## Rust
 

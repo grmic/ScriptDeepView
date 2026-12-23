@@ -103,7 +103,25 @@ public partial class DesktopTests
 
         results.SearchText = "install.sh";
         Assert.All(results.Findings, f => Assert.EndsWith("install.sh", f.Path, StringComparison.Ordinal));
+        Assert.Null(results.EmptyText);
+        results.SearchText = "introuvable-xyz";
+        Assert.NotNull(results.EmptyText);
+        Assert.False(results.CanShowScripts);
+
+        // Des scripts correspondent, mais aucun de leurs constats : le message y renvoie.
         results.SearchText = string.Empty;
+        results.Category = results.CategoryChoices.Single(c => c.Value == FindingCategory.Performance);
+        results.Language = results.LanguageChoices.Single(c => c.Value == "PowerShell");
+        results.MinSeverity = results.SeverityChoices.Single(c => c.Value == Severity.Critical);
+        Assert.Empty(results.Findings);
+        Assert.Contains(results.Scripts.Count.ToString(CultureInfo.InvariantCulture), results.EmptyText, StringComparison.Ordinal);
+        Assert.True(results.CanShowScripts);
+        results.ShowScriptsCommand.Execute(null);
+        Assert.Equal(1, results.SelectedTab);
+        results.SelectedTab = 0;
+        results.Category = results.CategoryChoices[0];
+        results.Language = results.LanguageChoices[0];
+        results.MinSeverity = results.SeverityChoices[0];
         Assert.Equal(total, results.Findings.Count);
 
         results.Selected = results.Findings.First(f => f.Path.EndsWith("install.sh", StringComparison.Ordinal) && f.Line == 2);

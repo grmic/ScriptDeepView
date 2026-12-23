@@ -26,7 +26,7 @@ internal static class CommentSyntax
             ScriptLanguage.Batch => t.StartsWith("::") || t.StartsWith("rem ", StringComparison.OrdinalIgnoreCase) || t.Equals("rem", StringComparison.OrdinalIgnoreCase) || t.StartsWith("@rem ", StringComparison.OrdinalIgnoreCase),
             ScriptLanguage.VBScript => t[0] == '\'' || t.StartsWith("rem ", StringComparison.OrdinalIgnoreCase),
             ScriptLanguage.Lua or ScriptLanguage.AppleScript => t.StartsWith("--"),
-            ScriptLanguage.CSharp or ScriptLanguage.C or ScriptLanguage.Rust => t.StartsWith("//") || IsBlockCommentLine(t),
+            ScriptLanguage.CSharp or ScriptLanguage.C or ScriptLanguage.Cpp or ScriptLanguage.Rust => t.StartsWith("//") || IsBlockCommentLine(t),
             _ => false,
         };
     }

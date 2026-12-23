@@ -33,6 +33,8 @@ public class LanguageDetectorTests
     [InlineData("outil.csx", "", ScriptLanguage.CSharp)]
     [InlineData("main.c", "", ScriptLanguage.C)]
     [InlineData("api.h", "#ifdef __cplusplus\nextern \"C\" {\n#endif\nint run(void);\n", ScriptLanguage.C)]
+    [InlineData("main.cpp", "", ScriptLanguage.Cpp)]
+    [InlineData("api.hpp", "", ScriptLanguage.Cpp)]
     [InlineData("main.rs", "#![allow(dead_code)]\nfn main() {}", ScriptLanguage.Rust)]
     public void Detects_by_extension(string path, string content, ScriptLanguage expected)
     {
@@ -42,12 +44,14 @@ public class LanguageDetectorTests
     }
 
     [Theory]
-    [InlineData("a.h", "class Foo {\npublic:\n  int x;\n};")]
-    [InlineData("a.h", "#include <vector>\n")]
-    [InlineData("a.h", "@interface Foo : NSObject\n@end")]
-    [InlineData("vector", "#include <bits/stl.h>\n#ifndef V\n#define V\nnamespace std {\ntemplate <class T>\nclass vector {};\n}")]
-    public void Cpp_and_objective_c_are_not_taken_for_c(string path, string content) =>
-        Assert.Equal(ScriptLanguage.Unknown, _detector.Detect(path, content).Language);
+    [InlineData("a.h", "class Foo {\npublic:\n  int x;\n};", ScriptLanguage.Cpp)]
+    [InlineData("a.h", "#include <vector>\n", ScriptLanguage.Cpp)]
+    [InlineData("a.h", "#ifdef __cplusplus\ntemplate <class T> T f(T);\n#endif\nint run(void);\n", ScriptLanguage.C)]
+    [InlineData("a.h", "@interface Foo : NSObject\n@end", ScriptLanguage.Unknown)]
+    [InlineData("a.h", "#import <Foundation/Foundation.h>\nstd::string x;", ScriptLanguage.Unknown)]
+    [InlineData("vector", "#include <bits/stl.h>\n#ifndef V\n#define V\nnamespace std {\ntemplate <class T>\nclass vector {};\n}", ScriptLanguage.Cpp)]
+    public void Tells_c_cpp_and_objective_c_apart(string path, string content, ScriptLanguage expected) =>
+        Assert.Equal(expected, _detector.Detect(path, content).Language);
 
     [Theory]
     [InlineData("using System;\nnamespace A;\npublic static class P { }", ScriptLanguage.CSharp)]
@@ -164,6 +168,11 @@ public class VersionDetectorTests
     [InlineData(ScriptLanguage.C, "for (int i = 0; i < n; i++) f(i);", "C99+")]
     [InlineData(ScriptLanguage.C, "_Static_assert(sizeof(int) == 4, \"int\");", "C11+")]
     [InlineData(ScriptLanguage.C, "char *p = nullptr;", "C23+")]
+    [InlineData(ScriptLanguage.Cpp, "int main() { return 0; }", "C++98+")]
+    [InlineData(ScriptLanguage.Cpp, "auto p = f();", "C++11+")]
+    [InlineData(ScriptLanguage.Cpp, "auto [a, b] = f();", "C++17+")]
+    [InlineData(ScriptLanguage.Cpp, "template <typename T> requires std::integral<T>\nT f(T x);", "C++20+")]
+    [InlineData(ScriptLanguage.Cpp, "std::println(\"x\");", "C++23+")]
     [InlineData(ScriptLanguage.Rust, "async fn run() {}", "1.39+")]
     [InlineData(ScriptLanguage.Rust, "let Some(x) = y else { return };", "1.65+")]
     [InlineData(ScriptLanguage.Rust, "if a && let Some(x) = y { }", "1.88+")]

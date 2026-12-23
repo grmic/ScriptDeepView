@@ -193,6 +193,7 @@ Mandatory rules:
   <data name="Enum.ScanStatus.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Enum.ScanStatus.Running" xml:space="preserve"><value>Running</value></data>
   <data name="Enum.ScriptLanguage.Batch" xml:space="preserve"><value>Batch (cmd)</value></data>
+  <data name="Enum.ScriptLanguage.Cpp" xml:space="preserve"><value>C++</value></data>
   <data name="Enum.ScriptLanguage.CSharp" xml:space="preserve"><value>C#</value></data>
   <data name="Enum.ScriptLanguage.Csh" xml:space="preserve"><value>C shell (csh/tcsh)</value></data>
   <data name="Enum.ScriptLanguage.Sh" xml:space="preserve"><value>POSIX shell (sh)</value></data>

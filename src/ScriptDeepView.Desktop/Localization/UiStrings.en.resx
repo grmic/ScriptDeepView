@@ -34,6 +34,10 @@
   <data name="Results.NotFound" xml:space="preserve"><value>Scan #{0} not found.</value></data>
   <data name="Results.Header" xml:space="preserve"><value>Scan #{0} of {1} · {2} file(s) · {3} finding(s)</value></data>
   <data name="Results.HeaderAi" xml:space="preserve"><value>AI: {0} ({1})</value></data>
+  <data name="Results.CountSources" xml:space="preserve"><value>rules: {0}, AI: {1}</value></data>
+  <data name="Results.NoFinding" xml:space="preserve"><value>No finding matches these filters.</value></data>
+  <data name="Results.NoFindingButScripts" xml:space="preserve"><value>No finding matches these filters. {0} script(s) match the chosen language and text: see the “Scripts” tab.</value></data>
+  <data name="Results.ShowScripts" xml:space="preserve"><value>Show the scripts</value></data>
   <data name="Results.Count" xml:space="preserve"><value>{0} of {1} finding(s) shown</value></data>
   <data name="Results.Preview.InArchive" xml:space="preserve"><value>File inside an archive: no preview (the content is not kept).</value></data>
   <data name="Results.Preview.NotFound" xml:space="preserve"><value>The file no longer exists.</value></data>

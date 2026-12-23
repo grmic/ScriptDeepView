@@ -95,6 +95,11 @@
           <DataGridTextColumn Header="{loc:Tr Results.Col.Rule}" Binding="{Binding RuleId}" Width="130" />
         </DataGrid.Columns>
       </DataGrid>
+      <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="520" Margin="16,48,16,16"
+                  IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" TextAlignment="Center" />
+        <Button Content="{loc:Tr Results.ShowScripts}" Command="{Binding ShowScriptsCommand}" IsVisible="{Binding CanShowScripts}" HorizontalAlignment="Center" Margin="0" />
+      </StackPanel>
       <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="Transparent" />
       <Border Grid.Row="3" Classes="card" IsVisible="{Binding HasSelection}" MaxHeight="300" Margin="0">
         <ScrollViewer>

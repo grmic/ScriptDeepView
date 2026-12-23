@@ -1,0 +1,186 @@
+# Règles d'analyse de ScriptDeepView — C++ (en plus de c.yaml).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-CPP-001
+    category: security
+    severity: high
+    languages: [Cpp]
+    pattern: '(?<![\w.>])(system|popen|_popen)\s*\(\s*[("][^;]*"\s*\)?\s*\+\s*\w'
+    title:
+      fr: 'Commande système construite par concaténation'
+      en: 'System command built by concatenation'
+    fix:
+      fr: 'Éviter le shell : lancer le programme avec posix_spawn, execve ou Boost.Process et un argument par valeur.'
+      en: 'Avoid the shell: start the program with posix_spawn, execve or Boost.Process and one argument per value.'
+
+  - id: SDV-CPP-002
+    category: security
+    severity: high
+    languages: [Cpp]
+    pattern: '"[^"]*\b(SELECT\s[^"]*\sFROM\s|INSERT\s+INTO\s|UPDATE\s+[\w.\[\]]+\s+SET\s|DELETE\s+FROM\s)[^"]*"\s*(s\s*)?(\+|<<)\s*(?!std::endl)[A-Za-z_]|\bformat\s*\(\s*"[^"]*\b(SELECT\s[^"]*\sFROM\s|INSERT\s+INTO\s|UPDATE\s+[\w.\[\]]+\s+SET\s|DELETE\s+FROM\s)[^"]*\{'
+    ignore-case: true
+    title:
+      fr: 'Requête SQL construite par concaténation'
+      en: 'SQL query built by concatenation'
+    fix:
+      fr: 'Utiliser une requête préparée (sqlite3_bind_*, PQexecParams, QSqlQuery::bindValue).'
+      en: 'Use a prepared statement (sqlite3_bind_*, PQexecParams, QSqlQuery::bindValue).'
+
+  - id: SDV-CPP-003
+    category: security
+    severity: high
+    languages: [Cpp]
+    pattern: '\bset_verify_mode\s*\([^;]*\bverify_none\b|\bQSslSocket::VerifyNone\b|(\.|->)ignoreSslErrors\s*\(|\benable_server_certificate_verification\s*\(\s*false'
+    title:
+      fr: 'Vérification du certificat TLS désactivée'
+      en: 'TLS certificate verification disabled'
+    fix:
+      fr: 'Conserver la vérification (verify_peer) et fournir l''autorité de certification si nécessaire.'
+      en: 'Keep the verification (verify_peer) and provide the certificate authority if needed.'
+
+  - id: SDV-CPP-004
+    category: bug
+    severity: high
+    languages: [Cpp]
+    pattern: '\bchar\s*(const\s*)?\*\s*\w+\s*=\s*(\([^;]*"\s*\+[^;]*\)|\([^;]*\+\s*"[^;]*\)|std::(string|to_string)\s*\([^;]*\))\s*\.\s*(c_str|data)\s*\(\s*\)\s*;'
+    title:
+      fr: 'Pointeur c_str() vers un texte temporaire déjà détruit'
+      en: 'c_str() pointer to a temporary string already destroyed'
+    fix:
+      fr: 'Garder le std::string dans une variable tant que le pointeur est utilisé.'
+      en: 'Keep the std::string in a variable as long as the pointer is used.'
+
+  - id: SDV-CPP-005
+    category: bug
+    severity: high
+    languages: [Cpp]
+    pattern: '\bmem(set|cpy|move)\s*\(\s*this\s*,'
+    title:
+      fr: 'memset ou memcpy sur this : objet C++ détruit'
+      en: 'memset or memcpy on this: C++ object corrupted'
+    fix:
+      fr: 'Initialiser les membres (int x = 0;) : l''écriture brute efface la table virtuelle et les std::string.'
+      en: 'Initialise the members (int x = 0;): raw writes wipe the virtual table and std::string members.'
+
+  - id: SDV-CPP-006
+    category: bug
+    severity: medium
+    languages: [Cpp]
+    pattern: '\b(std::)?auto_ptr\s*<|\bstd::random_shuffle\s*\('
+    title:
+      fr: 'Élément retiré du C++ depuis C++17 (auto_ptr, random_shuffle)'
+      en: 'Item removed from C++ since C++17 (auto_ptr, random_shuffle)'
+    fix:
+      fr: 'Utiliser std::unique_ptr et std::shuffle.'
+      en: 'Use std::unique_ptr and std::shuffle.'
+
+  - id: SDV-CPP-007
+    category: bug
+    severity: medium
+    languages: [Cpp]
+    pattern: '\bcatch\s*\([^)]*\)\s*\{\s*\}'
+    title:
+      fr: 'Bloc catch vide'
+      en: 'Empty catch block'
+    fix:
+      fr: 'Journaliser l''erreur, la traiter ou la laisser remonter.'
+      en: 'Log the error, handle it or let it propagate.'
+
+  - id: SDV-CPP-008
+    category: bug
+    severity: low
+    languages: [Cpp]
+    pattern: '\bcatch\s*\(\s*(const\s+)?(\w+::)*\w*(exception|error|Exception|Error)(\s+const)?(\s+\w+)?\s*\)'
+    exclude-line: '^\s*#\s*define\b'
+    title:
+      fr: 'Exception attrapée par valeur (copie tronquée)'
+      en: 'Exception caught by value (sliced copy)'
+    fix:
+      fr: 'Attraper par référence : catch (const std::exception& e).'
+      en: 'Catch by reference: catch (const std::exception& e).'
+
+  - id: SDV-CPP-009
+    category: bug
+    severity: low
+    languages: [Cpp]
+    pattern: '\bthrow\s+(e|ex|err|exc|exception)\s*;'
+    title:
+      fr: 'throw e; relance une copie de l''exception'
+      en: 'throw e; rethrows a copy of the exception'
+    fix:
+      fr: 'Écrire throw; pour relancer l''exception d''origine.'
+      en: 'Write throw; to rethrow the original exception.'
+
+  - id: SDV-CPP-010
+    category: bug
+    severity: low
+    languages: [Cpp]
+    pattern: '<=?\s*[\w.>-]*\w(\.|->)(size|length)\s*\(\s*\)\s*-\s*1\b'
+    title:
+      fr: 'Comparaison avec size() - 1 : dépassement si le conteneur est vide'
+      en: 'Comparison with size() - 1: wraps around when the container is empty'
+    fix:
+      fr: 'size() est non signé : écrire i + 1 < v.size(), ou utiliser std::ssize.'
+      en: 'size() is unsigned: write i + 1 < v.size(), or use std::ssize.'
+
+  - id: SDV-CPP-011
+    category: bug
+    severity: info
+    languages: [Cpp]
+    pattern: '(?<!operator\s)\bdelete(\s*\[\s*\]\s*|\s+|(?=\())[A-Za-z_(]'
+    title:
+      fr: 'Mémoire libérée à la main (delete)'
+      en: 'Memory released by hand (delete)'
+    fix:
+      fr: 'Utiliser std::unique_ptr ou std::vector : la mémoire est libérée même en cas d''exception.'
+      en: 'Use std::unique_ptr or std::vector: memory is released even when an exception occurs.'
+
+  - id: SDV-CPP-012
+    category: bug
+    severity: info
+    languages: [Cpp]
+    pattern: '\breinterpret_cast\s*<'
+    title:
+      fr: 'reinterpret_cast : conversion sans contrôle'
+      en: 'reinterpret_cast: unchecked conversion'
+    fix:
+      fr: 'Utiliser std::bit_cast ou memcpy pour relire des octets, static_cast sinon.'
+      en: 'Use std::bit_cast or memcpy to reread bytes, static_cast otherwise.'
+
+  - id: SDV-CPP-013
+    category: performance
+    severity: info
+    languages: [Cpp]
+    pattern: '\bfor\s*\(\s*(const\s+)?auto\s+\w+\s*:'
+    title:
+      fr: 'Boucle qui copie chaque élément'
+      en: 'Loop that copies each element'
+    fix:
+      fr: 'Écrire for (const auto& x : …) ; la copie ne convient qu''aux petites valeurs (nombres, pointeurs).'
+      en: 'Write for (const auto& x : …); copying only suits small values (numbers, pointers).'
+
+  - id: SDV-CPP-014
+    category: performance
+    severity: low
+    languages: [Cpp]
+    pattern: '[(,]\s*const\s+std::(string|(vector|map|set|unordered_map|unordered_set|list|deque)\s*<[^()&]*>)\s+\w+\s*[,)]'
+    title:
+      fr: 'Paramètre const passé par copie'
+      en: 'const parameter passed by copy'
+    fix:
+      fr: 'Ajouter & (const std::string&), ou utiliser std::string_view ou std::span.'
+      en: 'Add & (const std::string&), or use std::string_view or std::span.'
+
+  - id: SDV-CPP-015
+    category: performance
+    severity: info
+    languages: [Cpp]
+    pattern: '<<\s*(std::)?endl\b'
+    title:
+      fr: 'std::endl vide le tampon à chaque ligne'
+      en: 'std::endl flushes the buffer on every line'
+    fix:
+      fr: 'Écrire ''\n'' ; garder std::endl seulement si l''affichage immédiat est nécessaire.'
+      en: 'Write ''\n''; keep std::endl only when immediate output is needed.'

@@ -55,6 +55,16 @@ public static class LanguageCatalog
         [".c"] = ScriptLanguage.C,
         [".h"] = ScriptLanguage.C,
         [".rs"] = ScriptLanguage.Rust,
+        [".cpp"] = ScriptLanguage.Cpp,
+        [".cc"] = ScriptLanguage.Cpp,
+        [".cxx"] = ScriptLanguage.Cpp,
+        [".c++"] = ScriptLanguage.Cpp,
+        [".hpp"] = ScriptLanguage.Cpp,
+        [".hh"] = ScriptLanguage.Cpp,
+        [".hxx"] = ScriptLanguage.Cpp,
+        [".h++"] = ScriptLanguage.Cpp,
+        [".ipp"] = ScriptLanguage.Cpp,
+        [".tpp"] = ScriptLanguage.Cpp,
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Nom d'interpréteur (dans un shebang) → langage.</summary>

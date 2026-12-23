@@ -34,6 +34,10 @@
   <data name="Results.NotFound" xml:space="preserve"><value>Scan n° {0} introuvable.</value></data>
   <data name="Results.Header" xml:space="preserve"><value>Scan n° {0} du {1} · {2} fichier(s) · {3} constat(s)</value></data>
   <data name="Results.HeaderAi" xml:space="preserve"><value>IA : {0} ({1})</value></data>
+  <data name="Results.CountSources" xml:space="preserve"><value>règles : {0}, IA : {1}</value></data>
+  <data name="Results.NoFinding" xml:space="preserve"><value>Aucun constat ne correspond à ces filtres.</value></data>
+  <data name="Results.NoFindingButScripts" xml:space="preserve"><value>Aucun constat ne correspond à ces filtres. {0} script(s) correspond(ent) au langage et au texte choisis : voir l'onglet « Scripts ».</value></data>
+  <data name="Results.ShowScripts" xml:space="preserve"><value>Afficher les scripts</value></data>
   <data name="Results.Count" xml:space="preserve"><value>{0} constat(s) affiché(s) sur {1}</value></data>
   <data name="Results.Preview.InArchive" xml:space="preserve"><value>Fichier dans une archive : aperçu indisponible (le contenu n'est pas conservé).</value></data>
   <data name="Results.Preview.NotFound" xml:space="preserve"><value>Le fichier n'existe plus.</value></data>

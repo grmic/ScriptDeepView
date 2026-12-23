@@ -47,9 +47,10 @@ Les fichiers à extension générique `.txt`, `.text`, `.run` et `.payload` sont
 | R | `.R` `.r` | `Rscript` |
 | C# | `.cs` `.csx` | `dotnet`, `dotnet-script`, `csi` |
 | C | `.c` `.h` | `tcc` |
+| C++ | `.cpp` `.cc` `.cxx` `.c++` `.hpp` `.hh` `.hxx` `.h++` `.ipp` `.tpp`, `.h` | — |
 | Rust | `.rs` | `cargo`, `rust-script` |
 
-Un fichier `.h` qui contient du C++ (`class`, `namespace`, `template`, `std::`…) ou de l'Objective-C n'est pas analysé : ces langages ne sont pas pris en charge. Un en-tête C avec `extern "C"` reste du C.
+Un fichier `.h` est classé C++ s'il en contient la syntaxe (`class`, `namespace`, `template`, `std::`…), sinon C. Un en-tête C avec `extern "C"` reste du C. L'Objective-C n'est pas pris en charge : un `.h` qui en contient n'est pas analysé.
 
 La table est dans `src/ScriptDeepView.Core/Detection/LanguageCatalog.cs`.
 
@@ -77,6 +78,7 @@ UTF-8 (avec ou sans BOM), UTF-16 LE/BE (avec BOM) ; à défaut, repli en Latin-1
 | fish | — | 3.x |
 | C# | — | `$"…"` → 6.0+, `using var` → 8.0+, `record` → 9.0+, `namespace X;` → 10.0+, `"""` → 11.0+, `class X(…)` → 12.0+, `#:package` → 14.0+, `union X(…)` → 15.0+ |
 | C | — | `for (int …)`, `stdint.h` → C99+, `_Generic`, `_Atomic` → C11+, `nullptr`, `[[nodiscard]]` → C23+ ; sinon C89+ |
+| C++ | — | `auto`, `nullptr`, lambdas → C++11+, `make_unique` → C++14+, `if constexpr`, `auto [a, b]` → C++17+, `concept`, `co_await` → C++20+, `std::expected`, `std::print` → C++23+ ; sinon C++98+ |
 | Rust | `edition = "2024"` dans l'en-tête d'un script cargo | `async` → 1.39+, `format!("{x}")` → 1.58+, `let … else` → 1.65+, `LazyLock` → 1.80+, `if … && let` → 1.88+ |
 | Batch / VBScript | — | `cmd.exe` / WSH `5.x` |
 
@@ -84,7 +86,7 @@ Ces estimations sont heuristiques : une syntaxe récente présente dans une cha�
 
 Le fichier de projet (`.csproj`, `Cargo.toml`) n'est pas lu : la version vient seulement du code.
 
-## Projets compilés (C#, C, Rust)
+## Projets compilés (C#, C, C++, Rust)
 
 - Chaque fichier est analysé séparément, ligne par ligne, sans compilation : les règles ne suivent pas une valeur d'un fichier à l'autre. Elles complètent les outils du langage (analyseurs .NET, `clang-tidy`, `cargo clippy`), sans les remplacer.
 - Les dossiers `bin` et `obj` placés à côté d'un projet `.csproj`, `.fsproj` ou `.vbproj`, `target` à côté d'un `Cargo.toml`, et `CMakeFiles` sont ignorés. Un dossier `bin` ordinaire reste parcouru. `--no-default-excludes`, ou la case correspondante de l'application, les réintègre.

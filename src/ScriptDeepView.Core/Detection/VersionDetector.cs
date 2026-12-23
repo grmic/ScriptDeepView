@@ -102,6 +102,15 @@ public sealed partial class VersionDetector
             new(C11(), "C11+", 2011, "_Generic / _Static_assert / _Atomic"),
             new(C23(), "C23+", 2023, "nullptr / constexpr / [[…]] / #embed"),
         ],
+        [ScriptLanguage.Cpp] =
+        [
+            new(Cpp11(), "C++11+", 2011, "auto / nullptr / lambda / override"),
+            new(Cpp14(), "C++14+", 2014, "make_unique / decltype(auto) / [](auto …)"),
+            new(Cpp17(), "C++17+", 2017, "if constexpr / auto [a, b] / std::optional"),
+            new(Cpp20(), "C++20+", 2020, "concept / requires / co_await / <=>"),
+            new(Cpp23(), "C++23+", 2023, "std::expected / std::print / if consteval"),
+            new(Cpp26(), "C++26+", 2026, "contract_assert / std::meta"),
+        ],
         [ScriptLanguage.Rust] =
         [
             new(RustDyn(), "1.27+", 1027, "dyn Trait"),
@@ -155,6 +164,7 @@ public sealed partial class VersionDetector
             ScriptLanguage.JavaScript => new LanguageVersion("ES5", "aucune syntaxe ES2015+"),
             ScriptLanguage.PowerShell => new LanguageVersion("2.0+", "aucune syntaxe récente"),
             ScriptLanguage.AutoIt => new LanguageVersion("3.x", "AutoIt v3"),
+            ScriptLanguage.Cpp => new LanguageVersion("C++98+", "aucune syntaxe C++11+"),
             ScriptLanguage.C => new LanguageVersion("C89+", "aucune syntaxe C99+"),
             _ => null,
         };
@@ -273,6 +283,24 @@ public sealed partial class VersionDetector
 
     [GeneratedRegex(@"\bnullptr\b|^\s*(static\s+)?constexpr\s|\[\[(nodiscard|maybe_unused|deprecated|fallthrough|noreturn|unsequenced|reproducible)\b|^\s*#\s*(embed|elifdef|elifndef)\b|#\s*include\s*<stdbit\.h>", RegexOptions.Multiline)]
     private static partial Regex C23();
+
+    [GeneratedRegex(@"\bauto\s*[&*]*\s+?\w+\s*[=:{]|\bnullptr\b|\[[&=\w,\s]*\]\s*(\([^)\n]*\)\s*)?(mutable\s*)?(->\s*[\w:]+\s*)?\{|\)\s*(const\s*)?(noexcept\s*)?override\b|\bconstexpr\b|=\s*(default|delete)\s*;|\benum\s+class\b|\bstatic_assert\s*\(|\bstd::(unique_ptr|shared_ptr|move|thread|mutex|array|unordered_map|function)\b")]
+    private static partial Regex Cpp11();
+
+    [GeneratedRegex(@"\bmake_unique\b|\bdecltype\s*\(\s*auto\s*\)|\[[&=\w,\s]*\]\s*\([^)\n]*\bauto\b|\[\[deprecated\b|\b\d+'\d{3}\b")]
+    private static partial Regex Cpp14();
+
+    [GeneratedRegex(@"\bif\s+constexpr\b|\bauto\s*[&]{0,2}\s*\[\s*\w+\s*(,\s*\w+\s*)*\]|\bstd::(optional|variant|any|string_view|filesystem|byte|scoped_lock|nullopt)\b|\[\[(nodiscard|maybe_unused|fallthrough)\b|\bnamespace\s+\w+::\w|\binline\s+constexpr\b")]
+    private static partial Regex Cpp17();
+
+    [GeneratedRegex(@"^\s*concept\s+\w+\s*=|\brequires\s*[({]|\brequires\s+[\w:]+<|\bco_(await|yield|return)\b|<=>|\bstd::(span|format|jthread|ranges|source_location|bit_cast|numbers|views)\b|\b(consteval|constinit)\b|^\s*(export\s+)?(import|module)\s+[\w.:]+\s*;|\[\[(un)?likely\]\]", RegexOptions.Multiline)]
+    private static partial Regex Cpp20();
+
+    [GeneratedRegex(@"\bstd::(expected|unexpected|print|println|mdspan|generator|flat_map|to_underlying|unreachable|stacktrace)\b|\bif\s+!?\s*consteval\b|\(\s*this\s+(const\s+)?(auto|\w+)\s*&|^\s*import\s+std(\.compat)?\s*;", RegexOptions.Multiline)]
+    private static partial Regex Cpp23();
+
+    [GeneratedRegex(@"\bcontract_assert\s*\(|\bstd::(meta::|inplace_vector|simd\b)")]
+    private static partial Regex Cpp26();
 
     [GeneratedRegex(@"[<&(]\s*(mut\s+)?dyn\s+\w")]
     private static partial Regex RustDyn();

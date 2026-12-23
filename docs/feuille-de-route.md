@@ -68,10 +68,11 @@
 - L'IA s'appuie sur vos avis (« positif », « faux positif ») pour juger les constats semblables.
 - Contrôle de la signature des scripts PowerShell, sur les trois systèmes ; un script modifié après sa signature est signalé.
 
-## 0.11.0 : C#, C et Rust (terminée)
+## 0.11.0 : C#, C, C++ et Rust (terminée)
 
-- Reconnaissance, version estimée et 53 règles pour le C#, le C et le Rust.
+- Reconnaissance, version estimée et 68 règles pour le C#, le C, le C++ et le Rust.
 - Dossiers de compilation (`bin`, `obj`, `target`) ignorés à côté d'un projet.
+- **Résultats** : un message explique un tableau vide et renvoie aux scripts ; le compteur sépare les constats des règles et ceux de l'IA.
 
 ## Plus tard
 

@@ -167,6 +167,21 @@ public class RuleTests
         { "SDV-C-019", L.C, "int n = atoi(argv[1]);" },
         { "SDV-C-020", L.C, "for (size_t i = 0; i < strlen(s); i++) { }" },
         { "SDV-C-021", L.C, "while (1);" },
+        { "SDV-CPP-001", L.Cpp, "system((\"rm -rf \" + dir).c_str());" },
+        { "SDV-CPP-002", L.Cpp, "auto q = \"SELECT * FROM users WHERE id = \" + id;" },
+        { "SDV-CPP-003", L.Cpp, "ctx.set_verify_mode(ssl::verify_none);" },
+        { "SDV-CPP-004", L.Cpp, "const char *p = std::to_string(n).c_str();" },
+        { "SDV-CPP-005", L.Cpp, "memset(this, 0, sizeof(*this));" },
+        { "SDV-CPP-006", L.Cpp, "std::auto_ptr<Node> p(new Node);" },
+        { "SDV-CPP-007", L.Cpp, "try { run(); } catch (...) {}" },
+        { "SDV-CPP-008", L.Cpp, "catch (std::exception e) { log(e); }" },
+        { "SDV-CPP-009", L.Cpp, "catch (const std::exception& e) { throw e; }" },
+        { "SDV-CPP-010", L.Cpp, "for (size_t i = 0; i < v.size() - 1; ++i) {}" },
+        { "SDV-CPP-011", L.Cpp, "delete node;" },
+        { "SDV-CPP-012", L.Cpp, "auto p = reinterpret_cast<int*>(buf);" },
+        { "SDV-CPP-013", L.Cpp, "for (auto item : items) {}" },
+        { "SDV-CPP-014", L.Cpp, "void greet(const std::string name);" },
+        { "SDV-CPP-015", L.Cpp, "std::cout << n << std::endl;" },
         { "SDV-RS-001", L.Rust, "let v = unsafe { *ptr };" },
         { "SDV-RS-002", L.Rust, "let x: u32 = std::mem::transmute(f);" },
         { "SDV-RS-003", L.Rust, "Command::new(\"sh\").arg(\"-c\").arg(format!(\"ls {dir}\"));" },
@@ -265,6 +280,7 @@ public class RuleTests
     [InlineData("SDV-C-005", L.C, "system(NULL);")]
     [InlineData("SDV-C-006", L.C, "int fd = mkstemp(path);")]
     [InlineData("SDV-C-007", L.C, "case CALG_MD5:")]
+    [InlineData("SDV-C-007", L.C, "static void SHA1(Bench& bench)")]
     [InlineData("SDV-C-007", L.C, "EVP_DigestInit_ex(ctx, EVP_sha256(), NULL);")]
     [InlineData("SDV-C-008", L.C, "x = rand() % 6;")]
     [InlineData("SDV-C-009", L.C, "memcpy(dst, src, len);")]
@@ -288,6 +304,24 @@ public class RuleTests
     [InlineData("SDV-C-020", L.C, "for (size_t i = 0; i < n; i++) { }")]
     [InlineData("SDV-C-021", L.C, "while (1) { work(); }")]
     [InlineData("SDV-C-021", L.C, "do {\n    work();\n}\nwhile (true);")]
+    [InlineData("SDV-CPP-001", L.Cpp, "system(\"clear\");")]
+    [InlineData("SDV-CPP-002", L.Cpp, "auto q = \"SELECT * FROM users WHERE id = ?\";")]
+    [InlineData("SDV-CPP-003", L.Cpp, "ctx.set_verify_mode(ssl::verify_peer);")]
+    [InlineData("SDV-CPP-004", L.Cpp, "const char *p = name.c_str();")]
+    [InlineData("SDV-CPP-005", L.Cpp, "memset(buffer, 0, sizeof(buffer));")]
+    [InlineData("SDV-CPP-006", L.Cpp, "std::unique_ptr<Node> p;")]
+    [InlineData("SDV-CPP-007", L.Cpp, "catch (const std::exception& e) { log(e); }")]
+    [InlineData("SDV-CPP-008", L.Cpp, "#define CATCH(exception) catch(exception)")]
+    [InlineData("SDV-CPP-008", L.Cpp, "catch (const std::exception& e) { log(e); }")]
+    [InlineData("SDV-CPP-009", L.Cpp, "throw;")]
+    [InlineData("SDV-CPP-010", L.Cpp, "for (size_t i = 0; i + 1 < v.size(); ++i) {}")]
+    [InlineData("SDV-CPP-011", L.Cpp, "for (auto& f : deleted_files_) {}")]
+    [InlineData("SDV-CPP-011", L.Cpp, "Node(const Node&) = delete;")]
+    [InlineData("SDV-CPP-011", L.Cpp, "void operator delete(void* p);")]
+    [InlineData("SDV-CPP-012", L.Cpp, "auto p = static_cast<int>(x);")]
+    [InlineData("SDV-CPP-013", L.Cpp, "for (const auto& item : items) {}")]
+    [InlineData("SDV-CPP-014", L.Cpp, "void greet(const std::string& name);")]
+    [InlineData("SDV-CPP-015", L.Cpp, "std::cout << n << '\\n';")]
     [InlineData("SDV-RS-001", L.Rust, "#![forbid(unsafe_code)]")]
     [InlineData("SDV-RS-002", L.Rust, "let s = std::str::from_utf8(b)?;")]
     [InlineData("SDV-RS-003", L.Rust, "Command::new(\"ls\").arg(format!(\"{dir}/x\"));")]
