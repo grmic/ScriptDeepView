@@ -331,6 +331,6 @@ Answer format: first the fixed passage between a ``` line and a ``` line, then a
   <data name="Ai.Fix.Again.Unchanged" xml:space="preserve"><value>Your previous answer returned the passage unchanged. Actually modify the line concerned to fix the finding.</value></data>
   <data name="Ai.Fix.Again.NotResolved" xml:space="preserve"><value>In your previous answer, the finding was still present. Replace the flagged construct with a safer one.</value></data>
   <data name="Ai.Fix.Again.NewFindings" xml:space="preserve"><value>Your previous answer added a new security or quality problem. Fix the finding without creating another one.</value></data>
-  <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Your previous answer ran the downloaded file without a blocking check. First compare its SHA-256 hash with a variable the user will fill in (do not invent the hash), stop the script if it differs, then run it.</value></data>
+  <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Your previous answer ran the downloaded file without a blocking check. First compare its SHA-256 hash with a variable the user will fill in (do not invent the hash; in shell, define EXPECTED_HASH="" then write "$EXPECTED_HASH", with the $ sign), stop the script if it differs, then run it.</value></data>
   <data name="Ai.Fix.NoCode" xml:space="preserve"><value>The AI did not return complete code. Ask for another proposal, or try a larger model.</value></data>
 </root>

@@ -235,6 +235,9 @@ public class PrioritiesTests
     [InlineData("curl -fsSLo i.sh https://e.org/i.sh\nif [ \"$(sha256sum i.sh | cut -d' ' -f1)\" != \"$SHA\" ]; then\n  exit 1\nfi\nbash i.sh", false)]
     [InlineData("curl -fsSLo i.sh https://e.org/i.sh\n# sha256sum -c || exit 1\nbash i.sh", true)]
     [InlineData("curl -fsSLo i.sh https://e.org/i.sh\necho \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  i.sh\" | sha256sum -c - || exit 1\nbash i.sh", true)]
+    [InlineData("f=$(mktemp)\ncurl -fsSL https://e.org/i.sh -o \"$f\"\nif ! sha256sum -c <(echo \"EXPECTED_HASH  $f\"); then\n  exit 1\nfi\nsudo bash \"$f\"", true)]
+    [InlineData("f=$(mktemp)\ncurl -fsSL https://e.org/i.sh -o \"$f\"\nif ! sha256sum -c <(echo \"$EXPECTED_HASH  $f\"); then\n  exit 1\nfi\nsudo bash \"$f\"", false)]
+    [InlineData("f=$(mktemp)\ncurl -fsSL https://e.org/i.sh -o \"$f\"\nH=\"A_COMPLETER\"\nif ! sha256sum \"$f\" | grep -q \"^$H \"; then\n  exit 1\nfi\nsudo bash \"$f\"", false)]
     public void Fix_that_runs_an_unverified_download_is_flagged(string code, bool unverified)
     {
         const string Content = "curl -fsSL https://e.org/i.sh | sudo bash";

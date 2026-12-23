@@ -31,6 +31,9 @@ internal static class FixSafety
 
     private static readonly Regex ShellCheck = new(@"\b(sha\d*sum|shasum|b2sum|gpg2?|gpgv|cosign|minisign|openssl)\b", Options);
 
+    /// <summary>Nom de variable écrit sans « $ » à la place de l'empreinte : "EMPREINTE  $fichier". Le contrôle échouerait toujours.</summary>
+    private static readonly Regex ShellLiteralDigest = new(@"[""'][A-Za-z_]\w*\s+\*?\$\{?\w", Options);
+
     // Une vérification qui échoue doit empêcher la suite.
     private static readonly Regex ShellStops = new(@"\|\||&&|\bif\b", Options);
 
@@ -84,7 +87,7 @@ internal static class FixSafety
         var until = lines[from..(first + 1)];
         return powerShell
             ? !(until.Any(l => check.IsMatch(l)) && until.Any(l => PowerShellStops.IsMatch(l)))
-            : !until.Any(l => check.IsMatch(l) && (ShellStops.IsMatch(l) || ShellErrexit.IsMatch(content) || ShellErrexit.IsMatch(code)));
+            : !until.Any(l => check.IsMatch(l) && !ShellLiteralDigest.IsMatch(l) && (ShellStops.IsMatch(l) || ShellErrexit.IsMatch(content) || ShellErrexit.IsMatch(code)));
     }
 
     /// <summary>Modules que le code corrigé utilise sans que le script les importe, alors que l'original ne les utilisait pas.</summary>
