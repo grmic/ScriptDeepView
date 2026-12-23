@@ -334,4 +334,8 @@ Format de la réponse : d'abord le passage corrigé entre une ligne ``` et une l
   <data name="Ai.Fix.Again.NewFindings" xml:space="preserve"><value>Ta réponse précédente ajoutait un nouveau problème de sécurité ou de qualité. Corrige le constat sans en créer d'autre.</value></data>
   <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Ta réponse précédente exécutait le fichier téléchargé sans vérification bloquante. Compare d'abord son empreinte SHA-256 à une variable que l'utilisateur renseignera (n'invente pas l'empreinte ; en shell, écris la variable avec le signe $ et suis le modèle donné), arrête le script si elle est différente, puis exécute.</value></data>
   <data name="Ai.Fix.NoCode" xml:space="preserve"><value>L'IA n'a pas rendu un code complet. Demandez une autre proposition, ou essayez un modèle plus grand.</value></data>
+  <data name="Ai.ModelsFolderMissing" xml:space="preserve"><value>Le dossier des modèles est introuvable : {0}. Rebranchez le disque ou choisissez un autre dossier dans l'écran « IA locale ».</value></data>
+  <data name="Ai.MoveNoSpace" xml:space="preserve"><value>place insuffisante, il faut {0} Go et il reste {1} Go.</value></data>
+  <data name="Ai.MoveIncomplete" xml:space="preserve"><value>copie incomplète de {0}.</value></data>
+  <data name="Cli.Ai.Status.Folder" xml:space="preserve"><value>Dossier : {0}</value></data>
 </root>

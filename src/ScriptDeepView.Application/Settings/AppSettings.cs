@@ -24,6 +24,9 @@ public sealed record AiSettings
 
     public string? Url { get; init; }
 
+    /// <summary>Dossier des modèles du moteur intégré (chemin complet) ; <c>null</c> = dossier d'origine. Lu aussi par la commande <c>sdv</c>.</summary>
+    public string? ModelsPath { get; init; }
+
     public bool AllowRemote { get; init; }
 
     public bool OnlyWithFindings { get; init; }
@@ -166,6 +169,9 @@ public sealed record AppSettings
                 TimeoutSeconds = Math.Clamp(Ai?.TimeoutSeconds ?? 300, 5, 3600),
                 Model = string.IsNullOrWhiteSpace(Ai?.Model) ? null : Ai.Model.Trim(),
                 Url = string.IsNullOrWhiteSpace(Ai?.Url) ? null : Ai.Url.Trim(),
+                ModelsPath = Ai?.ModelsPath is { Length: > 0 and <= 4096 } models && Path.IsPathFullyQualified(models)
+                    ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(models))
+                    : null,
             },
         };
     }

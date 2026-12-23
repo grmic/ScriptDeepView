@@ -14,6 +14,7 @@ public sealed class AppEnvironment
 {
     private readonly object _gate = new();
     private readonly string _defaultDatabasePath;
+    private readonly string _defaultModelsDirectory;
     private readonly SemaphoreSlim _maintenance = new(1, 1);
     private AppSettings _settings;
 
@@ -21,7 +22,7 @@ public sealed class AppEnvironment
     {
         _defaultDatabasePath = Path.GetFullPath(databasePath);
         SettingsPath = Path.GetFullPath(settingsPath);
-        ModelsDirectory = modelsDirectory ?? ModelDownloader.DefaultModelsDirectory;
+        _defaultModelsDirectory = modelsDirectory ?? ModelDownloader.DefaultModelsDirectory;
         UserRulesDirectory = userRulesDirectory ?? RuleSources.DefaultUserDirectory;
         _settings = AppSettingsStore.Load(SettingsPath, out var invalid);
         InvalidSettingsCopy = invalid;
@@ -44,7 +45,11 @@ public sealed class AppEnvironment
 
     public string SettingsPath { get; }
 
-    public string ModelsDirectory { get; }
+    /// <summary>Dossier des modèles en service : celui des réglages, sinon le dossier d'origine.</summary>
+    public string ModelsDirectory => ModelLocation.Resolve(Settings, _defaultModelsDirectory);
+
+    /// <summary>Dossier d'origine des modèles.</summary>
+    public string DefaultModelsDirectory => _defaultModelsDirectory;
 
     public string UserRulesDirectory { get; }
 
@@ -108,6 +113,24 @@ public sealed class AppEnvironment
             throw new DatabaseException(DatabaseProblem.SettingsNotSaved, SettingsPath);
         }
     }
+
+    /// <summary>
+    /// Met en service le dossier de modèles donné ; si le réglage ne peut pas être enregistré, le précédent est rétabli.
+    /// Peut être appelé hors du fil de l'interface : appeler ensuite <see cref="NotifyModelsDirectoryChanged"/>.
+    /// </summary>
+    public void SetModelsDirectory(string folder)
+    {
+        var previous = Settings.Ai.ModelsPath;
+        var value = DatabaseMaintenance.SamePath(folder, _defaultModelsDirectory) ? null : folder;
+        if (!SaveSettings(s => s with { Ai = s.Ai with { ModelsPath = value } }))
+        {
+            SaveSettings(s => s with { Ai = s.Ai with { ModelsPath = previous } });
+            throw new DatabaseException(DatabaseProblem.SettingsNotSaved, SettingsPath);
+        }
+    }
+
+    /// <summary>À appeler sur le fil de l'interface après un changement de dossier des modèles.</summary>
+    public void NotifyModelsDirectoryChanged() => SettingsChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Ouvre la base en service ; attend la fin d'un chargement ou d'un déplacement.</summary>
     public async Task<ScanStore> OpenStoreAsync(CancellationToken ct = default)

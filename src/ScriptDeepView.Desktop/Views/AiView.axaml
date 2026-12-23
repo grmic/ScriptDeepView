@@ -67,9 +67,16 @@
       <Border Classes="card">
         <StackPanel Spacing="6">
           <TextBlock Classes="h2" Margin="0" Text="{loc:Tr Ai.Catalog}" />
-          <TextBlock Classes="muted">
-            <Run Text="{loc:Tr Ai.ModelsFolder}" /><Run Text=" " /><Run Text="{Binding ModelsDirectory}" />
-          </TextBlock>
+          <Grid ColumnDefinitions="Auto,*">
+            <TextBlock Text="{loc:Tr Ai.ModelsFolder}" Classes="muted" Margin="0,0,6,0" />
+            <SelectableTextBlock Grid.Column="1" Text="{Binding ModelsDirectory}" Classes="mono" TextWrapping="Wrap" />
+          </Grid>
+          <TextBlock Text="{Binding ModelsDirectoryWarning}" Classes="error" TextWrapping="Wrap"
+                     IsVisible="{Binding ModelsDirectoryWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <WrapPanel>
+            <Button Content="{loc:Tr Ai.FolderChange}" Command="{Binding ChangeModelsDirectoryCommand}" />
+            <Button Content="{loc:Tr Ai.FolderDefault}" Command="{Binding UseDefaultModelsDirectoryCommand}" IsVisible="{Binding HasCustomModelsDirectory}" />
+          </WrapPanel>
           <ItemsControl ItemsSource="{Binding Catalog}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:CatalogModelViewModel">

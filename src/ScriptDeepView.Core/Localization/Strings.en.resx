@@ -334,4 +334,8 @@ Answer format: first the fixed passage between a ``` line and a ``` line, then a
   <data name="Ai.Fix.Again.NewFindings" xml:space="preserve"><value>Your previous answer added a new security or quality problem. Fix the finding without creating another one.</value></data>
   <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Your previous answer ran the downloaded file without a blocking check. First compare its SHA-256 hash with a variable the user will fill in (do not invent the hash; in shell, write the variable with the $ sign and follow the given template), stop the script if it differs, then run it.</value></data>
   <data name="Ai.Fix.NoCode" xml:space="preserve"><value>The AI did not return complete code. Ask for another proposal, or try a larger model.</value></data>
+  <data name="Ai.ModelsFolderMissing" xml:space="preserve"><value>The models folder cannot be found: {0}. Reconnect the drive or choose another folder in the "Local AI" screen.</value></data>
+  <data name="Ai.MoveNoSpace" xml:space="preserve"><value>not enough space, {0} GB needed and {1} GB left.</value></data>
+  <data name="Ai.MoveIncomplete" xml:space="preserve"><value>incomplete copy of {0}.</value></data>
+  <data name="Cli.Ai.Status.Folder" xml:space="preserve"><value>Folder: {0}</value></data>
 </root>

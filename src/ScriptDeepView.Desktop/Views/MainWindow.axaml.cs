@@ -63,6 +63,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menu Aide → Quitter : fermeture normale de la fenêtre, un commentaire en cours de saisie est enregistré.</summary>
+    private void OnQuit(object? sender, EventArgs e) => Close();
+
     /// <summary>Glisser-déposer de dossiers ou de fichiers : ajoutés aux emplacements à scanner.</summary>
     private void OnDrop(object? sender, DragEventArgs e)
     {

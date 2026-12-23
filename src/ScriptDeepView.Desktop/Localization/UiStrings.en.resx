@@ -187,6 +187,32 @@
   <data name="Ai.Providers" xml:space="preserve"><value>Providers</value></data>
   <data name="Ai.Catalog" xml:space="preserve"><value>Models for the built-in engine</value></data>
   <data name="Ai.ModelsFolder" xml:space="preserve"><value>Folder:</value></data>
+  <data name="Ai.FolderChange" xml:space="preserve"><value>Change folder…</value></data>
+  <data name="Ai.FolderDefault" xml:space="preserve"><value>Back to the original folder</value></data>
+  <data name="Ai.FolderPick" xml:space="preserve"><value>AI models folder</value></data>
+  <data name="Ai.FolderSame" xml:space="preserve"><value>This is already the models folder.</value></data>
+  <data name="Ai.FolderRiskyTitle" xml:space="preserve"><value>Network or synced folder</value></data>
+  <data name="Ai.FolderRisky" xml:space="preserve"><value>{0}
+
+This folder seems to be on a network or synced (OneDrive, kDrive, Dropbox…). Models take several GB: they would be uploaded or slow to load. Use it anyway?</value></data>
+  <data name="Ai.MoveTitle" xml:space="preserve"><value>Move the models</value></data>
+  <data name="Ai.MoveConfirm" xml:space="preserve"><value>Also move the models already downloaded?
+
+{0} ({1})
+
+From: {2}
+To: {3}
+
+With "No", the folder changes but these models stay where they are and are no longer used.</value></data>
+  <data name="Ai.Moving" xml:space="preserve"><value>Moving the models…</value></data>
+  <data name="Ai.MoveProgress" xml:space="preserve"><value>Moving the models: {0} of {1} ({2}%)</value></data>
+  <data name="Ai.MoveCancelled" xml:space="preserve"><value>Move cancelled: the models folder has not changed.</value></data>
+  <data name="Ai.FolderDone" xml:space="preserve"><value>Models folder: {0}</value></data>
+  <data name="Ai.FolderDoneNotMoved" xml:space="preserve"><value>Models folder: {0}
+The models already downloaded stayed in {1}</value></data>
+  <data name="Ai.FolderDoneOldLeft" xml:space="preserve"><value>Models folder: {0}
+These old files could not be deleted: {1}</value></data>
+  <data name="Ai.FolderFailed" xml:space="preserve"><value>The models folder has not changed: {0}</value></data>
   <data name="Ai.Download" xml:space="preserve"><value>Download…</value></data>
   <data name="Ai.OllamaHint" xml:space="preserve"><value>With Ollama, install the model with "ollama pull" followed by the name shown; with LM Studio, search for it in the Discover tab.</value></data>
   <data name="Languages.Title" xml:space="preserve"><value>Languages to confirm</value></data>

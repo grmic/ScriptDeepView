@@ -25,6 +25,8 @@
         <NativeMenu>
           <NativeMenuItem Header="{loc:Tr Menu.Update}" Click="OnUpdate" />
           <NativeMenuItem Header="{loc:Tr Menu.About}" Click="OnAbout" />
+          <NativeMenuItemSeparator />
+          <NativeMenuItem Header="{loc:Tr Menu.Quit}" Click="OnQuit" />
         </NativeMenu>
       </NativeMenuItem>
     </NativeMenu>

@@ -58,6 +58,11 @@
 - Règles ignorées dans un fichier ou un dossier, avec un motif (`sdv ignore`).
 - Sur Mac, conseil d'utiliser Ollama quand il est plus rapide.
 
+## 0.9.0 : dossier des modèles (terminée)
+
+- Choix du dossier des modèles du moteur intégré, avec déplacement des modèles déjà téléchargés.
+- **Aide › Quitter ScriptDeepView**.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.

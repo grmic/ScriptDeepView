@@ -58,6 +58,18 @@ sdv ai analyze 12
 
 Le téléchargement vient de Hugging Face (dépôts `lmstudio-community`), en HTTPS uniquement. L'empreinte SHA-256 annoncée par Hugging Face est vérifiée ; en cas d'écart le fichier est supprimé. Les modèles sont rangés dans le dossier de données de ScriptDeepView, sous `models/` (`~/Library/Application Support/ScriptDeepView/models` sur macOS).
 
+### Changer le dossier des modèles
+
+Dans l'application, **IA locale › Modèles pour le moteur intégré › Changer de dossier…** choisit où les modèles sont téléchargés et lus, par exemple sur un disque externe. La commande `sdv` utilise le même dossier ; `sdv ai status` l'affiche.
+
+- Si des modèles du catalogue sont déjà téléchargés, l'application propose de les déplacer. Sur le même disque, c'est immédiat ; vers un autre disque, ils sont copiés (avec avancement et annulation), puis les anciens sont supprimés. En cas d'échec ou d'annulation, rien ne change. Les autres fichiers GGUF du dossier ne sont pas déplacés.
+- **Revenir au dossier d'origine** rétablit l'emplacement par défaut.
+- Un dossier réseau ou synchronisé (OneDrive, kDrive, Dropbox…) est signalé : les modèles pèsent plusieurs Go.
+- Si le dossier est introuvable (disque débranché), l'application l'indique et refuse de télécharger.
+- Aucun scan ne doit être en cours et les fenêtres de discussion doivent être fermées.
+
+Ce réglage ne concerne que le moteur intégré : Ollama et LM Studio gèrent leur propre dossier. Il est enregistré dans `settings.json` (`ai.modelsPath`).
+
 ## Options
 
 | Option | Effet |

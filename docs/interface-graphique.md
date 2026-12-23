@@ -106,7 +106,7 @@ L'onglet **Règles ignorées** liste les règles que vous ignorez dans un fichie
 - **Conseil Ollama** (Mac seulement) : si Ollama est installé et plus rapide que le moteur intégré d'après vos mesures, l'écran l'indique avec le gain et propose de le choisir. Sans mesure des deux avec le même modèle, il propose de les comparer.
 - **Réglages** : utilisation de l'IA lors des scans, fournisseur (automatique, moteur intégré, Ollama, LM Studio), modèle (automatique = le modèle recommandé s'il est installé), adresse du service, limites. Une **adresse distante** demande une confirmation explicite : le contenu des scripts quitterait alors la machine.
 - **Fournisseurs** : « Tester les fournisseurs » indique lesquels répondent et combien de modèles ils proposent.
-- **Modèles pour le moteur intégré** : téléchargement après confirmation (taille, source Hugging Face, dossier), avec avancement et annulation ; l'empreinte SHA-256 est vérifiée. Pour Ollama, le nom à utiliser avec `ollama pull` est indiqué.
+- **Modèles pour le moteur intégré** : téléchargement après confirmation (taille, source Hugging Face, dossier), avec avancement et annulation ; l'empreinte SHA-256 est vérifiée. **Changer de dossier…** choisit où ils sont rangés et propose d'y déplacer ceux déjà téléchargés ([détails](ia-locale.md#changer-le-dossier-des-modèles)). Pour Ollama, le nom à utiliser avec `ollama pull` est indiqué.
 
 Détails sur les fournisseurs et les modèles : [IA locale](ia-locale.md).
 
@@ -146,6 +146,8 @@ Langue de l'interface (langue du système, français ou anglais ; appliquée au 
 ![À propos](images/9-a-propos.png)
 
 **Aide › Rechercher une mise à jour** interroge GitHub, seulement à ce moment-là. Si une version plus récente existe, la fenêtre montre ses nouveautés et propose le fichier adapté au système. Le téléchargement est comparé à l'empreinte SHA-256 publiée avec la release, et supprimé s'il est différent. L'installation reste manuelle : fermez l'application et remplacez l'ancienne version ; la base et les réglages sont conservés.
+
+**Aide › Quitter ScriptDeepView** ferme l'application, sur les trois systèmes. Un commentaire en cours de saisie est enregistré.
 
 ## Réglages
 

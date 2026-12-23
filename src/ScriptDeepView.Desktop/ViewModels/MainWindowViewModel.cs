@@ -22,7 +22,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Results = new ResultsViewModel(env, dialogs);
         History = new HistoryViewModel(env, dialogs);
         Rules = new RulesViewModel(env, dialogs);
-        Ai = new AiViewModel(env, dialogs, probe);
+        Ai = new AiViewModel(env, dialogs, probe)
+        {
+            IsScanRunning = () => Scan.IsRunning,
+            HasOpenChats = () => _chats.Count > 0,
+        };
         Benchmarks = new BenchmarksViewModel(env);
         Languages = new LanguagesViewModel(env, dialogs);
         File = new FileViewModel(env, dialogs)
@@ -186,6 +190,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (!_reload || value is null)
         {
             return;
+        }
+
+        if (value.Page is AiViewModel ai)
+        {
+            // Le disque des modèles a pu être branché ou débranché entre-temps.
+            ai.RefreshModelsDirectory();
         }
 
         switch (value.Page)

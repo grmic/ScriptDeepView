@@ -187,6 +187,32 @@
   <data name="Ai.Providers" xml:space="preserve"><value>Fournisseurs</value></data>
   <data name="Ai.Catalog" xml:space="preserve"><value>Modèles pour le moteur intégré</value></data>
   <data name="Ai.ModelsFolder" xml:space="preserve"><value>Dossier :</value></data>
+  <data name="Ai.FolderChange" xml:space="preserve"><value>Changer de dossier…</value></data>
+  <data name="Ai.FolderDefault" xml:space="preserve"><value>Revenir au dossier d'origine</value></data>
+  <data name="Ai.FolderPick" xml:space="preserve"><value>Dossier des modèles d'IA</value></data>
+  <data name="Ai.FolderSame" xml:space="preserve"><value>Ce dossier est déjà celui des modèles.</value></data>
+  <data name="Ai.FolderRiskyTitle" xml:space="preserve"><value>Dossier réseau ou synchronisé</value></data>
+  <data name="Ai.FolderRisky" xml:space="preserve"><value>{0}
+
+Ce dossier semble être en réseau ou synchronisé (OneDrive, kDrive, Dropbox…). Les modèles pèsent plusieurs Go : ils seraient envoyés en ligne ou lents à charger. L'utiliser quand même ?</value></data>
+  <data name="Ai.MoveTitle" xml:space="preserve"><value>Déplacer les modèles</value></data>
+  <data name="Ai.MoveConfirm" xml:space="preserve"><value>Déplacer aussi les modèles déjà téléchargés ?
+
+{0} ({1})
+
+De : {2}
+Vers : {3}
+
+Avec « Non », le dossier change mais ces modèles restent à leur place et ne sont plus utilisés.</value></data>
+  <data name="Ai.Moving" xml:space="preserve"><value>Déplacement des modèles…</value></data>
+  <data name="Ai.MoveProgress" xml:space="preserve"><value>Déplacement des modèles : {0} sur {1} ({2} %)</value></data>
+  <data name="Ai.MoveCancelled" xml:space="preserve"><value>Déplacement annulé : le dossier des modèles n'a pas changé.</value></data>
+  <data name="Ai.FolderDone" xml:space="preserve"><value>Dossier des modèles : {0}</value></data>
+  <data name="Ai.FolderDoneNotMoved" xml:space="preserve"><value>Dossier des modèles : {0}
+Les modèles déjà téléchargés sont restés dans {1}</value></data>
+  <data name="Ai.FolderDoneOldLeft" xml:space="preserve"><value>Dossier des modèles : {0}
+Ces anciens fichiers n'ont pas pu être supprimés : {1}</value></data>
+  <data name="Ai.FolderFailed" xml:space="preserve"><value>Le dossier des modèles n'a pas changé : {0}</value></data>
   <data name="Ai.Download" xml:space="preserve"><value>Télécharger…</value></data>
   <data name="Ai.OllamaHint" xml:space="preserve"><value>Avec Ollama, installez le modèle par « ollama pull » suivi du nom indiqué ; avec LM Studio, cherchez-le dans l'onglet Découvrir.</value></data>
   <data name="Languages.Title" xml:space="preserve"><value>Langages à confirmer</value></data>

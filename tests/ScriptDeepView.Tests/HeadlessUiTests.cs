@@ -48,15 +48,24 @@ public class HeadlessUiTests
                 await Settle();
                 Assert.Equal(1, dialogs.AboutShown);
 
-                // Un seul « À propos » : retiré du menu Aide sur Mac, gardé ailleurs.
+                // Un seul « À propos » : retiré du menu Aide sur Mac, gardé ailleurs. « Quitter » y est sur tous les systèmes.
                 var help = NativeMenu.GetMenu(window)!.Items.OfType<NativeMenuItem>().Single().Menu!;
-                Assert.Equal(OperatingSystem.IsMacOS() ? 1 : 2, help.Items.Count);
+                Assert.Equal(OperatingSystem.IsMacOS() ? 2 : 3, help.Items.OfType<NativeMenuItem>().Count(i => i is not NativeMenuItemSeparator));
                 if (!OperatingSystem.IsMacOS())
                 {
                     window.RemoveAboutFromHelp();
                 }
 
-                Assert.DoesNotContain("propos", Assert.Single(help.Items.OfType<NativeMenuItem>()).Header, StringComparison.Ordinal);
+                var left = help.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).ToList();
+                Assert.Equal(2, left.Count);
+                Assert.All(left, i => Assert.DoesNotContain("propos", i.Header, StringComparison.Ordinal));
+
+                var closed = false;
+                window.Closed += (_, _) => closed = true;
+                window.Show();
+                ((Avalonia.Controls.INativeMenuItemExporterEventsImplBridge)left[^1]).RaiseClicked();
+                await Settle();
+                Assert.True(closed);
                 return true;
             },
             TestContext.Current.CancellationToken);

@@ -44,6 +44,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         {
             UpdateContextTexts();
             OnPropertyChanged(nameof(DatabasePath));
+            OnPropertyChanged(nameof(ModelsDirectory));
         };
     }
 

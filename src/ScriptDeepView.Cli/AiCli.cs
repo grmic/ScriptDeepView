@@ -6,6 +6,7 @@ using ScriptDeepView.AI.Embedded;
 using ScriptDeepView.AI.Hardware;
 using ScriptDeepView.AI.Models;
 using ScriptDeepView.Application;
+using ScriptDeepView.Application.Settings;
 using ScriptDeepView.Core.Localization;
 
 namespace ScriptDeepView.Cli;
@@ -97,6 +98,7 @@ internal sealed class AiCliOptions
             ContextLength = parse.GetValue(Context),
             SplitLongScripts = !parse.GetValue(NoSplit),
             Timeout = TimeSpan.FromSeconds(parse.GetValue(Timeout)),
+            ModelsDirectory = ModelLocation.Current(),
         };
         var prepared = await AiSetup.PrepareAsync(preferences, analyzer, ct: ct);
         if (!prepared.Succeeded)
@@ -137,6 +139,7 @@ internal static class AiCommands
         var command = new Command("status", Strings.Get("Cli.Ai.Status.Description"));
         command.SetAction(async (parse, ct) =>
         {
+            var modelsDirectory = ModelLocation.Current();
             var hardware = new HardwareProbe().Probe();
             var rec = new ModelAdvisor().Recommend(hardware);
             ConsoleOutput.PrintHardware(hardware, rec);
@@ -146,7 +149,7 @@ internal static class AiCommands
             Console.WriteLine(Strings.Get("Cli.Ai.Status.Providers"));
             foreach (var id in LlmProviderFactory.ProviderIds)
             {
-                var p = LlmProviderFactory.Create(new AiProviderSettings(id));
+                var p = LlmProviderFactory.Create(new AiProviderSettings(id, ModelsDirectory: modelsDirectory));
                 try
                 {
                     var available = await p.IsAvailableAsync(ct);
@@ -178,9 +181,15 @@ internal static class AiCommands
 
             Console.WriteLine();
             Console.WriteLine(Strings.Get("Cli.Ai.Status.Catalog"));
+            Console.WriteLine("  " + Strings.Format("Cli.Ai.Status.Folder", ConsoleOutput.Safe(modelsDirectory)));
+            if (ModelLocation.IsMissing(modelsDirectory, ModelDownloader.DefaultModelsDirectory))
+            {
+                ConsoleOutput.Warning(Strings.Format("Ai.ModelsFolderMissing", ConsoleOutput.Safe(modelsDirectory)));
+            }
+
             foreach (var m in ModelCatalog.Models)
             {
-                var installed = File.Exists(ModelDownloader.PathFor(m, ModelDownloader.DefaultModelsDirectory));
+                var installed = File.Exists(ModelDownloader.PathFor(m, modelsDirectory));
                 var mark = m == rec.Model ? "★" : " ";
                 Console.WriteLine($" {mark} {m.Id,-12} {Gb(m.SizeBytes),8}  ollama: {m.OllamaTag,-12} {(installed ? Strings.Get("Cli.Ai.Status.Installed") : string.Empty)}");
             }
@@ -218,7 +227,13 @@ internal static class AiCommands
                 }
             }
 
-            var dir = ModelDownloader.DefaultModelsDirectory;
+            var dir = ModelLocation.Current();
+            if (ModelLocation.IsMissing(dir, ModelDownloader.DefaultModelsDirectory))
+            {
+                ConsoleOutput.Error(Strings.Format("Ai.ModelsFolderMissing", dir));
+                return CliCommands.ExitError;
+            }
+
             var path = ModelDownloader.PathFor(target, dir);
             if (File.Exists(path))
             {
@@ -248,7 +263,7 @@ internal static class AiCommands
                 ModelDownloader.CleanupPartial(target, dir);
                 return CliCommands.ExitCancelled;
             }
-            catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException)
+            catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException)
             {
                 progress.Complete();
                 ConsoleOutput.Error(Strings.Format("Cli.Ai.Download.Failed", ex.Message));
