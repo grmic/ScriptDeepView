@@ -499,4 +499,7 @@ Close the application, then replace the old version with this one. Your database
   <data name="Ai.OllamaNotRunning" xml:space="preserve"><value>Open Ollama first, then click "Test the providers".</value></data>
   <data name="Ai.OllamaNoModel" xml:space="preserve"><value>First install a model in it with "ollama pull" (names shown below).</value></data>
   <data name="Ai.UseOllama" xml:space="preserve"><value>Use Ollama</value></data>
+  <data name="Results.AiDoubt" xml:space="preserve"><value>False positive? (AI)</value></data>
+  <data name="Results.Col.Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Fix.Signed" xml:space="preserve"><value>This script is signed: any change breaks its signature, so it must be signed again.</value></data>
 </root>

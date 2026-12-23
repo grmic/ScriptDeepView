@@ -3,6 +3,7 @@ using ScriptDeepView.Analyzers;
 using ScriptDeepView.Core.Archives;
 using ScriptDeepView.Core.Hashing;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Signatures;
 
 namespace ScriptDeepView.Application;
 
@@ -65,7 +66,7 @@ public static class ScriptPreview
 
             var sha256 = FileHasher.Sha256(data);
             var changed = expectedSha256 is not null && !string.Equals(sha256, expectedSha256, StringComparison.Ordinal);
-            return new(SecretRedactor.Redact(analyzer.Masker.Mask(text)), PreviewUnavailable.None, changed) { Sha256 = sha256 };
+            return new(SecretRedactor.Redact(analyzer.Masker.Mask(SignatureBlock.Strip(text))), PreviewUnavailable.None, changed) { Sha256 = sha256 };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -14,6 +14,9 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
     /// <summary>Longueur maximale du motif d'une règle ignorée.</summary>
     public const int MaxReasonLength = 500;
 
+    /// <summary>Longueur maximale de l'exemple gardé avec un avis.</summary>
+    public const int MaxExampleLength = 500;
+
     private readonly ScriptDeepViewDbContext _db;
 
     private ScanStore(ScriptDeepViewDbContext db) => _db = db;
@@ -334,6 +337,11 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
                 annotation.Comment = annotation.Comment[..MaxCommentLength];
             }
 
+            if (annotation.Example?.Length > MaxExampleLength)
+            {
+                annotation.Example = annotation.Example[..MaxExampleLength];
+            }
+
             annotation.UpdatedAtUtc = DateTime.UtcNow;
             _db.FindingAnnotations.Add(annotation);
             await _db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -342,6 +350,18 @@ public sealed partial class ScanStore : IAsyncDisposable, IDisposable
 
         await transaction.CommitAsync(ct).ConfigureAwait(false);
     }
+
+    /// <summary>Constats jugés par l'utilisateur (positif ou faux positif), du plus récent au plus ancien.</summary>
+    public Task<List<FindingAnnotationEntity>> ListReviewedAsync(int take, CancellationToken ct = default) =>
+        _db.FindingAnnotations.Where(a => a.Status != FindingStatus.ToReview).OrderByDescending(a => a.UpdatedAtUtc).ThenByDescending(a => a.Id).Take(take).ToListAsync(ct);
+
+    /// <summary>Complète un avis enregistré sans son exemple.</summary>
+    public Task SetAnnotationExampleAsync(long id, string example, ScriptLanguage language, CancellationToken ct = default) =>
+        _db.FindingAnnotations.Where(a => a.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Example, example).SetProperty(x => x.Language, language), ct);
+
+    /// <summary>Versions connues d'un fichier dans les scans enregistrés, la plus récente d'abord.</summary>
+    public Task<List<ScriptFileEntity>> GetVersionsAsync(string path, int take, CancellationToken ct = default) =>
+        _db.ScriptFiles.Where(f => f.Path == path).OrderByDescending(f => f.Id).Take(take).Include(f => f.Findings).ToListAsync(ct);
 
     /// <summary>Règles ignorées par l'utilisateur, de la plus récente à la plus ancienne.</summary>
     public Task<List<RuleExclusionEntity>> ListExclusionsAsync(CancellationToken ct = default) =>

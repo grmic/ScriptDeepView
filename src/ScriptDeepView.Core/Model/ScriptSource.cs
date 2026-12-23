@@ -18,6 +18,9 @@ public sealed class ScriptSource
 
     public ScriptLanguage Language { get; }
 
+    /// <summary>Signature du fichier ; <c>null</c> si elle n'a pas été contrôlée (autre langage, texte sans fichier).</summary>
+    public Signatures.ScriptSignature? Signature { get; init; }
+
     /// <summary>Lignes du script (séparateurs \n, \r\n et \r).</summary>
     public IReadOnlyList<string> Lines => _lines ??= SplitLines(Content);
 

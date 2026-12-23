@@ -499,4 +499,7 @@ Fermez l'application, puis remplacez l'ancienne version par celle-ci. Votre base
   <data name="Ai.OllamaNotRunning" xml:space="preserve"><value>Ouvrez d'abord Ollama, puis cliquez sur « Tester les fournisseurs ».</value></data>
   <data name="Ai.OllamaNoModel" xml:space="preserve"><value>Installez-y d'abord un modèle avec « ollama pull » (noms indiqués plus bas).</value></data>
   <data name="Ai.UseOllama" xml:space="preserve"><value>Utiliser Ollama</value></data>
+  <data name="Results.AiDoubt" xml:space="preserve"><value>Faux positif ? (IA)</value></data>
+  <data name="Results.Col.Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Fix.Signed" xml:space="preserve"><value>Ce script est signé : toute modification rompt sa signature, il faudra le signer à nouveau.</value></data>
 </root>

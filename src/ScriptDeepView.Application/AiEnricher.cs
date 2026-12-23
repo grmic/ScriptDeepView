@@ -7,6 +7,7 @@ using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.Core.Detection;
 using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Signatures;
 using ScriptDeepView.Storage;
 using ScriptDeepView.Storage.Entities;
 
@@ -58,6 +59,7 @@ public sealed class AiEnricher
     private int _newAnalyses;
     private int _consecutiveFailures;
     private int _consecutiveUnreadable;
+    private ReviewExamples? _reviews;
     private readonly HashSet<string> _done = new(StringComparer.Ordinal);
 
     public AiEnricher(AiScanOptions options)
@@ -150,10 +152,12 @@ public sealed class AiEnricher
             ? []
             : await store.FindAiAnalysesAsync(list.Select(c => c.Sha256).ToArray(), ProviderId, Model, _culture, ScriptPromptBuilder.PromptVersion, ct).ConfigureAwait(false);
 
+        _reviews ??= await ReviewExamples.LoadAsync(store, ct).ConfigureAwait(false);
         foreach (var c in list)
         {
             ct.ThrowIfCancellationRequested();
-            if (known.TryGetValue(c.Sha256, out var existing) && !CanReadMore(existing))
+            var reviews = _reviews.Select(c.Source.Path, c.Sha256, c.Source.Language, c.Findings);
+            if (known.TryGetValue(c.Sha256, out var existing) && !CanReadMore(existing) && !reviews.IsStale(existing.ExamplesKey))
             {
                 _done.Add(c.Sha256);
                 continue;
@@ -170,8 +174,10 @@ public sealed class AiEnricher
             var sw = Stopwatch.StartNew();
             try
             {
-                var outcome = await _options.Analyzer.AnalyzeAsync(new ScriptPromptInput(c.Source, c.LanguageVersion, c.Findings), speed, ct).ConfigureAwait(false);
-                await store.SaveAiAnalysisAsync(ToEntity(c.Sha256, outcome, sw.Elapsed), ct).ConfigureAwait(false);
+                // L'état d'une signature se calcule : le modèle ne peut ni le confirmer, ni le contester.
+                var input = new ScriptPromptInput(c.Source, c.LanguageVersion, [.. c.Findings.Where(f => f.RuleId != ScriptSignature.RuleId)]) { Examples = reviews.Examples };
+                var outcome = await _options.Analyzer.AnalyzeAsync(input, speed, ct).ConfigureAwait(false);
+                await store.SaveAiAnalysisAsync(ToEntity(c.Sha256, outcome, reviews, sw.Elapsed), ct).ConfigureAwait(false);
                 _done.Add(c.Sha256);
                 Measure(outcome.Completion);
                 _newAnalyses++;
@@ -245,7 +251,7 @@ public sealed class AiEnricher
         public void Report(double value) => report(value);
     }
 
-    private AiAnalysisEntity ToEntity(string sha, AiAnalysisOutcome outcome, TimeSpan elapsed) => new()
+    private AiAnalysisEntity ToEntity(string sha, AiAnalysisOutcome outcome, ReviewSelection reviews, TimeSpan elapsed) => new()
     {
         Sha256 = sha,
         Provider = ProviderId,
@@ -259,6 +265,8 @@ public sealed class AiEnricher
         Truncated = outcome.Truncated,
         ContextLength = _options.Analyzer.ContextLength,
         Parts = outcome.Parts,
+        ExampleCount = reviews.Examples.Count == 0 ? null : reviews.Examples.Count,
+        ExamplesKey = reviews.Key,
         PromptTokens = outcome.Completion.PromptTokens,
         CompletionTokens = outcome.Completion.CompletionTokens,
         DurationMs = (int)Math.Min(int.MaxValue, elapsed.TotalMilliseconds),

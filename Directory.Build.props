@@ -15,7 +15,7 @@
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <NeutralLanguage>fr</NeutralLanguage>
-    <Version>0.9.0</Version>
+    <Version>0.10.0</Version>
     <Authors>ScriptDeepView</Authors>
     <Product>ScriptDeepView</Product>
     <SatelliteResourceLanguages>fr;en</SatelliteResourceLanguages>

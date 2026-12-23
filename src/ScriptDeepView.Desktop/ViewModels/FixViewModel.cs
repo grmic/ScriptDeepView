@@ -182,6 +182,11 @@ public sealed partial class FixViewModel(AppEnvironment env, IDialogService dial
             parts.Add(Loc.Format("Fix.MissingImports", string.Join(", ", check.MissingImports.Select(m => "import " + m))));
         }
 
+        if (request.File.Signature is { } signature && signature.Status != nameof(Core.Signatures.SignatureStatus.NotSigned))
+        {
+            parts.Add(Loc.Get("Fix.Signed"));
+        }
+
         CheckText = string.Join(" ", parts);
         CheckIsWarning = FixVerifier.Problem(proposal, check) != FixProblem.None || check.MissingImports.Count > 0;
     }

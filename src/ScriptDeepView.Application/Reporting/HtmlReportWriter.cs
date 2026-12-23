@@ -147,6 +147,10 @@ public static class HtmlReportWriter
 
             w.Write($" · {E(Strings.Format("Report.FindingCount", f.Findings.Count))}</summary>\n<div>");
             w.Write($"<div class=\"meta\">{E(Strings.Format("Report.FileMeta", f.Lines, f.SizeBytes, f.Sha256))}</div>");
+            if (f.Signature is { } signature)
+            {
+                w.Write($"<div class=\"meta\"><b>{E(Strings.Get("Report.Signature"))}</b> {E(signature.Description)}</div>");
+            }
 
             if (f.Ai is { } ai)
             {
@@ -159,6 +163,11 @@ public static class HtmlReportWriter
                 }
 
                 w.Write($"<div>{E(ai.Summary)}</div>");
+                if (ai.UserExamples is { } examples)
+                {
+                    w.Write($"<div class=\"meta\">{E(Strings.Format("Report.AiExamples", examples))}</div>");
+                }
+
                 if (ai.Truncated)
                 {
                     w.Write($"<div class=\"meta\">{E(Strings.Get("Report.AiTruncated"))}</div>");

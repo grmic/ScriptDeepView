@@ -88,7 +88,7 @@
           </DataGridTemplateColumn>
           <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" MinWidth="120" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" MinWidth="120" />
-          <DataGridTextColumn Header="{loc:Tr Results.Col.Status}" Binding="{Binding Annotation.StatusLabel}" Width="125" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Status}" Binding="{Binding Annotation.StatusLabel}" Width="150" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Line}" Binding="{Binding Line}" Width="84" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Category}" Binding="{Binding CategoryLabel}" Width="100" />
@@ -128,9 +128,11 @@
             <TextBlock Classes="muted" FontSize="12">
               <Run Text="{Binding RuleId}" /><Run Text=" · " /><Run Text="{Binding Source}" /><Run Text=" · " /><Run Text="{Binding LanguageLabel}" />
             </TextBlock>
+            <SelectableTextBlock Text="{Binding SignatureText}" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding SignatureText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <SelectableTextBlock Text="{Binding Snippet}" Classes="mono" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Fix, StringFormat='→ {0}'}" TextWrapping="Wrap" IsVisible="{Binding Fix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{Binding Review}" TextWrapping="Wrap" FontStyle="Italic" IsVisible="{Binding Review, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding ExamplesText}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding ExamplesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <StackPanel x:DataType="vm:ResultsViewModel" DataContext="{Binding $parent[UserControl].DataContext}" Spacing="4">
               <TextBlock Classes="h2" Text="{loc:Tr Results.AiSummary}" IsVisible="{Binding AiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <SelectableTextBlock Text="{Binding AiSummary}" TextWrapping="Wrap" IsVisible="{Binding AiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -174,6 +176,7 @@
             <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" MinWidth="120" />
             <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
             <DataGridTextColumn Header="{loc:Tr Results.Col.FindingCount}" Binding="{Binding FindingCount}" Width="100" />
+            <DataGridTextColumn Header="{loc:Tr Results.Col.Signature}" Binding="{Binding SignatureLabel}" Width="145" />
             <DataGridTextColumn Header="{loc:Tr Results.AiSummary}" Binding="{Binding Summary}" Width="2*" MinWidth="120" />
             <DataGridTextColumn Header="{loc:Tr Results.Col.Path}" Binding="{Binding Path}" Width="2*" MinWidth="120" />
           </DataGrid.Columns>

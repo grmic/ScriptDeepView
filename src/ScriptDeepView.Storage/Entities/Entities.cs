@@ -1,4 +1,5 @@
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Signatures;
 
 namespace ScriptDeepView.Storage.Entities;
 
@@ -83,6 +84,20 @@ public sealed class ScriptFileEntity
 
     public int LineCount { get; set; }
 
+    /// <summary>
+    /// Signature, telle que contrôlée sur l'ordinateur et à la date du scan ; <c>null</c> si elle ne l'a pas été (autre langage que
+    /// PowerShell, scan antérieur à la 0.10.0).
+    /// </summary>
+    public SignatureStatus? Signature { get; set; }
+
+    public string? SignatureSigner { get; set; }
+
+    public string? SignatureIssuer { get; set; }
+
+    public string? SignatureThumbprint { get; set; }
+
+    public DateTime? SignatureTimestampUtc { get; set; }
+
     /// <summary>Résultats repris d'une analyse précédente du même contenu (même hash, mêmes règles).</summary>
     public bool Reused { get; set; }
 
@@ -153,6 +168,12 @@ public sealed class AiAnalysisEntity
     /// <summary>Nombre de parties analysées ; <c>null</c> si le découpage des longs scripts était désactivé.</summary>
     public int? Parts { get; set; }
 
+    /// <summary>Avis de l'utilisateur donnés en exemple à l'IA ; <c>null</c> = aucun.</summary>
+    public int? ExampleCount { get; set; }
+
+    /// <summary>Empreinte de ces avis : d'autres avis semblables font refaire l'analyse.</summary>
+    public string? ExamplesKey { get; set; }
+
     public int? PromptTokens { get; set; }
 
     public int? CompletionTokens { get; set; }
@@ -215,6 +236,13 @@ public sealed class FindingAnnotationEntity
     public FindingStatus Status { get; set; }
 
     public string Comment { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Code concerné (secrets masqués), ou titre d'un constat de l'IA : sert d'exemple à l'IA. <c>null</c> pour un avis antérieur à la 0.10.0.
+    /// </summary>
+    public string? Example { get; set; }
+
+    public ScriptLanguage? Language { get; set; }
 
     public DateTime UpdatedAtUtc { get; set; }
 }

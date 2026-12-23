@@ -139,6 +139,7 @@ public class HeadlessUiTests
         dir.Write("scripts/maintenance.ps1", "$c = (New-Object Net.WebClient).DownloadString($u)\nInvoke-Expression $c\nRemove-Item -Recurse -Force $path\n");
         dir.Write("scripts/backup.py", "import os, pickle\nos.system('tar czf /tmp/b.tgz ' + target)\ndata = pickle.loads(blob)\n");
         dir.Write("scripts/legacy/old.vbs", "Set sh = CreateObject(\"WScript.Shell\")\nsh.Run cmd\n");
+        SignatureTests.WriteAltered(dir.Combine("scripts/deploiement.ps1"));
         dir.Write("scripts/mystery", "#!/usr/bin/env frobnicate\nfrob all\n");
         var screenshots = Environment.GetEnvironmentVariable("SDV_SCREENSHOTS");
 

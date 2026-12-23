@@ -63,6 +63,11 @@
 - Choix du dossier des modèles du moteur intégré, avec déplacement des modèles déjà téléchargés.
 - **Aide › Quitter ScriptDeepView**.
 
+## 0.10.0 : faux positifs et signatures (terminée)
+
+- L'IA s'appuie sur vos avis (« positif », « faux positif ») pour juger les constats semblables.
+- Contrôle de la signature des scripts PowerShell, sur les trois systèmes ; un script modifié après sa signature est signalé.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.

@@ -150,3 +150,16 @@ rules:
     fix:
       fr: 'Ces appels ignorent -WhatIf et -Confirm de PowerShell. Ajouter [CmdletBinding(SupportsShouldProcess)] et entourer la suppression de if ($PSCmdlet.ShouldProcess($path)) ; vérifier que le chemin n''est pas vide.'
       en: 'These calls ignore PowerShell -WhatIf and -Confirm. Add [CmdletBinding(SupportsShouldProcess)] and wrap the delete in if ($PSCmdlet.ShouldProcess($path)); check the path is not empty.'
+
+  - id: SDV-PS-013
+    category: security
+    severity: medium
+    languages: [PowerShell]
+    type: builtin
+    implementation: powershell-signature
+    title:
+      fr: 'Signature numérique rompue : script modifié après sa signature, ou signature fausse'
+      en: 'Broken digital signature: script changed after signing, or forged signature'
+    fix:
+      fr: 'Comparer avec la version d''origine de l''éditeur ou la télécharger à nouveau. Si la modification est la vôtre, retirer le bloc de signature ou signer à nouveau avec Set-AuthenticodeSignature.'
+      en: 'Compare with the publisher''s original version or download it again. If the change is yours, remove the signature block or sign again with Set-AuthenticodeSignature.'

@@ -61,7 +61,7 @@ sdv rules --validate ./mes-regles/
 | `include-comments` | non | Analyse aussi les lignes de commentaire (utile pour les secrets). |
 | `secret` | non | Le motif détecte un secret. La valeur capturée par le groupe `(?<secret>…)` est masquée, et le motif sert aussi à masquer les extraits de **toutes** les règles. |
 | `min-lines` | `missing` | Nombre minimal de lignes non vides pour que la règle s'applique (défaut 5). |
-| `implementation` | `builtin` | Nom de la logique C# : `powershell-array-append`, `high-entropy-string`. |
+| `implementation` | `builtin` | Nom de la logique C# : `powershell-array-append`, `powershell-signature`, `high-entropy-string`. |
 | `enabled` | non | `false` pour garder une règle dans le fichier sans l'appliquer. |
 | `title` | oui | Texte du constat par langue (`fr`, `en`, `de`…). |
 | `fix` | non | Correction proposée par langue. |

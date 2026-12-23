@@ -43,11 +43,11 @@ ChatConversations 1───* ChatMessages             ChatKeptScripts (clé : P
 | Table | Colonnes principales |
 |---|---|
 | `Scans` | `Id`, `StartedAtUtc`, `CompletedAtUtc`, `Status` (Running/Completed/Cancelled/Failed), `Roots`, `ToolVersion`, `RulesetVersion`, `ArchivesScanned`, `FileCount`, `ReusedCount`, `FindingCount`, `ErrorCount`, `AiProvider`, `AiModel`, `AiAnalyzedCount` |
-| `ScriptFiles` | `Id`, `ScanId`, `Path`, `InArchive`, `SizeBytes`, `LastWriteTimeUtc`, `Sha256`, `Language`, `LanguageVersion`, `LanguageVersionEvidence`, `DetectionConfidence`, `DetectionMethod`, `LineCount`, `Reused`, `Incomplete` |
+| `ScriptFiles` | `Id`, `ScanId`, `Path`, `InArchive`, `SizeBytes`, `LastWriteTimeUtc`, `Sha256`, `Language`, `LanguageVersion`, `LanguageVersionEvidence`, `DetectionConfidence`, `DetectionMethod`, `LineCount`, `Reused`, `Incomplete`, `Signature`, `SignatureSigner`, `SignatureIssuer`, `SignatureThumbprint`, `SignatureTimestampUtc` ([détails](signatures.md)) |
 | `Findings` | `Id`, `ScriptFileId`, `RuleId`, `Category`, `Severity`, `Line`, `Column`, `Snippet` |
-| `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated` (lu en partie), `ContextLength`, `Parts`, `PromptTokens`, `CompletionTokens`, `DurationMs` |
+| `AiAnalyses` | `Id`, `Sha256`, `Provider`, `Model`, `Culture`, `PromptVersion`, `CreatedAtUtc`, `Summary`, `Risk`, `FindingsJson` (constats et avis de l'IA), `Truncated` (lu en partie), `ContextLength`, `Parts`, `ExampleCount`, `ExamplesKey` (avis donnés en exemple), `PromptTokens`, `CompletionTokens`, `DurationMs` |
 | `LanguageCorrections` | `Id`, `Sha256`, `Path`, `Extension`, `Interpreter`, `Language`, `Features`, `Sample` (secrets masqués), `CreatedAtUtc` ([détails](apprentissage-langages.md)) |
-| `FindingAnnotations` | `Id`, `Key`, `Path`, `RuleId`, `Status` (ToReview/Positive/FalsePositive), `Comment`, `UpdatedAtUtc` |
+| `FindingAnnotations` | `Id`, `Key`, `Path`, `RuleId`, `Status` (ToReview/Positive/FalsePositive), `Comment`, `Example` (code concerné, secrets masqués), `Language`, `UpdatedAtUtc` |
 | `RuleExclusions` | `Id`, `RuleId`, `Path` (fichier, dossier ou archive), `IsFolder`, `Reason`, `CreatedAtUtc` |
 | `AiBenchmarks` | `Id`, `CreatedAtUtc`, `ScanId`, `Provider`, `Model`, `Device`, `ToolVersion`, `Scripts`, `PromptTokens`, `CompletionTokens`, `GenerationMs`, `TotalMs`, `TokensPerSecond` |
 | `ChatConversations` | `Id`, `Path`, `Sha256` (script au début de la discussion), `Title`, `CreatedAtUtc`, `UpdatedAtUtc` |
@@ -63,6 +63,8 @@ La suppression d'un scan supprime ses fichiers et constats (cascade). « Tout ef
 Un avis n'est pas rattaché à un scan mais à une clé : empreinte du chemin, de la règle et de l'extrait de code. Il est donc retrouvé au scan suivant, même si des lignes ont été ajoutées ailleurs, et disparaît si le code concerné change.
 
 Quand l'extrait ne suffit pas à identifier le code (secret masqué, ligne tronquée, même extrait présent plusieurs fois, constat proposé par l'IA), la clé inclut l'empreinte du fichier : l'avis ne vaut que tant que le fichier entier est inchangé. Un faux positif ne peut donc pas masquer un autre code que celui qui a été vérifié.
+
+L'avis garde aussi le code concerné, pour servir d'[exemple à l'IA](ia-locale.md#apprendre-de-vos-avis). « Tout effacer » ne le supprime pas ; remettre le constat à « À vérifier » sans commentaire, si.
 
 ## Règles ignorées
 
@@ -88,7 +90,7 @@ Conséquences :
 - un fichier dont un contrôle a été abandonné (`Incomplete = 1`, message « Contrôle incomplet ») n'est jamais repris : il est réanalysé au scan suivant ;
 - `--force` réanalyse tout.
 
-L'analyse IA, coûteuse, est réutilisée de la même façon (clé : hash + fournisseur + modèle + langue + version du prompt). Les scripts non reconnus sont enregistrés avec `Language = 'Unknown'` et sans constat ; des résultats repris ne le sont que si le langage n'a pas changé (une correction peut l'avoir modifié).
+L'analyse IA, coûteuse, est réutilisée de la même façon (clé : hash + fournisseur + modèle + langue + version du prompt). Elle est refaite si vos [avis sur des constats semblables](ia-locale.md#apprendre-de-vos-avis) ont changé. Les scripts non reconnus sont enregistrés avec `Language = 'Unknown'` et sans constat ; des résultats repris ne le sont que si le langage n'a pas changé (une correction peut l'avoir modifié).
 
 ## Requêtes utiles
 

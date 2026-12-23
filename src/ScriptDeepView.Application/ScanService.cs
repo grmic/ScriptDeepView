@@ -7,6 +7,7 @@ using ScriptDeepView.Core.Detection;
 using ScriptDeepView.Core.Discovery;
 using ScriptDeepView.Core.Hashing;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Signatures;
 using ScriptDeepView.Storage;
 using ScriptDeepView.Storage.Entities;
 
@@ -23,6 +24,7 @@ public sealed class ScanService
     private readonly IScriptAnalyzer _analyzer;
     private readonly LanguageDetector _detector = new();
     private readonly VersionDetector _versionDetector = new();
+    private readonly SignatureVerifier _signatures = new();
 
     public ScanService(IScriptAnalyzer analyzer) => _analyzer = analyzer;
 
@@ -243,6 +245,11 @@ public sealed class ScanService
                 DetectionConfidence = p.Detection.Confidence,
                 DetectionMethod = p.Detection.Method,
                 LineCount = p.Source.Lines.Count,
+                Signature = p.Source.Signature?.Status,
+                SignatureSigner = p.Source.Signature?.Signer,
+                SignatureIssuer = p.Source.Signature?.Issuer,
+                SignatureThumbprint = p.Source.Signature?.Thumbprint,
+                SignatureTimestampUtc = p.Source.Signature?.TimestampUtc,
                 Reused = reused,
                 Incomplete = skipped.Count > 0,
                 Findings = findings.Select(f => new FindingEntity
@@ -306,7 +313,10 @@ public sealed class ScanService
         }
 
         output.Add(new PreparedScript(
-            new ScriptSource(path, text, detection.Language),
+            new ScriptSource(path, text, detection.Language)
+            {
+                Signature = detection.Language == ScriptLanguage.PowerShell ? _signatures.Verify(data, text) : null,
+            },
             detection,
             sha,
             data.LongLength,

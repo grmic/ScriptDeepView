@@ -143,7 +143,8 @@ public class RuleTests
     public void Every_rule_has_a_positive_sample()
     {
         var covered = Positives.Select(row => (string)row.Data.Item1).ToHashSet();
-        var missing = Analyzer.Rules.Select(r => r.Descriptor.Id).Where(id => !covered.Contains(id)).ToList();
+        // La règle des signatures demande un fichier signé : SignatureTests.
+        var missing = Analyzer.Rules.Select(r => r.Descriptor.Id).Where(id => !covered.Contains(id) && id != Core.Signatures.ScriptSignature.RuleId).ToList();
         Assert.Empty(missing);
     }
 

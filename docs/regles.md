@@ -6,7 +6,7 @@ Les identifiants sont stables : un identifiant supprimé n'est jamais réutilis�
 
 Colonne « Type » : *motif* = expression régulière ligne à ligne ; *absence* = signale l'absence d'un motif dans le fichier ; *C#* = logique particulière implémentée en C# ; *secret* = le motif sert aussi à masquer les secrets dans tous les extraits.
 
-117 règles livrées.
+118 règles livrées.
 
 
 ## Secrets (tous langages)
@@ -57,6 +57,7 @@ Fichier : [`rules/powershell.yaml`](../rules/powershell.yaml)
 | `SDV-PS-010` | Performance | Faible | PowerShell | motif | Get-WmiObject est obsolète | Utiliser Get-CimInstance (compatible PowerShell 7). |
 | `SDV-PS-011` | Performance | Info | PowerShell | motif | \| Out-Null est lent | Utiliser $null = … ou [void](…). |
 | `SDV-PS-012` | Bug | Moyenne | PowerShell | motif | Suppression définitive via .NET ([IO.File]/[IO.Directory]::Delete) sans ShouldProcess | Ces appels ignorent -WhatIf et -Confirm de PowerShell. Ajouter [CmdletBinding(SupportsShouldProcess)] et entourer la suppression de if ($PSCmdlet.ShouldProcess($path)) ; vérifier que le chemin n'est pas vide. |
+| `SDV-PS-013` | Sécurité | Moyenne | PowerShell | C# | Signature numérique rompue : script modifié après sa signature, ou signature fausse | Comparer avec la version d'origine de l'éditeur ou la télécharger à nouveau. Si la modification est la vôtre, retirer le bloc de signature ou signer à nouveau avec Set-AuthenticodeSignature. |
 
 ## Bash, sh, zsh, fish, csh/tcsh
 

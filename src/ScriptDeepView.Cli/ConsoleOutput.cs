@@ -26,6 +26,12 @@ internal static class ConsoleOutput
 
             WriteColored(ConsoleColor.Cyan, Safe(file.Path));
             Console.WriteLine(Strings.Format("Cli.Report.FileInfo", Strings.ForEnum(Enum.Parse<ScriptLanguage>(file.Language)), file.LanguageVersion ?? "?", file.Lines, file.Reused ? Strings.Get("Cli.Report.Reused") : string.Empty));
+            if (file.Signature is { } signature)
+            {
+                var broken = signature.Status is nameof(Core.Signatures.SignatureStatus.Altered) or nameof(Core.Signatures.SignatureStatus.Invalid);
+                WriteColored(broken ? ConsoleColor.DarkYellow : ConsoleColor.DarkGray, $"  {Strings.Get("Report.Signature")} {Safe(signature.Description)}");
+            }
+
             foreach (var f in file.Findings)
             {
                 var severity = Enum.Parse<Severity>(f.Severity);

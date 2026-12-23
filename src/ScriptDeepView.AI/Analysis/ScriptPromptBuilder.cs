@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Signatures;
 
 namespace ScriptDeepView.AI.Analysis;
 
@@ -10,7 +11,19 @@ namespace ScriptDeepView.AI.Analysis;
 /// <param name="Source">Script (contenu, langage).</param>
 /// <param name="LanguageVersion">Version estimée du langage, si connue.</param>
 /// <param name="StaticFindings">Constats des règles statiques, que le modèle confirme ou infirme.</param>
-public sealed record ScriptPromptInput(ScriptSource Source, string? LanguageVersion, IReadOnlyList<Finding> StaticFindings);
+public sealed record ScriptPromptInput(ScriptSource Source, string? LanguageVersion, IReadOnlyList<Finding> StaticFindings)
+{
+    /// <summary>Avis déjà donnés par l'utilisateur sur des constats semblables.</summary>
+    public IReadOnlyList<ReviewExample> Examples { get; init; } = [];
+}
+
+/// <summary>Avis de l'utilisateur sur un constat, donné en exemple au modèle.</summary>
+/// <param name="RuleId">Règle du constat.</param>
+/// <param name="IsFalsePositive">Vrai : faux positif ; faux : constat confirmé.</param>
+/// <param name="Code">Code concerné, ou titre de la remarque.</param>
+/// <param name="Comment">Raison donnée par l'utilisateur ; peut être vide.</param>
+/// <param name="IsRemark">Remarque d'une analyse IA précédente, et non constat d'une règle.</param>
+public sealed record ReviewExample(string RuleId, bool IsFalsePositive, string Code, string Comment, bool IsRemark = false);
 
 /// <summary>Options de construction du prompt.</summary>
 public sealed record PromptOptions
@@ -131,14 +144,17 @@ public static class ScriptPromptBuilder
         var culture = options.Culture ?? Strings.EffectiveCulture;
         var system = Strings.FormatIn(culture, "Ai.Prompt.System", tag, Strings.GetIn(culture, "Ai.Prompt.Language"));
 
-        var content = input.Source.Content;
+        var content = SignatureBlock.Strip(input.Source.Content);
         if (options.RedactSecrets)
         {
             content = SecretRedactor.Redact(options.ExtraMask is { } mask ? mask(content) : content);
         }
 
+        // Les exemples prennent la place d'un peu de script : le contexte ne doit pas déborder.
+        var examples = FormatExamples(input.Examples, tag, options, culture);
+        var maxChars = options.MaxScriptChars - examples.Sum(e => e.Text.Length);
         var (rows, lineCount, cut) = NumberLines(content, tag, wrap: options.SplitLongScripts);
-        var ranges = Split(rows, options.MaxScriptChars);
+        var ranges = Split(rows, maxChars);
         var maxParts = options.SplitLongScripts ? Math.Max(1, options.MaxParts) : 1;
         var tooLong = ranges.Count > maxParts;
         var split = options.SplitLongScripts && ranges.Count > 1;
@@ -174,6 +190,9 @@ public static class ScriptPromptBuilder
 
             sb.AppendLine();
             AppendFindings(sb, findings, options, culture);
+            var rules = findings.Select(f => f.RuleId).ToHashSet(StringComparer.Ordinal);
+            AppendExamples(sb, "Ai.Prompt.Examples", examples.Where(e => !e.IsRemark && rules.Contains(e.RuleId)), tag, culture);
+            AppendExamples(sb, "Ai.Prompt.RejectedRemarks", examples.Where(e => e.IsRemark), tag, culture);
             sb.AppendLine();
             sb.Append('<').Append(tag).AppendLine(">");
             foreach (var row in part)
@@ -228,6 +247,64 @@ public static class ScriptPromptBuilder
                 .Append(") : ").Append(options.RuleTitle?.Invoke(f.RuleId) ?? f.RuleId)
                 .AppendLine();
         }
+    }
+
+    private const int MaxExampleChars = 240;
+
+    /// <summary>Une ligne par exemple, secrets masqués, au plus un huitième de la place du script en tout.</summary>
+    private static List<(string RuleId, bool IsRemark, string Text)> FormatExamples(IReadOnlyList<ReviewExample> examples, string tag, PromptOptions options, CultureInfo culture)
+    {
+        var result = new List<(string RuleId, bool IsRemark, string Text)>();
+        var left = options.MaxScriptChars / 8;
+        foreach (var e in examples)
+        {
+            var text = Strings.FormatIn(
+                culture,
+                e.IsRemark ? "Ai.Prompt.RemarkLine" : e.IsFalsePositive ? "Ai.Prompt.ExampleFalsePositive" : "Ai.Prompt.ExampleConfirmed",
+                e.RuleId,
+                OneLine(e.Code),
+                e.Comment.Length == 0 ? "—" : OneLine(e.Comment));
+            if (text.Length > left)
+            {
+                break;
+            }
+
+            left -= text.Length;
+            result.Add((e.RuleId, e.IsRemark, text));
+        }
+
+        return result;
+
+        // Le code cité vient d'un autre script, peut-être hostile : une seule ligne, sans la balise.
+        string OneLine(string value)
+        {
+            if (options.RedactSecrets)
+            {
+                value = SecretRedactor.Redact(options.ExtraMask is { } mask ? mask(value) : value);
+            }
+
+            value = string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Replace(tag, "script_xxxx", StringComparison.OrdinalIgnoreCase);
+            return value.Length <= MaxExampleChars ? value : value[..Cut(value, 0, MaxExampleChars)] + " …";
+        }
+    }
+
+    private static void AppendExamples(StringBuilder sb, string titleKey, IEnumerable<(string RuleId, bool IsRemark, string Text)> examples, string tag, CultureInfo culture)
+    {
+        var lines = examples.Select(e => e.Text).ToList();
+        if (lines.Count == 0)
+        {
+            return;
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(Strings.GetIn(culture, titleKey));
+        sb.Append('<').Append(tag).AppendLine(">");
+        foreach (var line in lines)
+        {
+            sb.AppendLine(line);
+        }
+
+        sb.Append("</").Append(tag).AppendLine(">");
     }
 
     /// <summary>

@@ -55,6 +55,34 @@ public sealed record FileReport(
 
     /// <summary>Gravité qui fixe la tranche du score ; <c>null</c> sans constat.</summary>
     public string? RiskLevel { get; init; }
+
+    /// <summary>Signature d'un script PowerShell ; <c>null</c> si elle n'a pas été contrôlée.</summary>
+    public SignatureReport? Signature { get; init; }
+}
+
+/// <summary>Signature d'un script, contrôlée sur l'ordinateur et à la date du scan.</summary>
+/// <param name="Status">Nom de <see cref="Core.Signatures.SignatureStatus"/>.</param>
+/// <param name="Signer">Nom inscrit dans le certificat ; garanti seulement si la signature est valide.</param>
+public sealed record SignatureReport(string Status, string? Signer, string? Issuer, string? Thumbprint, DateTime? TimestampUtc)
+{
+    /// <summary>Libellé court : « Valide », « Non signé »…</summary>
+    [JsonIgnore]
+    public string Label => Core.Localization.Strings.TryGet("Enum.SignatureStatus." + Status) ?? Status;
+
+    /// <summary>Phrase complète, avec l'éditeur et la date.</summary>
+    [JsonIgnore]
+    public string Description
+    {
+        get
+        {
+            var text = Core.Localization.Strings.TryGet("Signature." + Status) is { } format
+                ? string.Format(Core.Localization.Strings.EffectiveCulture, format, Signer ?? "?", Issuer ?? "?")
+                : Label;
+            return TimestampUtc is { } at
+                ? text + " " + Core.Localization.Strings.Format("Signature.Date", at.ToLocalTime().ToString("d", Core.Localization.Strings.EffectiveCulture))
+                : text;
+        }
+    }
 }
 
 /// <summary>Analyse IA d'un fichier : description, risque, constats complémentaires et avis sur les constats statiques.</summary>
@@ -63,7 +91,11 @@ public sealed record AiReport(
     string? Risk,
     bool Truncated,
     IReadOnlyList<AiFindingReport> Findings,
-    IReadOnlyList<AiReviewReport> Reviews);
+    IReadOnlyList<AiReviewReport> Reviews)
+{
+    /// <summary>Avis de l'utilisateur sur des constats semblables, donnés en exemple au modèle ; <c>null</c> = aucun.</summary>
+    public int? UserExamples { get; init; }
+}
 
 public sealed record AiFindingReport(string Category, string Severity, int Line, string Title, string Explanation, string Fix)
 {
@@ -197,7 +229,10 @@ public static class ScanReportBuilder
                     describe(p.x.RuleId)?.Fix ?? string.Empty,
                     p.x.Snippet) { Key = p.Key })
                 .ToList(),
-            ai is not null && ai.TryGetValue(f.Sha256, out var a) ? ToReport(a, f.Path, minimumSeverity) : null)).ToList();
+            ai is not null && ai.TryGetValue(f.Sha256, out var a) ? ToReport(a, f.Path, minimumSeverity) : null)
+        {
+            Signature = f.Signature is { } s ? new SignatureReport(s.ToString(), f.SignatureSigner, f.SignatureIssuer, f.SignatureThumbprint, f.SignatureTimestampUtc) : null,
+        }).ToList();
 
         return new ScanReport(
             scan.Id,
@@ -229,7 +264,10 @@ public static class ScanReportBuilder
                     Key = p.key,
                 })
                 .ToList(),
-            details.Reviews.Select(r => new AiReviewReport(r.RuleId, r.Line, r.Verdict.ToString(), r.Explanation)).ToList());
+            details.Reviews.Select(r => new AiReviewReport(r.RuleId, r.Line, r.Verdict.ToString(), r.Explanation)).ToList())
+        {
+            UserExamples = a.ExampleCount,
+        };
     }
 
     public static string ToJson(ScanReport report) => JsonSerializer.Serialize(report, JsonOptions);

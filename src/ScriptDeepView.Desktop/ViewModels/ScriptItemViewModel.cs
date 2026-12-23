@@ -68,6 +68,9 @@ public sealed class ScriptItemViewModel(FileReport file, Action changed) : Obser
 
     public string? Summary => File.Ai?.Summary;
 
+    /// <summary>État de la signature ; vide si elle n'a pas été contrôlée.</summary>
+    public string? SignatureLabel => File.Signature?.Label;
+
     /// <summary>Coché, décoché, ou <c>null</c> si seuls certains constats le sont.</summary>
     public bool? IsChecked
     {
@@ -163,11 +166,14 @@ public sealed partial class AnnotationViewModel : ObservableObject
 
     public string? ExclusionText => ExclusionReason is null ? null : Loc.Format("Results.Excluded", ExclusionReason);
 
+    /// <summary>L'IA juge que c'est un faux positif. C'est un avis : le constat reste affiché et compté tant que l'utilisateur ne tranche pas.</summary>
+    public bool AiDoubt { get; init; }
+
     /// <summary>Constat écarté par l'utilisateur : faux positif ou règle ignorée.</summary>
     public bool IsDismissed => IsFalsePositive || ExclusionReason is not null;
 
     /// <summary>Texte de la colonne « Statut » ; ✎ signale un commentaire.</summary>
-    public string StatusLabel => (ExclusionReason is null ? Strings.ForEnum(Status) : Strings.Get("Report.Excluded")) + (string.IsNullOrWhiteSpace(Comment) ? string.Empty : " ✎");
+    public string StatusLabel => (ExclusionReason is not null ? Strings.Get("Report.Excluded") : AiDoubt && IsToReview ? Loc.Get("Results.AiDoubt") : Strings.ForEnum(Status)) + (string.IsNullOrWhiteSpace(Comment) ? string.Empty : " ✎");
 
     partial void OnStatusChanged(FindingStatus value) => Notify();
 

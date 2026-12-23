@@ -51,6 +51,10 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
         modelBuilder.Entity<ScriptFileEntity>(e =>
         {
             e.ToTable("ScriptFiles");
+            e.Property(x => x.Signature).HasConversion<string>().HasMaxLength(24);
+            e.Property(x => x.SignatureSigner).HasMaxLength(256);
+            e.Property(x => x.SignatureIssuer).HasMaxLength(256);
+            e.Property(x => x.SignatureThumbprint).HasMaxLength(64);
             e.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
             e.Property(x => x.Language).HasConversion<string>().HasMaxLength(24);
             e.Property(x => x.DetectionMethod).HasConversion<string>().HasMaxLength(16);
@@ -78,6 +82,7 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
             e.Property(x => x.Model).HasMaxLength(128);
             e.Property(x => x.Culture).HasMaxLength(16);
             e.Property(x => x.PromptVersion).HasMaxLength(32);
+            e.Property(x => x.ExamplesKey).HasMaxLength(64);
             e.Property(x => x.Risk).HasConversion<string>().HasMaxLength(16);
             e.HasIndex(x => new { x.Sha256, x.Provider, x.Model, x.Culture, x.PromptVersion }).IsUnique();
         });
@@ -101,6 +106,8 @@ public sealed class ScriptDeepViewDbContext(DbContextOptions<ScriptDeepViewDbCon
             e.Property(x => x.RuleId).HasMaxLength(32);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
             e.Property(x => x.Comment).HasMaxLength(ScanStore.MaxCommentLength);
+            e.Property(x => x.Example).HasMaxLength(ScanStore.MaxExampleLength);
+            e.Property(x => x.Language).HasConversion<string>().HasMaxLength(24);
             e.HasIndex(x => x.Key).IsUnique();
         });
 

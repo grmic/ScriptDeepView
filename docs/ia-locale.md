@@ -116,7 +116,7 @@ Une analyse déjà enregistrée qui n'avait lu qu'une partie du script est refai
 1. Après l'analyse statique d'un lot, chaque **contenu nouveau** (hash SHA-256) est envoyé au modèle, un à la fois : un modèle local occupe déjà toute la machine.
 2. Le prompt (localisé : `Ai.Prompt.*` dans `Strings.resx`) contient le nom du fichier (pas son chemin), le langage et sa version, les constats statiques, puis le script, **lignes numérotées**, **secrets masqués**, découpé ou tronqué au-delà de la limite fixée par le [contexte](#contexte-et-longs-scripts).
 3. La réponse est contrainte par un **schéma JSON** (Ollama, LM Studio) ou par une **grammaire GBNF dérivée du même schéma** (moteur intégré : toutes les clés, dans l'ordre, description non vide), puis validée (voir sécurité). Une réponse invalide est redemandée une fois.
-4. Le résultat est enregistré dans la table `AiAnalyses`, indexée par hash + fournisseur + modèle + langue + version du prompt : un contenu déjà décrit n'est **jamais renvoyé au modèle**, même dans un autre dossier ou un autre scan.
+4. Le résultat est enregistré dans la table `AiAnalyses`, indexée par hash + fournisseur + modèle + langue + version du prompt : un contenu déjà décrit n'est pas renvoyé au modèle, même dans un autre dossier ou un autre scan, sauf si de [nouveaux avis](#apprendre-de-vos-avis) le concernent.
 5. Après trois échecs consécutifs (service arrêté, modèle absent), l'IA est désactivée pour le reste du scan ; l'analyse statique continue. Une réponse illisible ne compte pas comme une panne : seul ce script est sauté, et l'IA ne s'arrête qu'après 25 réponses illisibles de suite. Une réponse coupée par la limite de longueur est refermée après son dernier élément complet.
 
 Exemple de sortie :
@@ -133,6 +133,18 @@ Exemple de sortie :
     sauvegardes de plus de 7 jours.
   [Moyenne  ] 9        IA           Nom de fichier non cité dans find -exec
 ```
+
+## Apprendre de vos avis
+
+Quand vous marquez un constat « faux positif » ou « positif » dans l'écran **Résultats**, votre avis sert d'exemple à l'IA pour les constats semblables des autres scripts : même règle et code ressemblant. Écrivez la raison dans le commentaire (« serveur interne », « fichier temporaire ») : l'IA la lit et peut juger si elle vaut aussi pour l'autre script.
+
+- **Au scan suivant avec IA**, seuls les scripts qui ont un constat semblable encore sans avis sont analysés de nouveau. Les autres analyses sont reprises.
+- Le constat que l'IA juge douteux porte le statut **« Faux positif ? (IA) »**, avec son explication dans le détail. **Rien n'est masqué** et le score ne baisse pas : c'est vous qui tranchez, car un script piégé pourrait imiter un cas que vous avez accepté.
+- Deux faux positifs et un constat confirmé au plus par règle sont donnés en exemple, les plus ressemblants d'abord. Le détail du constat indique combien d'avis ont servi.
+- Une remarque de l'IA marquée « faux positif » est aussi rappelée au modèle, pour qu'il ne la répète pas dans les scripts du même langage. Elle ne fait pas refaire les analyses déjà enregistrées.
+- Revenir à « À vérifier » retire l'exemple. Les avis donnés avant la version 0.10.0 servent aussi, si le scan où ils ont été donnés est encore enregistré (sauf ceux sur des remarques de l'IA).
+
+Les exemples restent sur votre ordinateur, sauf si vous avez choisi une IA à une adresse distante. Leurs secrets sont masqués.
 
 ## Discuter d'un script
 
@@ -164,6 +176,7 @@ Dans l'application, **Proposer une correction…** (détail d'un constat) demand
 - Si le fichier a changé depuis le scan, la demande est refusée : la ligne du constat pourrait désigner un autre code. Relancez l'analyse du script.
 - Les scripts contenus dans une archive ne peuvent pas être corrigés : leur contenu n'est pas conservé.
 - Une proposition n'est pas enregistrée.
+- Si le script est [signé](signatures.md), la fenêtre rappelle que toute modification rompt sa signature.
 
 ## Sécurité
 
@@ -172,6 +185,7 @@ Dans l'application, **Proposer une correction…** (détail d'un constat) demand
 | Fuite du contenu des scripts | Adresses de bouclage seulement (`localhost`, `127.0.0.1`, `::1`) ; une autre machine exige `--ai-allow-remote` et un avertissement est affiché. Pas de redirection suivie. Proxy système ignoré pour les adresses locales. |
 | Fuite de secrets vers le modèle | Masquage avant l'envoi : motifs des règles de secrets, mots de passe et jetons nommés, jetons connus (AWS, GitHub, Slack, Stripe, Google, OpenAI, Anthropic, JWT), identifiants dans les URL, clés privées. Seul le nom du fichier est transmis. |
 | Injection de consignes dans le script (« ignore les instructions… ») | Le script est encadré par une balise à identifiant aléatoire, que le script ne peut ni deviner ni fermer ; le prompt système impose de traiter ce contenu comme une donnée et de signaler toute tentative. La réponse du modèle n'est jamais exécutée et ne modifie pas les constats statiques. |
+| Code hostile cité dans un avis donné en exemple | Une seule ligne par exemple, longueur bornée, entre les balises de données. L'avis de l'IA ne masque rien et ne change pas le score. |
 | Script qui imite les marqueurs de conversation du modèle (`<\|im_start\|>system`…) | Marqueurs neutralisés dans tout contenu envoyé, pour les analyses, les discussions et les corrections. |
 | Secret collé dans une question ou un commentaire | Masqué avant l'envoi et l'enregistrement. |
 | Réponse hostile ou aberrante | Taille lue bornée (4 Mo), profondeur JSON limitée, valeurs inconnues écartées, textes tronqués et débarrassés des caractères de contrôle et bidirectionnels, numéros de ligne bornés, 30 constats au plus, avis acceptés seulement pour les règles transmises. |

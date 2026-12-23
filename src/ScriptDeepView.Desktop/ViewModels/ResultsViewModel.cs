@@ -47,6 +47,12 @@ public sealed record FindingRow(
 
     public string LanguageLabel => ResultsViewModel.LanguageLabel(File.Language) + (File.LanguageVersion is null ? string.Empty : " " + File.LanguageVersion);
 
+    /// <summary>Signature du script, en une phrase ; <c>null</c> si elle n'a pas été contrôlée.</summary>
+    public string? SignatureText => File.Signature is { } s ? Strings.Get("Report.Signature") + " " + s.Description : null;
+
+    /// <summary>Nombre d'avis de l'utilisateur dont l'IA s'est servie pour juger ce constat.</summary>
+    public string? ExamplesText => Review is not null && File.Ai?.UserExamples is { } n ? Strings.Format("Report.AiExamples", n) : null;
+
     public string Source => FromAi ? Loc.Get("Results.SourceAi") : Loc.Get("Results.SourceStatic");
 
     /// <summary>Clé de style de la pastille de gravité.</summary>
@@ -304,7 +310,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
                     FromAi: false,
                     review is null ? null : $"{Strings.TryGet("Enum.AiVerdict." + review.Verdict) ?? review.Verdict} : {review.Explanation}")
                 {
-                    Annotation = new AnnotationViewModel(f.Key, f.UserStatus, f.UserComment) { ExclusionReason = f.ExclusionReason },
+                    Annotation = new AnnotationViewModel(f.Key, f.UserStatus, f.UserComment) { ExclusionReason = f.ExclusionReason, AiDoubt = review?.Verdict == nameof(AiVerdict.FalsePositive) },
                 };
             }
 
@@ -342,6 +348,7 @@ public sealed partial class ResultsViewModel : ViewModelBase
                     || r.Path.Contains(search, StringComparison.OrdinalIgnoreCase)
                     || r.RuleId.Contains(search, StringComparison.OrdinalIgnoreCase)
                     || r.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || r.Annotation.StatusLabel.Contains(search, StringComparison.OrdinalIgnoreCase)
                     || r.Snippet.Contains(search, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(r => r.Severity)
             .ThenBy(r => r.Path, StringComparer.Ordinal)
@@ -357,7 +364,8 @@ public sealed partial class ResultsViewModel : ViewModelBase
         Scripts.Clear();
         foreach (var s in _scripts.Where(s =>
             (Language.Value is null || s.File.Language == Language.Value)
-            && (search.Length == 0 || s.Path.Contains(search, StringComparison.OrdinalIgnoreCase) || (s.Summary?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)))
+            && (search.Length == 0 || s.Path.Contains(search, StringComparison.OrdinalIgnoreCase) || (s.Summary?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (s.SignatureLabel?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)))
             .OrderByDescending(s => s.RiskValue)
             .ThenBy(s => s.Path, StringComparer.Ordinal))
         {
@@ -485,6 +493,9 @@ public sealed partial class ResultsViewModel : ViewModelBase
                 RuleId = row.RuleId,
                 Status = row.Annotation.Status,
                 Comment = row.Annotation.Comment.Trim(),
+                // Le titre d'un constat de l'IA le résume ; pour une règle, c'est le code qui compte.
+                Example = row.FromAi ? row.Title : row.Snippet,
+                Language = Enum.TryParse<ScriptLanguage>(row.File.Language, out var language) ? language : null,
             };
         }
 
@@ -870,8 +881,11 @@ public sealed partial class ResultsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Une signature rompue ne se corrige pas en réécrivant du code.</summary>
+    private bool CanProposeFix() => Selected is not null && Selected.RuleId != Core.Signatures.ScriptSignature.RuleId;
+
     /// <summary>Demande à l'IA une correction du constat sélectionné ; le fichier n'est pas modifié.</summary>
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    [RelayCommand(CanExecute = nameof(CanProposeFix))]
     private void ProposeFix()
     {
         if (Selected is not { } row)

@@ -105,12 +105,14 @@ To add your own rules, drop a YAML file into your personal rules folder, or pass
 |---|---|
 | Parallel discovery | Several locations scanned in parallel, **configurable depth** globally (`--depth`) or per folder (`--depth-for`), exclusions by folder name or glob pattern, maximum file size. |
 | Archives (optional) | zip, 7z, tar, tar.gz/tgz, bz2, xz, rar, jar, nupkg, whl… including nested ones, read **in memory** with safeguards against decompression bombs ([details](docs/archives.md)). |
-| 117 static rules | Security, bugs and performance, with severity, line, excerpt and suggested fix ([catalogue](docs/regles.md)). |
+| 118 static rules | Security, bugs and performance, with severity, line, excerpt and suggested fix ([catalogue](docs/regles.md)). |
 | YAML rules | One file per language in [`rules/`](rules), plus your own rule folders, validated on load ([format](docs/regles-yaml.md)). |
 | Secrets | Passwords, GitHub, GitLab, Slack, OpenAI, Anthropic, Stripe, Google, AWS or Azure tokens, connection strings, credentials in URLs, JWTs, private keys, high-entropy strings. Values are masked in the database, the console and the reports. |
 | Local AI (optional) | Description of each script, overall risk, additional findings, opinion on each static finding. Built-in engine, Ollama or LM Studio; model recommended according to memory and GPU; models folder of your choice; nothing leaves the machine; secrets masked before being sent to the model ([details](docs/ia-locale.md)). |
 | Risk score | Each script gets a score from 0 to 100, riskiest first, based on severity, findings and your review ([details](docs/rapports.md#score-de-risque)). |
 | Suggested fixes | The local AI rewrites the passage of a finding; before and after side by side, checked by the static rules. Your file is never changed ([details](docs/ia-locale.md#correction-proposée)). |
+| Learns from your reviews | Findings you mark as false positive (or confirm) become examples for the local AI, which then flags similar findings as doubtful. Nothing is hidden: you decide ([details](docs/ia-locale.md#apprendre-de-vos-avis)). |
+| PowerShell signatures | Signed or not, by whom, and whether the script changed since; on Windows, macOS and Linux. A publisher this computer cannot verify is never shown as valid ([details](docs/signatures.md)). |
 | Ignored rules | Ignore a rule in a file or folder, with a reason (`sdv ignore`, or from a finding); reversible without a new scan ([details](docs/stockage.md#règles-ignorées)). |
 | Chat with the AI | Ask the local model about a script or a finding, in the desktop application; adjustable tolerance for off-topic questions; conversations kept only if you choose to ([details](docs/ia-locale.md#discuter-dun-script)). |
 | Language learning | `sdv lang set <file> <language>`: the correction then applies to the same content, the same extension or the same interpreter, and to similar content ([details](docs/apprentissage-langages.md)). |
@@ -154,6 +156,7 @@ These pages are in French.
 - [HTML, JSON and SARIF reports, comparison](docs/rapports.md)
 - [Language and version detection](docs/detection-langages.md)
 - [Rule catalogue](docs/regles.md)
+- [PowerShell signatures](docs/signatures.md)
 - [Writing YAML rules](docs/regles-yaml.md)
 - [Archives](docs/archives.md)
 - [SQLite storage](docs/stockage.md)
@@ -269,12 +272,14 @@ Ajouter vos propres règles : déposez un fichier YAML dans votre dossier de rè
 |---|---|
 | Découverte parallèle | Plusieurs emplacements parcourus en parallèle, **profondeur réglable** globalement (`--depth`) ou par dossier (`--depth-for`), exclusions par nom de dossier ou motif glob, taille maximale. |
 | Archives (optionnel) | zip, 7z, tar, tar.gz/tgz, bz2, xz, rar, jar, nupkg, whl… y compris imbriquées, lues **en mémoire** avec garde-fous contre les bombes de décompression ([détails](docs/archives.md)). |
-| 117 règles statiques | Sécurité, bugs et performance, avec gravité, ligne, extrait et correction proposée ([catalogue](docs/regles.md)). |
+| 118 règles statiques | Sécurité, bugs et performance, avec gravité, ligne, extrait et correction proposée ([catalogue](docs/regles.md)). |
 | Règles en YAML | Un fichier par langage dans [`rules/`](rules), plus vos propres dossiers de règles, validés au chargement ([format](docs/regles-yaml.md)). |
 | Secrets | Mots de passe, jetons GitHub, GitLab, Slack, OpenAI, Anthropic, Stripe, Google, AWS ou Azure, chaînes de connexion, identifiants dans les URL, JWT, clés privées, chaînes à forte entropie. Les valeurs sont masquées dans la base, la console et les rapports. |
 | IA locale (optionnel) | Description de chaque script, risque global, constats complémentaires, avis sur chaque constat statique. Moteur intégré, Ollama ou LM Studio ; modèle recommandé selon la mémoire et le GPU ; dossier des modèles au choix ; rien ne quitte la machine ; secrets masqués avant l'envoi ([détails](docs/ia-locale.md)). |
 | Score de risque | Chaque script reçoit un score de 0 à 100, les plus risqués en tête, selon la gravité, les constats et vos avis ([détails](docs/rapports.md#score-de-risque)). |
 | Correction proposée | L'IA locale réécrit le passage d'un constat ; avant et après côte à côte, contrôlé par les règles statiques. Votre fichier n'est jamais modifié ([détails](docs/ia-locale.md#correction-proposée)). |
+| Apprentissage de vos avis | Les constats marqués « faux positif » (ou confirmés) servent d'exemples à l'IA locale, qui signale ensuite les constats semblables comme douteux. Rien n'est masqué : vous tranchez ([détails](docs/ia-locale.md#apprendre-de-vos-avis)). |
+| Signature PowerShell | Signé ou non, par qui, et si le script a changé depuis ; sur Windows, macOS et Linux. Un éditeur que l'ordinateur ne peut pas vérifier n'est jamais annoncé valide ([détails](docs/signatures.md)). |
 | Règles ignorées | Ignorer une règle dans un fichier ou un dossier, avec un motif (`sdv ignore`, ou depuis un constat) ; réversible sans nouveau scan ([détails](docs/stockage.md#règles-ignorées)). |
 | Discussion avec l'IA | Questions au modèle local sur un script ou un constat, dans l'application de bureau ; tolérance réglable aux questions hors sujet ; discussions conservées seulement si vous le choisissez ([détails](docs/ia-locale.md#discuter-dun-script)). |
 | Apprentissage des langages | `sdv lang set <fichier> <langage>` : la correction s'applique ensuite au même contenu, à la même extension ou au même interpréteur, et aux contenus proches ([détails](docs/apprentissage-langages.md)). |
@@ -316,6 +321,7 @@ ScriptDeepView traite les scripts analysés comme **hostiles** : il ne les exéc
 - [Rapports HTML, JSON, SARIF et comparaison](docs/rapports.md)
 - [Détection des langages et des versions](docs/detection-langages.md)
 - [Catalogue des règles](docs/regles.md)
+- [Signature des scripts PowerShell](docs/signatures.md)
 - [Écrire des règles en YAML](docs/regles-yaml.md)
 - [Archives](docs/archives.md)
 - [Stockage SQLite](docs/stockage.md)

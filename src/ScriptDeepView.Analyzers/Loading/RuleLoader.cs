@@ -83,6 +83,7 @@ public static partial class RuleLoader
         new Dictionary<string, Func<RuleDescriptor, IRule>>(StringComparer.Ordinal)
         {
             ["powershell-array-append"] = d => new PowerShellArrayAppendRule(d),
+            ["powershell-signature"] = d => new PowerShellSignatureRule(d),
             ["high-entropy-string"] = d => new HighEntropyStringRule(d),
         }.ToFrozenDictionary();
 

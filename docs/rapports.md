@@ -32,6 +32,10 @@ Les autres constats font monter le score dans sa tranche, sans en sortir : beauc
 
 Le score porte sur tous les constats du script, quels que soient les filtres du rapport. Il figure dans la console, le HTML, le JSON (`riskScore`, `riskLevel`) et le SARIF (propriété `scriptRiskScore`). C'est un ordre de priorité, pas une mesure de dangerosité : un score de 0 signifie qu'aucun constat n'a été retenu, pas que le script est sûr.
 
+## Signature
+
+Pour un script PowerShell, le HTML et le JSON (`signature`) indiquent l'état de la [signature](signatures.md) au moment du scan.
+
 ## HTML
 
 Un seul fichier, sans ressource externe, lisible hors ligne, en mode clair ou sombre selon le système. Le rapport est conçu pour être ouvert sans risque même si les scripts analysés sont malveillants :

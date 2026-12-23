@@ -40,6 +40,13 @@ namespace ScriptDeepView.Storage.Migrations
                     b.Property<int?>("DurationMs")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ExampleCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExamplesKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("FindingsJson")
                         .HasColumnType("TEXT");
 
@@ -230,9 +237,17 @@ namespace ScriptDeepView.Storage.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Example")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(24)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Path")
@@ -501,6 +516,25 @@ namespace ScriptDeepView.Storage.Migrations
                     b.Property<string>("Sha256")
                         .IsRequired()
                         .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Signature")
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SignatureIssuer")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SignatureSigner")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SignatureThumbprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("SignatureTimestampUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<long>("SizeBytes")

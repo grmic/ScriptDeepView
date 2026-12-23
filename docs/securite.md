@@ -33,10 +33,15 @@ ScriptDeepView lit des fichiers potentiellement malveillants. Son propre code es
 | Réponse hostile du modèle | Taille, profondeur, nombre de constats et longueurs bornés ; valeurs inconnues écartées ; caractères de contrôle supprimés. | `AiSecurityTests.Hostile_model_output_is_bounded_and_sanitized` |
 | Modèle téléchargé altéré | HTTPS, hôtes Hugging Face seulement à chaque redirection, SHA-256 vérifié, taille bornée, pas de fichier partiel laissé. | `AiSecurityTests.Download_*` |
 | Exécutable détourné (`nvidia-smi`) | Chemin absolu du `PATH` seulement, arguments fixes, délai. | `AiSecurityTests.Relative_path_entries_are_ignored_when_looking_for_nvidia_smi` |
+| Signature falsifiée, abîmée ou copiée d'un autre script | Empreinte recalculée, signature et chaîne de certificats vérifiées, erreurs de lecture traitées comme « invalide ». Un éditeur inconnu n'est jamais annoncé « valide ». Taille du bloc bornée, aucun accès au réseau ([détails](signatures.md)). | `SignatureTests.*` |
+| Nom d'éditeur trompeur (caractères de contrôle ou d'inversion) | Caractères retirés, longueur bornée ; la phrase affichée précise quand le nom n'est pas garanti. | `SignatureTests.Publisher_name_*` |
+| Code caché dans un faux bloc de signature | Le bloc n'est retiré du texte envoyé à l'IA que s'il ne contient que de l'encodage et n'est suivi de rien. | `SignatureTests.Mention_of_the_marker_*` |
+| Script qui imite un faux positif accepté | L'avis de l'IA ne masque aucun constat et ne baisse pas le score. | `ReviewLearningTests.*` |
 | Dépendance vulnérable | Audit NuGet à chaque restauration (dépendances transitives incluses, tout niveau) ; vérification `--vulnerable` en CI. | CI |
 
 ### Limites connues
 
+- La révocation des certificats n'est pas contrôlée ([signatures](signatures.md#limites)).
 - Un secret d'un format inconnu, sans nom évocateur et de faible entropie (mot de passe court passé à une fonction maison, par exemple) peut ne pas être reconnu, donc ni signalé ni masqué.
 - La base SQLite contient les chemins et extraits de code : protégez-la comme le code lui-même.
 - Le masquage des secrets avant l'envoi à l'IA repose sur des motifs : un secret d'un format inconnu peut être transmis au modèle (local par défaut).
