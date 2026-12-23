@@ -61,6 +61,7 @@ internal static class FixSafety
           tmp_file=$(mktemp)
           curl -fsSL "URL" -o "$tmp_file" || exit 1
           if [ "$(sha256sum "$tmp_file" | cut -d' ' -f1)" != "$EXPECTED_SHA256" ]; then
+            echo "SHA-256 incorrect: $tmp_file" >&2
             rm -f "$tmp_file"
             exit 1
           fi
