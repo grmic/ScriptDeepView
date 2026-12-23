@@ -58,7 +58,7 @@ public static class ScriptPreview
             }
 
             var data = await File.ReadAllBytesAsync(info.FullName, ct).ConfigureAwait(false);
-            var text = TextDecoder.TryDecode(data);
+            var text = TextDecoder.Decode(data, path)?.Text;
             if (text is null)
             {
                 return new(null, PreviewUnavailable.Binary, false);

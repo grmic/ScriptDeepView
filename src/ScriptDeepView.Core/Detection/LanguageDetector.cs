@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.Core.Detection;
 
@@ -34,6 +35,8 @@ public sealed partial class LanguageDetector
         (ScriptLanguage.CSharp, CSharpIdioms(), 4),
         (ScriptLanguage.C, CIdioms(), 4),
         (ScriptLanguage.Rust, RustIdioms(), 4),
+        (ScriptLanguage.Basic, NumberedBasicIdioms(), 4),
+        (ScriptLanguage.Pascal, PascalProgram(), 6),
     ];
 
     /// <summary>Détecte le langage d'un script.</summary>
@@ -54,8 +57,7 @@ public sealed partial class LanguageDetector
         var ext = Path.GetExtension(path);
         if (!string.IsNullOrEmpty(ext) && LanguageCatalog.Extensions.TryGetValue(ext, out var fromExt))
         {
-            // Un en-tête .h peut aussi être du C++, ou de l'Objective-C qui n'est pas pris en charge.
-            var language = ext.Equals(".h", StringComparison.OrdinalIgnoreCase) ? RefineC(content) : fromExt;
+            var language = RefineShared(ext.ToLowerInvariant(), fromExt, content);
             return language == ScriptLanguage.Unknown ? LanguageDetection.Unknown : new LanguageDetection(language, 0.9, DetectionMethod.Extension);
         }
 
@@ -66,6 +68,30 @@ public sealed partial class LanguageDetector
         }
 
         return DetectFromContent(content);
+    }
+
+    /// <summary>
+    /// Langage d'un fichier dont l'extension sert à plusieurs langages ; <see cref="ScriptLanguage.Unknown"/> si le contenu est d'un langage
+    /// non pris en charge (Objective-C, Visual Basic, Puppet, assembleur ARM ou 6502…).
+    /// </summary>
+    private static ScriptLanguage RefineShared(string extension, ScriptLanguage byDefault, string content)
+    {
+        var sample = content.Length > 65_536 ? content[..65_536] : content;
+        return extension switch
+        {
+            ".h" => RefineC(content),
+            ".bas" => VisualBasicIdioms().IsMatch(sample) ? ScriptLanguage.Unknown : ScriptLanguage.Basic,
+
+            // .prg : aussi FoxPro et Clipper ; .asc : aussi les clés PGP et AsciiDoc.
+            ".prg" or ".asc" => NumberedBasicIdioms().Count(sample) >= Math.Min(3, sample.AsSpan().Count('\n')) && NumberedBasicIdioms().IsMatch(sample) ? ScriptLanguage.Basic : ScriptLanguage.Unknown,
+            ".asm" or ".s" or ".nasm" => AssemblyDialects.DetectCpu(content),
+            ".pp" => PascalIdioms().IsMatch(sample) || PascalInclude().IsMatch(sample) ? ScriptLanguage.Pascal : ScriptLanguage.Unknown,
+            ".inc" => PhpOpenTag().IsMatch(sample) ? ScriptLanguage.Unknown
+                : PascalIdioms().IsMatch(sample) || PascalInclude().IsMatch(sample) ? ScriptLanguage.Pascal
+                : AssemblyDialects.DetectCpu(content),
+            ".lg" => LogoIdioms().IsMatch(sample) ? ScriptLanguage.Logo : ScriptLanguage.Unknown,
+            _ => byDefault,
+        };
     }
 
     private static LanguageDetection DetectFromContent(string content)
@@ -129,6 +155,26 @@ public sealed partial class LanguageDetector
 
     [GeneratedRegex(@"^\s*(use\s+(std|core|alloc|crate|super)::|(pub(\([\w\s]+\))?\s+)?(async\s+|const\s+|unsafe\s+)*fn\s+\w+\s*(<[^>]*>)?\(|impl(<[^>]*>)?\s+\w|#!?\[(derive|allow|cfg|no_std)\b|let\s+mut\s+\w)|\b(println|eprintln|format|vec)!\s*[(\[]", RegexOptions.Multiline)]
     private static partial Regex RustIdioms();
+
+    /// <summary>Module Visual Basic ou VBA exporté : même extension .bas, mais un autre langage.</summary>
+    [GeneratedRegex(@"^\s*(Attribute\s+VB_\w+|Option\s+(Explicit|Compare|Private|Strict)\b|(Public|Private|Friend)\s+(Sub|Function|Declare|Const|Type|Enum|Property)\b|Imports\s+\w)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex VisualBasicIdioms();
+
+    [GeneratedRegex(@"^[ \t]*\d{1,5}[ \t]*(REM|PRINT|\?|'|GOTO|GOSUB|IF|FOR|DIM|DATA|POKE|SYS|CLS|SCREEN|INPUT|COLOR|KEY|LET|OPEN|DEF|CLEAR|ON|READ|WIDTH|LOCATE|END|RETURN|NEXT|VPOKE|[A-Z][A-Z0-9]?[$%!#]?\s*=)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex NumberedBasicIdioms();
+
+    /// <summary>Fichier inclus en Pascal : directives et déclarations, parfois avec des blocs en assembleur.</summary>
+    [GeneratedRegex(@"\{\$(if|ifn?def|I|include|asmmode)\b|^[ \t]*(procedure|function)\s+\w+[^;\n]*;|^[ \t]*(const|type|var|begin)\s*$|^[ \t]*end\.\s*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex PascalInclude();
+
+    [GeneratedRegex(@"^[ \t]*(program\s+\w+\s*(\([\w\s,]*\))?\s*;|unit\s+[\w.]+\s*;|library\s+\w+\s*;|(procedure|function|constructor|destructor)\s+[\w.]+\s*(\([^)]*\))?\s*(:\s*\w+)?\s*;|uses\s+[\w.]+(\s*,\s*[\w.]+)*\s*;|\w+\s*:=\s*[^=].*;|implementation\s*$)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex PascalIdioms();
+
+    [GeneratedRegex(@"^[ \t]*(program\s+\w+\s*(\([\w\s,]*\))?\s*;|unit\s+\w+\s*;\s*$|uses\s+(crt|dos|graph|sysutils|classes)\b[^;]*;|end\.\s*$)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex PascalProgram();
+
+    [GeneratedRegex(@"^[ \t]*((to|pour)\s+[\w.]+(\s+:\w+)*\s*$|(make|donne|localmake)\s+""\w)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex LogoIdioms();
 
     [GeneratedRegex(@"<\?php\b")]
     private static partial Regex PhpOpenTag();

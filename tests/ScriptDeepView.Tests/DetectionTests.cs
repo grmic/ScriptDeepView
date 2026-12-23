@@ -35,6 +35,12 @@ public class LanguageDetectorTests
     [InlineData("api.h", "#ifdef __cplusplus\nextern \"C\" {\n#endif\nint run(void);\n", ScriptLanguage.C)]
     [InlineData("main.cpp", "", ScriptLanguage.Cpp)]
     [InlineData("api.hpp", "", ScriptLanguage.Cpp)]
+    [InlineData("jeu.bas", "10 PRINT", ScriptLanguage.Basic)]
+    [InlineData("jeu.pas", "", ScriptLanguage.Pascal)]
+    [InlineData("jeu.dpr", "", ScriptLanguage.Pascal)]
+    [InlineData("jeu.z80", "", ScriptLanguage.AsmZ80)]
+    [InlineData("jeu.68k", "", ScriptLanguage.Asm68000)]
+    [InlineData("dessin.lgo", "", ScriptLanguage.Logo)]
     [InlineData("main.rs", "#![allow(dead_code)]\nfn main() {}", ScriptLanguage.Rust)]
     public void Detects_by_extension(string path, string content, ScriptLanguage expected)
     {

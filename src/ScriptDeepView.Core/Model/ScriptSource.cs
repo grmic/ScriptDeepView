@@ -18,6 +18,9 @@ public sealed class ScriptSource
 
     public ScriptLanguage Language { get; }
 
+    /// <summary>Dialecte établi par le format du fichier, pour un programme BASIC enregistré sous forme binaire.</summary>
+    public Vintage.BasicDialect Dialect { get; init; }
+
     /// <summary>Signature du fichier ; <c>null</c> si elle n'a pas été contrôlée (autre langage, texte sans fichier).</summary>
     public Signatures.ScriptSignature? Signature { get; init; }
 

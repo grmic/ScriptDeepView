@@ -85,6 +85,10 @@ public static partial class RuleLoader
             ["powershell-array-append"] = d => new PowerShellArrayAppendRule(d),
             ["powershell-signature"] = d => new PowerShellSignatureRule(d),
             ["high-entropy-string"] = d => new HighEntropyStringRule(d),
+            ["basic-missing-line"] = d => new BasicMissingLineRule(d),
+            ["basic-name-collision"] = d => new BasicNameCollisionRule(d),
+            ["assembly-tail-call"] = d => new AssemblyTailCallRule(d),
+            ["logo-endless-recursion"] = d => new LogoEndlessRecursionRule(d),
         }.ToFrozenDictionary();
 
     public static IReadOnlyCollection<string> BuiltInImplementations => BuiltIns.Keys;
@@ -324,7 +328,7 @@ public static partial class RuleLoader
                         return null;
                     }
 
-                    return new RegexRule(descriptor, m.Pattern!, m.IgnoreCase, m.ExcludeLine, m.SkipIfFile, m.RequireFile, m.IncludeComments, m.Secret);
+                    return new RegexRule(descriptor, m.Pattern!, m.IgnoreCase, m.ExcludeLine, m.SkipIfFile, m.RequireFile, m.IncludeComments, m.Secret, m.Once);
 
                 case "missing":
                     if (!CheckPattern(m.Pattern, "pattern", Error, required: true))

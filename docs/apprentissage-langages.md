@@ -18,7 +18,7 @@ sdv lang list                    # corrections enregistrées
 sdv lang remove 3                # retirer une correction
 ```
 
-Langages acceptés : PowerShell, Bash, Sh, Zsh, Fish, Csh, Python, JavaScript, TypeScript, Batch, VBScript, Perl, Ruby, Php, Lua, AppleScript, AutoIt, AutoHotkey, Tcl, Awk, Sed, Groovy, R, CSharp, C, Cpp, Rust.
+Langages acceptés : PowerShell, Bash, Sh, Zsh, Fish, Csh, Python, JavaScript, TypeScript, Batch, VBScript, Perl, Ruby, Php, Lua, AppleScript, AutoIt, AutoHotkey, Tcl, Awk, Sed, Groovy, R, CSharp, C, Cpp, Rust, Basic, Pascal, AsmX86, AsmZ80, Asm68000, Logo.
 
 Un **script non reconnu** est un fichier texte qui commence par un shebang (`#!…`) dont l'interpréteur est inconnu et dont le contenu ne ressemble à aucun langage. Les autres fichiers texte sans extension (README, LICENSE…) restent ignorés. `sdv lang set` accepte cependant n'importe quel fichier texte, par exemple un script mal reconnu.
 

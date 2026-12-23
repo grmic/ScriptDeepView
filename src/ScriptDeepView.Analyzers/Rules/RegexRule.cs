@@ -20,6 +20,7 @@ public sealed class RegexRule : IRule
     private readonly Regex? _excludeLine;
     private readonly Regex? _skipIfFile;
     private readonly Regex? _requireFile;
+    private readonly int _maxFindings;
 
     /// <param name="descriptor">Métadonnées.</param>
     /// <param name="pattern">Motif recherché sur chaque ligne.</param>
@@ -29,6 +30,7 @@ public sealed class RegexRule : IRule
     /// <param name="requireFile">N'applique la règle que si le fichier contient ce motif.</param>
     /// <param name="includeComments">Analyse aussi les lignes de commentaire (secrets).</param>
     /// <param name="secret">Le motif détecte un secret : il sert aussi à masquer les extraits de toutes les règles.</param>
+    /// <param name="once">Un seul constat par fichier, pour un défaut qui concerne le programme entier.</param>
     public RegexRule(
         RuleDescriptor descriptor,
         string pattern,
@@ -37,7 +39,8 @@ public sealed class RegexRule : IRule
         string? skipIfFile = null,
         string? requireFile = null,
         bool includeComments = false,
-        bool secret = false)
+        bool secret = false,
+        bool once = false)
     {
         Descriptor = descriptor;
         var options = RegexOptions.CultureInvariant | RegexOptions.Compiled | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
@@ -45,9 +48,10 @@ public sealed class RegexRule : IRule
         _excludeLine = excludeLine is null ? null : new Regex(excludeLine, options, MatchTimeout);
         _skipIfFile = skipIfFile is null ? null : new Regex(skipIfFile, options | RegexOptions.Multiline, MatchTimeout);
         _requireFile = requireFile is null ? null : new Regex(requireFile, options | RegexOptions.Multiline, MatchTimeout);
+        _maxFindings = once ? 1 : MaxFindingsPerFile;
         IncludeComments = includeComments;
         IsSecret = secret;
-        Fingerprint = string.Join('\u001f', descriptor.Id, descriptor.Severity, descriptor.Category, string.Join(',', descriptor.Languages.Order()), pattern, ignoreCase, excludeLine, skipIfFile, requireFile, includeComments, secret);
+        Fingerprint = string.Join('\u001f', descriptor.Id, descriptor.Severity, descriptor.Category, string.Join(',', descriptor.Languages.Order()), pattern, ignoreCase, excludeLine, skipIfFile, requireFile, includeComments, secret) + (once ? "\u001fonce" : string.Empty);
     }
 
     public RuleDescriptor Descriptor { get; }
@@ -80,7 +84,7 @@ public sealed class RegexRule : IRule
     {
         var count = 0;
         var lines = source.Lines;
-        for (var i = 0; i < lines.Count && count < MaxFindingsPerFile; i++)
+        for (var i = 0; i < lines.Count && count < _maxFindings; i++)
         {
             var line = lines[i].Length > MaxLineLength ? lines[i][..MaxLineLength] : lines[i];
             if (!IncludeComments && CommentSyntax.IsCommentLine(source.Language, line))

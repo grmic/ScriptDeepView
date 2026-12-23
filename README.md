@@ -23,7 +23,7 @@ Written in C# / .NET 10, compatible with **Windows**, **macOS Apple Silicon** an
 
 ## Supported languages
 
-PowerShell, Bash, sh, zsh, Python, JavaScript, TypeScript, Batch (cmd), VBScript, Perl, Ruby, PHP, Lua, AppleScript, AutoIt, AutoHotkey, fish, csh/tcsh, Tcl, Awk, sed, Groovy, R, C#, C, C++ and Rust.
+PowerShell, Bash, sh, zsh, Python, JavaScript, TypeScript, Batch (cmd), VBScript, Perl, Ruby, PHP, Lua, AppleScript, AutoIt, AutoHotkey, fish, csh/tcsh, Tcl, Awk, sed, Groovy, R, C#, C, C++ and Rust, plus vintage languages: BASIC (GW-BASIC, MSX, MSX2, Commodore 64, AmigaBASIC, QBasic), Pascal (Turbo Pascal, Free Pascal, Delphi), x86, Z80 and 68000 assembly, and Logo. GW-BASIC, MSX and Commodore 64 programs saved in binary form are decoded into a readable listing.
 Detection combines the shebang, the extension and, for files without an extension, content heuristics ([details](docs/detection-langages.md)). Build folders (`bin`, `obj`, `target`) are skipped next to a .NET or Rust project.
 
 ## Quick start
@@ -105,7 +105,7 @@ To add your own rules, drop a YAML file into your personal rules folder, or pass
 |---|---|
 | Parallel discovery | Several locations scanned in parallel, **configurable depth** globally (`--depth`) or per folder (`--depth-for`), exclusions by folder name or glob pattern, maximum file size. |
 | Archives (optional) | zip, 7z, tar, tar.gz/tgz, bz2, xz, rar, jar, nupkg, whl… including nested ones, read **in memory** with safeguards against decompression bombs ([details](docs/archives.md)). |
-| 186 static rules | Security, bugs and performance, with severity, line, excerpt and suggested fix ([catalogue](docs/regles.md)). |
+| 250 static rules | Security, bugs and performance, with severity, line, excerpt and suggested fix ([catalogue](docs/regles.md)). |
 | YAML rules | One file per language in [`rules/`](rules), plus your own rule folders, validated on load ([format](docs/regles-yaml.md)). |
 | Secrets | Passwords, GitHub, GitLab, Slack, OpenAI, Anthropic, Stripe, Google, AWS or Azure tokens, connection strings, credentials in URLs, JWTs, private keys, high-entropy strings. Values are masked in the database, the console and the reports. |
 | Local AI (optional) | Description of each script, overall risk, additional findings, opinion on each static finding. Built-in engine, Ollama or LM Studio; model recommended according to memory and GPU; models folder of your choice; nothing leaves the machine; secrets masked before being sent to the model ([details](docs/ia-locale.md)). |
@@ -192,7 +192,7 @@ Les résultats sont enregistrés dans une base **SQLite** : historique des scans
 
 ## Langages reconnus
 
-PowerShell, Bash, sh, zsh, Python, JavaScript, TypeScript, Batch (cmd), VBScript, Perl, Ruby, PHP, Lua, AppleScript, AutoIt, AutoHotkey, fish, csh/tcsh, Tcl, Awk, sed, Groovy, R, C#, C, C++ et Rust.
+PowerShell, Bash, sh, zsh, Python, JavaScript, TypeScript, Batch (cmd), VBScript, Perl, Ruby, PHP, Lua, AppleScript, AutoIt, AutoHotkey, fish, csh/tcsh, Tcl, Awk, sed, Groovy, R, C#, C, C++ et Rust, ainsi que de vieux langages : BASIC (GW-BASIC, MSX, MSX2, Commodore 64, AmigaBASIC, QBasic), Pascal (Turbo Pascal, Free Pascal, Delphi), assembleurs x86, Z80 et 68000, et Logo. Les programmes GW-BASIC, MSX et Commodore 64 enregistrés sous forme binaire sont décodés en un listing lisible.
 La détection combine le shebang, l'extension et, pour les fichiers sans extension, des heuristiques sur le contenu ([détails](docs/detection-langages.md)). Les dossiers de compilation (`bin`, `obj`, `target`) sont ignorés à côté d'un projet .NET ou Rust.
 
 ## Démarrage rapide
@@ -272,7 +272,7 @@ Ajouter vos propres règles : déposez un fichier YAML dans votre dossier de rè
 |---|---|
 | Découverte parallèle | Plusieurs emplacements parcourus en parallèle, **profondeur réglable** globalement (`--depth`) ou par dossier (`--depth-for`), exclusions par nom de dossier ou motif glob, taille maximale. |
 | Archives (optionnel) | zip, 7z, tar, tar.gz/tgz, bz2, xz, rar, jar, nupkg, whl… y compris imbriquées, lues **en mémoire** avec garde-fous contre les bombes de décompression ([détails](docs/archives.md)). |
-| 186 règles statiques | Sécurité, bugs et performance, avec gravité, ligne, extrait et correction proposée ([catalogue](docs/regles.md)). |
+| 250 règles statiques | Sécurité, bugs et performance, avec gravité, ligne, extrait et correction proposée ([catalogue](docs/regles.md)). |
 | Règles en YAML | Un fichier par langage dans [`rules/`](rules), plus vos propres dossiers de règles, validés au chargement ([format](docs/regles-yaml.md)). |
 | Secrets | Mots de passe, jetons GitHub, GitLab, Slack, OpenAI, Anthropic, Stripe, Google, AWS ou Azure, chaînes de connexion, identifiants dans les URL, JWT, clés privées, chaînes à forte entropie. Les valeurs sont masquées dans la base, la console et les rapports. |
 | IA locale (optionnel) | Description de chaque script, risque global, constats complémentaires, avis sur chaque constat statique. Moteur intégré, Ollama ou LM Studio ; modèle recommandé selon la mémoire et le GPU ; dossier des modèles au choix ; rien ne quitte la machine ; secrets masqués avant l'envoi ([détails](docs/ia-locale.md)). |

@@ -1,0 +1,124 @@
+# Règles d'analyse de ScriptDeepView — assembleur Z80.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-Z80-001
+    category: bug
+    severity: high
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+halt\b'
+    ignore-case: true
+    skip-if-file: '^(?:[\w.$@?]+:?)?\s+ei\b'
+    require-file: '^(?:[\w.$@?]+:?)?\s+di\b'
+    title:
+      fr: 'HALT avec les interruptions coupées (DI, sans aucun EI) : blocage définitif'
+      en: 'HALT with interrupts off (DI, no EI at all): permanent hang'
+    fix:
+      fr: 'Mettre EI avant HALT : le processeur attend une interruption qui n''arrivera jamais.'
+      en: 'Put EI before HALT: the processor waits for an interrupt that will never come.'
+
+  - id: SDV-Z80-002
+    category: bug
+    severity: high
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+ld\s+(?:(?:hl|de|bc|ix|iy)\s*,\s*(?:de|bc|ix|iy|sp)|(?:de|bc|ix|iy)\s*,\s*hl|sp\s*,\s*(?:de|bc))\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Copie entre deux registres doubles (instruction inexistante)'
+      en: 'Copy between two register pairs (no such instruction)'
+    fix:
+      fr: 'Copier octet par octet (LD H,D puis LD L,E), ou utiliser EX DE,HL ou PUSH/POP. Certains assembleurs acceptent cette forme et la traduisent.'
+      en: 'Copy byte by byte (LD H,D then LD L,E), or use EX DE,HL or PUSH/POP. Some assemblers accept this form and translate it.'
+
+  - id: SDV-Z80-003
+    category: bug
+    severity: high
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+ld\s+\(\s*(?:hl|de|bc)\s*\)\s*,\s*\([^)]*\)\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Copie directe de mémoire à mémoire (instruction inexistante)'
+      en: 'Direct memory-to-memory copy (no such instruction)'
+    fix:
+      fr: 'Passer par A, ou utiliser LDI ou LDIR.'
+      en: 'Go through A, or use LDI or LDIR.'
+
+  - id: SDV-Z80-004
+    category: bug
+    severity: low
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+(?:(?:sll|sl1|sli)\s|(?:ld|add|adc|sub|sbc|and|or|xor|cp|inc|dec)\s+[^;(]*\b(?:i[xy][hl]|[hl][xy])\b\s*(?:;|,|$))'
+    ignore-case: true
+    once: true
+    title:
+      fr: 'Instruction non documentée du Z80'
+      en: 'Undocumented Z80 instruction'
+    fix:
+      fr: 'Vérifier la machine visée : ces instructions fonctionnent sur un Z80 d''origine, mais pas sur un Z180 ni dans tous les émulateurs.'
+      en: 'Check the target machine: these instructions work on a genuine Z80, but not on a Z180 or in every emulator.'
+
+  - id: SDV-Z80-005
+    category: bug
+    severity: low
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+out\s*\(\s*(?:0?A8h|[#$&]A8|0xA8)\s*\)'
+    ignore-case: true
+    title:
+      fr: 'Changement de slot MSX sans passer par le BIOS'
+      en: 'MSX slot switched without the BIOS'
+    fix:
+      fr: 'Appeler ENASLT (0024h) : l''écriture directe sur le port A8h ignore les slots étendus et plante sur certaines machines.'
+      en: 'Call ENASLT (0024h): writing directly to port A8h ignores expanded slots and crashes on some machines.'
+
+  - id: SDV-Z80-006
+    category: performance
+    severity: info
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+ld\s+a\s*,\s*(?:0|00h|0x0+|[#$]0+)\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Mise à zéro de A avec LD (deux octets au lieu d''un)'
+      en: 'Clearing A with LD (two bytes instead of one)'
+    fix:
+      fr: 'Écrire XOR A, sauf si les indicateurs doivent être conservés.'
+      en: 'Write XOR A, unless the flags must be preserved.'
+
+  - id: SDV-Z80-007
+    category: performance
+    severity: info
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+cp\s+(?:a\s*,\s*)?(?:0|00h|0x0+|[#$]0+)\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Comparaison de A à zéro avec CP (deux octets au lieu d''un)'
+      en: 'Comparing A with zero using CP (two bytes instead of one)'
+    fix:
+      fr: 'Écrire OR A : même résultat pour Z, un octet et 3 cycles de moins.'
+      en: 'Write OR A: same result for Z, one byte and 3 cycles less.'
+
+  - id: SDV-Z80-008
+    category: performance
+    severity: info
+    languages: [AsmZ80]
+    pattern: '^(?:[\w.$@?]+:?)?\s+sla\s+a\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Décalage de A avec SLA (deux fois plus lent que ADD A,A)'
+      en: 'Shifting A with SLA (twice as slow as ADD A,A)'
+    fix:
+      fr: 'Écrire ADD A,A : même résultat en un octet et 4 cycles au lieu de 8.'
+      en: 'Write ADD A,A: same result in one byte and 4 cycles instead of 8.'
+
+  - id: SDV-Z80-009
+    category: performance
+    severity: info
+    languages: [AsmZ80]
+    type: builtin
+    implementation: assembly-tail-call
+    title:
+      fr: 'Appel suivi d''un retour : un saut suffit'
+      en: 'Call followed by a return: a jump is enough'
+    fix:
+      fr: 'Remplacer « CALL x / RET » par « JP x » : un octet et 17 cycles de moins.'
+      en: 'Replace "CALL x / RET" with "JP x": one byte and 17 cycles less.'

@@ -53,7 +53,7 @@ public static class AiEnrichmentService
                 continue;
             }
 
-            var text = TextDecoder.TryDecode(data);
+            var text = TextDecoder.Decode(data, f.Path)?.Text;
             if (text is null || !string.Equals(FileHasher.Sha256(data), f.Sha256, StringComparison.Ordinal))
             {
                 issues.Add(new ScanIssue(f.Path, "AiSourceChanged"));

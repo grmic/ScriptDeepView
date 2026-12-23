@@ -197,6 +197,70 @@ public class RuleTests
         { "SDV-RS-013", L.Rust, "let n = it.filter(f).collect::<Vec<_>>().len();" },
         { "SDV-RS-014", L.Rust, "fn greet(name: &String) { }" },
         { "SDV-GEN-017", L.C, "#define DB_PASSWORD \"Sup3rS3cret!\"" },
+        { "SDV-BAS-001", L.Basic, "10 GOTO 50\n20 END" },
+        { "SDV-BAS-002", L.Basic, "10 VPOKE 0,1\n20 VIES=3:VITESSE=2" },
+        { "SDV-BAS-003", L.Basic, "10 SHELL \"DEL \"+F$" },
+        { "SDV-BAS-004", L.Basic, "10 KILL \"*.*\"" },
+        { "SDV-BAS-005", L.Basic, "10 BLOAD\"GAME.BIN\",R" },
+        { "SDV-BAS-006", L.Basic, "10 POKE 808,225" },
+        { "SDV-BAS-007", L.Basic, "10 ON ERROR GOTO 100" },
+        { "SDV-BAS-008", L.Basic, "100 RESUME NEXT" },
+        { "SDV-BAS-009", L.Basic, "10 READ A$,B" },
+        { "SDV-BAS-010", L.Basic, "10 X=INT(RND(1)*6)" },
+        { "SDV-BAS-011", L.Basic, "10 FORI=1TO1000:NEXT" },
+        { "SDV-BAS-012", L.Basic, "10 IF X=.1 THEN 20" },
+        { "SDV-BAS-013", L.Basic, "10 OPEN \"LOG.TXT\" FOR OUTPUT AS #1" },
+        { "SDV-BAS-014", L.Basic, "10 D=SQR(X^2+Y^2)" },
+        { "SDV-BAS-015", L.Basic, "10 VPOKE 0,1\n20 FOR I=1 TO 9" },
+        { "SDV-PAS-001", L.Pascal, "Exec(GetEnv('COMSPEC'), '/C ' + Cmd);" },
+        { "SDV-PAS-002", L.Pascal, "{$R-,S-}" },
+        { "SDV-PAS-003", L.Pascal, "Intr($13, Regs);" },
+        { "SDV-PAS-004", L.Pascal, "SetIntVec($09, @Hook);\nKeep(0);" },
+        { "SDV-PAS-005", L.Pascal, "Query.SQL.Text := 'SELECT * FROM t WHERE n = ''' + Name + '''';" },
+        { "SDV-PAS-006", L.Pascal, "{$I-} Reset(F); {$I+}" },
+        { "SDV-PAS-007", L.Pascal, "if X > 0 then;" },
+        { "SDV-PAS-008", L.Pascal, "try Run; except end;" },
+        { "SDV-PAS-009", L.Pascal, "Rewrite(F);" },
+        { "SDV-PAS-010", L.Pascal, "program Jeu;\nbegin\n  X := Random(6);\nend." },
+        { "SDV-PAS-011", L.Pascal, "uses Crt, Dos;" },
+        { "SDV-PAS-012", L.Pascal, "New(P);" },
+        { "SDV-PAS-013", L.Pascal, "if Ok = True then Run;" },
+        { "SDV-X86-001", L.AsmX86, "    push 0x68732f2f" },
+        { "SDV-X86-002", L.AsmX86, "    mov eax, fs:[30h]" },
+        { "SDV-X86-003", L.AsmX86, "    int 13h" },
+        { "SDV-X86-004", L.AsmX86, "    mov ax, 3100h\n    int 21h" },
+        { "SDV-X86-005", L.AsmX86, "masque db '*.COM',0" },
+        { "SDV-X86-006", L.AsmX86, "    rep movsb" },
+        { "SDV-X86-007", L.AsmX86, "    mov ds, @data" },
+        { "SDV-X86-008", L.AsmX86, "    mov [di], [si]" },
+        { "SDV-X86-009", L.AsmX86, "    cli\n    hlt" },
+        { "SDV-X86-010", L.AsmX86, "    mov ax, 0" },
+        { "SDV-X86-011", L.AsmX86, "    cmp cx, 0" },
+        { "SDV-X86-012", L.AsmX86, "    call affiche\n    ret" },
+        { "SDV-Z80-001", L.AsmZ80, "    di\n    halt" },
+        { "SDV-Z80-002", L.AsmZ80, "    ld hl,de" },
+        { "SDV-Z80-003", L.AsmZ80, "    ld (hl),(de)" },
+        { "SDV-Z80-004", L.AsmZ80, "    ld a,ixh" },
+        { "SDV-Z80-005", L.AsmZ80, "    out (0A8h),a" },
+        { "SDV-Z80-006", L.AsmZ80, "    ld a,0" },
+        { "SDV-Z80-007", L.AsmZ80, "    cp 0" },
+        { "SDV-Z80-008", L.AsmZ80, "    sla a" },
+        { "SDV-Z80-009", L.AsmZ80, "    call CHPUT\n    ret" },
+        { "SDV-68K-001", L.Asm68000, "    move.w $10001,d0" },
+        { "SDV-68K-002", L.Asm68000, "    clr.w $dff180" },
+        { "SDV-68K-003", L.Asm68000, "    move.w sr,d0" },
+        { "SDV-68K-004", L.Asm68000, "    jsr _LVOForbid(a6)" },
+        { "SDV-68K-005", L.Asm68000, "    move.l d0,CoolCapture(a6)" },
+        { "SDV-68K-006", L.Asm68000, "    move.l #5,d0" },
+        { "SDV-68K-007", L.Asm68000, "    cmp.w #0,d1" },
+        { "SDV-68K-008", L.Asm68000, "    mulu #8,d0" },
+        { "SDV-68K-009", L.Asm68000, "    bsr.s affiche\n    rts" },
+        { "SDV-LOG-001", L.Logo, "TO SPIRALE :N\nFD :N RT 90\nSPIRALE :N + 1\nEND" },
+        { "SDV-LOG-002", L.Logo, "RUN READLIST" },
+        { "SDV-LOG-003", L.Logo, "SHELL (SE \"rm :F)" },
+        { "SDV-LOG-004", L.Logo, "MAKE :X 5" },
+        { "SDV-LOG-005", L.Logo, "FOREVER [FD 1 RT 1]" },
+        { "SDV-LOG-006", L.Logo, "MAKE \"L LPUT :X :L" },
     };
 
     [Theory]
@@ -240,6 +304,42 @@ public class RuleTests
 
     [Theory]
     [InlineData("SDV-CS-001", L.CSharp, "Process.Start(\"notepad.exe\");")]
+    [InlineData("SDV-BAS-001", L.Basic, "10 GOTO 20\n20 PRINT \"GOTO 99\":REM GOTO 98")]
+    [InlineData("SDV-BAS-001", L.Basic, "10 ON ERROR GOTO 0\n20 ON X GOSUB 10,20")]
+    [InlineData("SDV-BAS-001", L.Basic, "10 MERGE \"B.BAS\"\n20 GOTO 500")]
+    [InlineData("SDV-BAS-002", L.Basic, "10 VPOKE 0,1\n20 SC=1:SL=2:SC$=\"A\"")]
+    [InlineData("SDV-BAS-002", L.Basic, "10 SCREEN 9:SHELL\n20 VIES=3:VITESSE=2")]
+    [InlineData("SDV-BAS-003", L.Basic, "10 PRINT \"SHELL A$\"")]
+    [InlineData("SDV-BAS-007", L.Basic, "10 ON ERROR GOTO 100\n100 RESUME 10")]
+    [InlineData("SDV-BAS-009", L.Basic, "10 READ A\n20 DATA 5")]
+    [InlineData("SDV-BAS-010", L.Basic, "10 RANDOMIZE TIMER\n20 X=RND")]
+    [InlineData("SDV-BAS-010", L.Basic, "10 X=RND(-TIME)\n20 X=RND(1)")]
+    [InlineData("SDV-BAS-011", L.Basic, "10 FOR I=1 TO 1000:PRINT I:NEXT")]
+    [InlineData("SDV-BAS-013", L.Basic, "10 OPEN \"A\" FOR OUTPUT AS #1\n20 CLOSE")]
+    [InlineData("SDV-BAS-014", L.Basic, "10 D=X^2.5")]
+    [InlineData("SDV-PAS-001", L.Pascal, "Exec('C:\\TOOL.EXE', '');")]
+    [InlineData("SDV-PAS-006", L.Pascal, "{$I-} Reset(F); {$I+}\nif IOResult <> 0 then Halt;")]
+    [InlineData("SDV-PAS-007", L.Pascal, "if A then B;")]
+    [InlineData("SDV-PAS-009", L.Pascal, "Rewrite(F);\nClose(F);")]
+    [InlineData("SDV-PAS-011", L.Pascal, "{$mode objfpc}\nuses Crt;")]
+    [InlineData("SDV-PAS-013", L.Pascal, "Ok := X = True;")]
+    [InlineData("SDV-X86-003", L.AsmX86, "    ; int 13h")]
+    [InlineData("SDV-X86-006", L.AsmX86, "    cld\n    rep movsb")]
+    [InlineData("SDV-X86-007", L.AsmX86, "    mov ds, ax")]
+    [InlineData("SDV-X86-010", L.AsmX86, "    mov ax, 0A000h")]
+    [InlineData("SDV-X86-012", L.AsmX86, "    call [bx]\n    ret")]
+    [InlineData("SDV-Z80-001", L.AsmZ80, "    di\n    ei\n    halt")]
+    [InlineData("SDV-Z80-002", L.AsmZ80, "    ld sp,hl")]
+    [InlineData("SDV-Z80-004", L.AsmZ80, "    ld (hl),a")]
+    [InlineData("SDV-Z80-006", L.AsmZ80, "    ld a,(0)")]
+    [InlineData("SDV-Z80-009", L.AsmZ80, "    call nz,CHPUT\n    ret")]
+    [InlineData("SDV-68K-001", L.Asm68000, "    move.w #$10001,d0")]
+    [InlineData("SDV-68K-001", L.Asm68000, "    move.b $bfe001,d0")]
+    [InlineData("SDV-68K-001", L.Asm68000, "    move.w $dff006,d0")]
+    [InlineData("SDV-68K-006", L.Asm68000, "    move.l #500,d0")]
+    [InlineData("SDV-LOG-001", L.Logo, "TO SPIRALE :N\nIF :N > 99 [STOP]\nSPIRALE :N + 1\nEND")]
+    [InlineData("SDV-LOG-001", L.Logo, "POUR CARRE :N\nREPETE 4 [AV :N TD 90]\nFIN")]
+    [InlineData("SDV-LOG-004", L.Logo, "MAKE \"X 5")]
     [InlineData("SDV-CS-001", L.CSharp, "psi.ArgumentList.Add(path);")]
     [InlineData("SDV-CS-002", L.CSharp, "var o = JsonSerializer.Deserialize<Config>(json);")]
     [InlineData("SDV-CS-002", L.CSharp, "TypeNameHandling = TypeNameHandling.None,")]

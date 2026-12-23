@@ -8,6 +8,7 @@ using ScriptDeepView.Core.Discovery;
 using ScriptDeepView.Core.Hashing;
 using ScriptDeepView.Core.Model;
 using ScriptDeepView.Core.Signatures;
+using ScriptDeepView.Core.Vintage;
 using ScriptDeepView.Storage;
 using ScriptDeepView.Storage.Entities;
 
@@ -116,7 +117,7 @@ public sealed class ScanService
                         continue;
                     }
 
-                    Prepare(entry.VirtualPath, entry.Content, entry.LastWriteTimeUtc, inArchive: true, prepared, unknown, state.Learned);
+                    Prepare(entry.VirtualPath, entry.Content, entry.LastWriteTimeUtc, inArchive: true, prepared, unknown, state.Learned, state.Issues);
                 }
 
                 foreach (var w in warnings)
@@ -143,7 +144,7 @@ public sealed class ScanService
                 return;
             }
 
-            Prepare(file.FullPath, data, file.LastWriteTimeUtc, inArchive: false, prepared, unknown, state.Learned);
+            Prepare(file.FullPath, data, file.LastWriteTimeUtc, inArchive: false, prepared, unknown, state.Learned, state.Issues);
         }).ConfigureAwait(false);
 
         // 1 bis. Fichiers non reconnus : l'IA, si elle est active, propose un langage ; sinon ils sont enregistrés comme inconnus.
@@ -225,7 +226,7 @@ public sealed class ScanService
                 reused = false;
             }
 
-            var version = _versionDetector.Detect(p.Detection.Language, p.Source.Content);
+            var version = _versionDetector.Detect(p.Detection.Language, p.Source.Content, p.Source.Dialect);
             if (state.Ai is not null)
             {
                 aiCandidates.Add(new AiCandidate(p.Source, p.Sha256, version?.Version, findings));
@@ -290,16 +291,30 @@ public sealed class ScanService
         return skipped.Count > max ? $"{text}, +{skipped.Count - max}" : text;
     }
 
-    private void Prepare(string path, byte[] data, DateTime? lastWriteUtc, bool inArchive, ConcurrentBag<PreparedScript> output, ConcurrentBag<PreparedScript> unknown, LearnedLanguages learned)
+    private void Prepare(string path, byte[] data, DateTime? lastWriteUtc, bool inArchive, ConcurrentBag<PreparedScript> output, ConcurrentBag<PreparedScript> unknown, LearnedLanguages learned, ConcurrentBag<ScanIssue> issues)
     {
-        var text = TextDecoder.TryDecode(data);
-        if (text is null)
+        var decoded = TextDecoder.Decode(data, path);
+        if (decoded is null)
         {
+            // Un vieux programme illisible est signalé, plutôt que d'être passé sous silence.
+            var format = TokenizedBasic.UnsupportedFormat(data);
+            var isBasic = Path.GetExtension(path).Equals(".bas", StringComparison.OrdinalIgnoreCase);
+            if (isBasic || (format is not null && Path.GetExtension(path).Length == 0))
+            {
+                issues.Add(new ScanIssue(path, "BasicFormat", format));
+            }
+
             return;
         }
 
+        var text = decoded.Text;
+
         var sha = FileHasher.Sha256(data);
-        var detection = learned.Refine(_detector.Detect(path, text), sha, path, text);
+        var detection = learned.Refine(
+            decoded.Dialect == BasicDialect.Unknown ? _detector.Detect(path, text) : new LanguageDetection(ScriptLanguage.Basic, 0.95, DetectionMethod.Content),
+            sha,
+            path,
+            text);
         if (detection.Language == ScriptLanguage.Unknown)
         {
             // Seuls les fichiers qui se déclarent exécutables (shebang) sont signalés comme scripts non reconnus :
@@ -315,6 +330,7 @@ public sealed class ScanService
         output.Add(new PreparedScript(
             new ScriptSource(path, text, detection.Language)
             {
+                Dialect = decoded.Dialect,
                 Signature = detection.Language == ScriptLanguage.PowerShell ? _signatures.Verify(data, text) : null,
             },
             detection,

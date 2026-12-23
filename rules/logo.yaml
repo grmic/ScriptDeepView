@@ -1,0 +1,83 @@
+# Règles d'analyse de ScriptDeepView — Logo.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-LOG-001
+    category: bug
+    severity: medium
+    languages: [Logo]
+    type: builtin
+    implementation: logo-endless-recursion
+    title:
+      fr: 'Procédure qui s''appelle elle-même sans condition d''arrêt'
+      en: 'Procedure that calls itself without a stop condition'
+    fix:
+      fr: 'Ajouter un test avant l''appel, par exemple IF :N = 0 [STOP] (SI :N = 0 [STOP] en Logo français).'
+      en: 'Add a test before the call, for example IF :N = 0 [STOP].'
+
+  - id: SDV-LOG-002
+    category: security
+    severity: medium
+    languages: [Logo]
+    pattern: '(?<![\w:".])(?:run|runresult|execute|exec)\s+\(?\s*(?:(?:se|sentence|parse|first|premier|phrase)\s+)*(?:readlist|readword|rl|rw|lisliste|lismot|lisligne)\b'
+    ignore-case: true
+    title:
+      fr: 'Exécution d''un texte saisi au clavier (RUN READLIST)'
+      en: 'Text typed at the keyboard is executed (RUN READLIST)'
+    fix:
+      fr: 'Comparer la saisie à une liste de commandes autorisées avant de l''exécuter.'
+      en: 'Compare the input with a list of allowed commands before running it.'
+
+  - id: SDV-LOG-003
+    category: security
+    severity: high
+    languages: [Logo]
+    pattern: '(?<![\w:".])(?:shell|\.?system)\s+(?:\(?\s*(?:se|sentence|word|phrase|mot|list|liste)\s|:\w)'
+    ignore-case: true
+    title:
+      fr: 'Commande système construite à partir d''une variable (SHELL)'
+      en: 'System command built from a variable (SHELL)'
+    fix:
+      fr: 'N''accepter que des valeurs prévues à l''avance.'
+      en: 'Accept only values from a fixed list.'
+
+  - id: SDV-LOG-004
+    category: bug
+    severity: medium
+    languages: [Logo]
+    pattern: '(?<![\w:".])(?:make|localmake|donne)\s+:(\w+)\s'
+    ignore-case: true
+    title:
+      fr: 'MAKE avec :nom au lieu de "nom'
+      en: 'MAKE with :name instead of "name'
+    fix:
+      fr: 'Écrire MAKE "X … : avec :X, c''est la variable dont le nom est contenu dans X qui est modifiée.'
+      en: 'Write MAKE "X …: with :X, the variable whose name is stored in X is changed instead.'
+
+  - id: SDV-LOG-005
+    category: bug
+    severity: low
+    languages: [Logo]
+    pattern: '(?<![\w:".])(?:forever|toujours)\s*\['
+    ignore-case: true
+    skip-if-file: '(?<![\w:".])(?:stop|bye|throw|output|op)\b'
+    title:
+      fr: 'Boucle FOREVER sans STOP, BYE ni THROW'
+      en: 'FOREVER loop without STOP, BYE or THROW'
+    fix:
+      fr: 'Prévoir une sortie, par exemple IF KEYP [STOP].'
+      en: 'Provide a way out, for example IF KEYP [STOP].'
+
+  - id: SDV-LOG-006
+    category: performance
+    severity: low
+    languages: [Logo]
+    pattern: '(?<![\w:".])(?:make|localmake|donne)\s+"(\w+)\s+\(?(?:lput|metsdernier|md)\s+.*:\1\b'
+    ignore-case: true
+    title:
+      fr: 'Liste allongée par la fin (LPUT) : recopiée à chaque ajout'
+      en: 'List extended at the end (LPUT): copied on every addition'
+    fix:
+      fr: 'Ajouter avec FPUT, puis inverser la liste une seule fois à la fin (REVERSE).'
+      en: 'Add with FPUT, then reverse the list once at the end (REVERSE).'

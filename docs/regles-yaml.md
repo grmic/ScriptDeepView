@@ -51,7 +51,7 @@ sdv rules --validate ./mes-regles/
 | `id` | oui | Identifiant unique : 2 à 5 segments en majuscules et chiffres séparés par des tirets (`SDV-PY-001`, `ACME-SEC-12`). Une règle personnelle ne peut pas reprendre l'identifiant d'une règle livrée : désactivez l'originale (`disable`) et créez-en une autre. |
 | `category` | oui | `security`, `bug` ou `performance`. |
 | `severity` | oui | `info`, `low`, `medium`, `high` ou `critical`. |
-| `languages` | non | Liste parmi `PowerShell`, `Bash`, `Sh`, `Zsh`, `Python`, `JavaScript`, `TypeScript`, `Batch`, `VBScript`, `Perl`, `Ruby`, `Php`, `Lua`, `AppleScript`, `AutoIt`, `AutoHotkey`, `Fish`, `Csh`, `Tcl`, `Awk`, `Sed`, `Groovy`, `R`, `CSharp`, `C`, `Cpp`, `Rust`. Absent = tous. |
+| `languages` | non | Liste parmi `PowerShell`, `Bash`, `Sh`, `Zsh`, `Python`, `JavaScript`, `TypeScript`, `Batch`, `VBScript`, `Perl`, `Ruby`, `Php`, `Lua`, `AppleScript`, `AutoIt`, `AutoHotkey`, `Fish`, `Csh`, `Tcl`, `Awk`, `Sed`, `Groovy`, `R`, `CSharp`, `C`, `Cpp`, `Rust`, `Basic`, `Pascal`, `AsmX86`, `AsmZ80`, `Asm68000`, `Logo`. Absent = tous. |
 | `type` | non | `regex` (défaut), `missing` ou `builtin`. |
 | `pattern` | `regex`, `missing` | Expression régulière .NET. Pour `regex` : évaluée sur chaque ligne. Pour `missing` : la règle se déclenche si le motif est **absent** du fichier. |
 | `ignore-case` | non | Ignore la casse (`false` par défaut ; on peut aussi écrire `(?i)` dans le motif). |
@@ -59,9 +59,10 @@ sdv rules --validate ./mes-regles/
 | `skip-if-file` | non | N'applique pas la règle si le fichier contient ce motif (ex. `set -e`). |
 | `require-file` | non | N'applique la règle que si le fichier contient ce motif. |
 | `include-comments` | non | Analyse aussi les lignes de commentaire (utile pour les secrets). |
+| `once` | non | Un seul constat par fichier, même si le motif s'y répète (défaut qui concerne le programme entier). |
 | `secret` | non | Le motif détecte un secret. La valeur capturée par le groupe `(?<secret>…)` est masquée, et le motif sert aussi à masquer les extraits de **toutes** les règles. |
 | `min-lines` | `missing` | Nombre minimal de lignes non vides pour que la règle s'applique (défaut 5). |
-| `implementation` | `builtin` | Nom de la logique C# : `powershell-array-append`, `powershell-signature`, `high-entropy-string`. |
+| `implementation` | `builtin` | Nom de la logique C# : `powershell-array-append`, `powershell-signature`, `high-entropy-string`, `basic-missing-line`, `basic-name-collision`, `assembly-tail-call`, `logo-endless-recursion`. |
 | `enabled` | non | `false` pour garder une règle dans le fichier sans l'appliquer. |
 | `title` | oui | Texte du constat par langue (`fr`, `en`, `de`…). |
 | `fix` | non | Correction proposée par langue. |

@@ -37,6 +37,9 @@ internal sealed class RuleModel
 
     public bool IncludeComments { get; set; }
 
+    /// <summary>Un seul constat par fichier, même si le motif s'y répète.</summary>
+    public bool Once { get; set; }
+
     public bool Secret { get; set; }
 
     public int? MinLines { get; set; }

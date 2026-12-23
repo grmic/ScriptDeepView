@@ -27,8 +27,40 @@ internal static class CommentSyntax
             ScriptLanguage.VBScript => t[0] == '\'' || t.StartsWith("rem ", StringComparison.OrdinalIgnoreCase),
             ScriptLanguage.Lua or ScriptLanguage.AppleScript => t.StartsWith("--"),
             ScriptLanguage.CSharp or ScriptLanguage.C or ScriptLanguage.Cpp or ScriptLanguage.Rust => t.StartsWith("//") || IsBlockCommentLine(t),
+            ScriptLanguage.Basic => IsBasicRemark(t),
+            ScriptLanguage.Pascal => IsPascalComment(t),
+            ScriptLanguage.AsmX86 or ScriptLanguage.AsmZ80 => t[0] is ';' or '#' || t.StartsWith("//") || IsBlockCommentLine(t),
+            ScriptLanguage.Asm68000 => t[0] is ';' or '|' || line[0] == '*' || t.StartsWith("//") || IsBlockCommentLine(t),
+            ScriptLanguage.Logo => t[0] == ';',
             _ => false,
         };
+    }
+
+    /// <summary>Ligne entièrement en commentaire : <c>{ … }</c> suivi de code est analysé, <c>{$I-}</c> est une directive.</summary>
+    private static bool IsPascalComment(ReadOnlySpan<char> line)
+    {
+        if (line.StartsWith("//"))
+        {
+            return true;
+        }
+
+        var brace = line[0] == '{' && !line.StartsWith("{$");
+        if (!brace && !line.StartsWith("(*"))
+        {
+            return false;
+        }
+
+        var end = brace ? line.IndexOf('}') : line.IndexOf("*)");
+        return end < 0 || line[(end + (brace ? 1 : 2))..].IsWhiteSpace();
+    }
+
+    /// <summary><c>10 REM texte</c>, <c>10 ' texte</c> ou, sans numéro, <c>REM texte</c> (mais pas une variable nommée <c>REMISE</c>).</summary>
+    private static bool IsBasicRemark(ReadOnlySpan<char> line)
+    {
+        var code = line.TrimStart("0123456789").TrimStart(" \t:");
+        var numbered = code.Length < line.Length;
+        return code is ['\'', ..]
+            || (code.StartsWith("REM", StringComparison.OrdinalIgnoreCase) && (numbered || code.Length == 3 || !char.IsLetterOrDigit(code[3])));
     }
 
     /// <summary>

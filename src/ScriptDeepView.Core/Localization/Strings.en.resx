@@ -37,6 +37,7 @@ Mandatory rules:
 - reviews: for each listed static finding, your opinion: ruleId, line, verdict (confirmed, false_positive, uncertain), explanation (one sentence).
 - Write all texts in {1}.</value></data>
   <data name="Ai.Prompt.Truncated" xml:space="preserve"><value>Warning: the script is truncated, only the beginning is provided.</value></data>
+  <data name="Ai.Prompt.Vintage" xml:space="preserve"><value>Note: vintage program. Take the stated dialect and machine into account, suggest fixes in that same language, and do not blame a stand-alone machine for lacking modern protections.</value></data>
   <data name="Ai.Provider.Embedded" xml:space="preserve"><value>Built-in engine (llama.cpp)</value></data>
   <data name="Ai.Reason.Cpu" xml:space="preserve"><value>No compatible GPU: model runs on the CPU, limited to half the RAM ({0}) and to a size that keeps it fast enough.</value></data>
   <data name="Ai.Reason.Cuda" xml:space="preserve"><value>NVIDIA GPU: model fully in video memory ({0} usable).</value></data>
@@ -192,6 +193,10 @@ Mandatory rules:
   <data name="Enum.ScanStatus.Completed" xml:space="preserve"><value>Completed</value></data>
   <data name="Enum.ScanStatus.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Enum.ScanStatus.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Enum.ScriptLanguage.Asm68000" xml:space="preserve"><value>68000 assembly</value></data>
+  <data name="Enum.ScriptLanguage.AsmX86" xml:space="preserve"><value>x86 assembly</value></data>
+  <data name="Enum.ScriptLanguage.AsmZ80" xml:space="preserve"><value>Z80 assembly</value></data>
+  <data name="Enum.ScriptLanguage.Basic" xml:space="preserve"><value>BASIC</value></data>
   <data name="Enum.ScriptLanguage.Batch" xml:space="preserve"><value>Batch (cmd)</value></data>
   <data name="Enum.ScriptLanguage.Cpp" xml:space="preserve"><value>C++</value></data>
   <data name="Enum.ScriptLanguage.CSharp" xml:space="preserve"><value>C#</value></data>
@@ -214,6 +219,7 @@ Mandatory rules:
   <data name="Issue.ArchiveSizeLimit" xml:space="preserve"><value>Oversized entry skipped</value></data>
   <data name="Issue.ArchiveTotalSizeLimit" xml:space="preserve"><value>Maximum uncompressed volume reached (possible bomb)</value></data>
   <data name="Issue.ArchiveUnreadable" xml:space="preserve"><value>Unreadable or corrupt archive</value></data>
+  <data name="Issue.BasicFormat" xml:space="preserve"><value>BASIC program saved in an unsupported binary format: save it again as text (SAVE "name",A)</value></data>
   <data name="Issue.Fatal" xml:space="preserve"><value>Error</value></data>
   <data name="Issue.Inaccessible" xml:space="preserve"><value>Inaccessible entries</value></data>
   <data name="Issue.RuleTimeout" xml:space="preserve"><value>Incomplete check: a rule could not read these lines in time</value></data>

@@ -37,6 +37,7 @@ Règles impératives :
 - reviews : pour chaque constat statique listé, ton avis : ruleId, line, verdict (confirmed, false_positive, uncertain), explanation (une phrase).
 - Rédige tous les textes en {1}.</value></data>
   <data name="Ai.Prompt.Truncated" xml:space="preserve"><value>Attention : le script est tronqué, seul le début est fourni.</value></data>
+  <data name="Ai.Prompt.Vintage" xml:space="preserve"><value>Attention : programme ancien. Tiens compte du dialecte et de la machine indiqués, propose des corrections dans ce même langage, et ne reproche pas à une machine isolée l'absence de protections modernes.</value></data>
   <data name="Ai.Provider.Embedded" xml:space="preserve"><value>Moteur intégré (llama.cpp)</value></data>
   <data name="Ai.Reason.Cpu" xml:space="preserve"><value>Sans GPU compatible : modèle exécuté sur le processeur, limité à la moitié de la RAM ({0}) et à une taille raisonnable pour la vitesse.</value></data>
   <data name="Ai.Reason.Cuda" xml:space="preserve"><value>GPU NVIDIA : modèle entièrement en mémoire vidéo ({0} utilisables).</value></data>
@@ -192,6 +193,10 @@ Règles impératives :
   <data name="Enum.ScanStatus.Completed" xml:space="preserve"><value>Terminé</value></data>
   <data name="Enum.ScanStatus.Failed" xml:space="preserve"><value>Échec</value></data>
   <data name="Enum.ScanStatus.Running" xml:space="preserve"><value>En cours</value></data>
+  <data name="Enum.ScriptLanguage.Asm68000" xml:space="preserve"><value>Assembleur 68000</value></data>
+  <data name="Enum.ScriptLanguage.AsmX86" xml:space="preserve"><value>Assembleur x86</value></data>
+  <data name="Enum.ScriptLanguage.AsmZ80" xml:space="preserve"><value>Assembleur Z80</value></data>
+  <data name="Enum.ScriptLanguage.Basic" xml:space="preserve"><value>BASIC</value></data>
   <data name="Enum.ScriptLanguage.Batch" xml:space="preserve"><value>Batch (cmd)</value></data>
   <data name="Enum.ScriptLanguage.Cpp" xml:space="preserve"><value>C++</value></data>
   <data name="Enum.ScriptLanguage.CSharp" xml:space="preserve"><value>C#</value></data>
@@ -214,6 +219,7 @@ Règles impératives :
   <data name="Issue.ArchiveSizeLimit" xml:space="preserve"><value>Entrée trop volumineuse ignorée</value></data>
   <data name="Issue.ArchiveTotalSizeLimit" xml:space="preserve"><value>Volume décompressé maximal atteint (bombe possible)</value></data>
   <data name="Issue.ArchiveUnreadable" xml:space="preserve"><value>Archive illisible ou corrompue</value></data>
+  <data name="Issue.BasicFormat" xml:space="preserve"><value>Programme BASIC enregistré dans un format binaire non pris en charge : le réenregistrer en texte (SAVE "nom",A)</value></data>
   <data name="Issue.Fatal" xml:space="preserve"><value>Erreur</value></data>
   <data name="Issue.Inaccessible" xml:space="preserve"><value>Entrées inaccessibles</value></data>
   <data name="Issue.RuleTimeout" xml:space="preserve"><value>Contrôle incomplet : une règle n'a pas pu lire ces lignes à temps</value></data>

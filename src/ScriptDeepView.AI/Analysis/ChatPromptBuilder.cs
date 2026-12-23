@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.AI.Analysis;
 
@@ -143,6 +144,11 @@ public static partial class ChatPromptBuilder
         var sb = new StringBuilder();
         sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.File", Limit(OneLine(script.FileName, tag), 200)));
         sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.LanguageLine", script.Language, script.LanguageVersion ?? "?"));
+        if (VintagePrograms.IsVintage(script.Language, script.LanguageVersion))
+        {
+            sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.Vintage"));
+        }
+
         if (script.Changed)
         {
             sb.AppendLine(Strings.GetIn(culture, "Ai.Chat.Changed"));

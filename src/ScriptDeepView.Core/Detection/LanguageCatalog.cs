@@ -65,6 +65,29 @@ public static class LanguageCatalog
         [".h++"] = ScriptLanguage.Cpp,
         [".ipp"] = ScriptLanguage.Cpp,
         [".tpp"] = ScriptLanguage.Cpp,
+
+        // Extensions partagées par plusieurs langages : le contenu tranche (voir LanguageDetector.RefineShared).
+        [".bas"] = ScriptLanguage.Basic,
+        [".prg"] = ScriptLanguage.Basic,
+        [".asc"] = ScriptLanguage.Basic,
+        [".pas"] = ScriptLanguage.Pascal,
+        [".pp"] = ScriptLanguage.Pascal,
+        [".dpr"] = ScriptLanguage.Pascal,
+        [".lpr"] = ScriptLanguage.Pascal,
+        [".dpk"] = ScriptLanguage.Pascal,
+        [".inc"] = ScriptLanguage.Pascal,
+        [".asm"] = ScriptLanguage.AsmX86,
+        [".s"] = ScriptLanguage.AsmX86,
+        [".nasm"] = ScriptLanguage.AsmX86,
+        [".z80"] = ScriptLanguage.AsmZ80,
+        [".a80"] = ScriptLanguage.AsmZ80,
+        [".68k"] = ScriptLanguage.Asm68000,
+        [".m68k"] = ScriptLanguage.Asm68000,
+        [".x68"] = ScriptLanguage.Asm68000,
+        [".a68"] = ScriptLanguage.Asm68000,
+        [".logo"] = ScriptLanguage.Logo,
+        [".lgo"] = ScriptLanguage.Logo,
+        [".lg"] = ScriptLanguage.Logo,
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Nom d'interpréteur (dans un shebang) → langage.</summary>
@@ -110,6 +133,10 @@ public static class LanguageCatalog
         ["tcc"] = ScriptLanguage.C,
         ["cargo"] = ScriptLanguage.Rust,
         ["rust-script"] = ScriptLanguage.Rust,
+        ["bwbasic"] = ScriptLanguage.Basic,
+        ["instantfpc"] = ScriptLanguage.Pascal,
+        ["ucblogo"] = ScriptLanguage.Logo,
+        ["logo"] = ScriptLanguage.Logo,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static bool IsKnownExtension(string extension) => Extensions.ContainsKey(extension);

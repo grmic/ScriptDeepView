@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ScriptDeepView.Core.Localization;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.AI.Analysis;
 
@@ -54,6 +55,11 @@ public static class FixPromptBuilder
         var sb = new StringBuilder();
         sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.File", OneLine(subject.FileName, 200)));
         sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.LanguageLine", subject.Language, subject.LanguageVersion ?? "?"));
+        if (VintagePrograms.IsVintage(subject.Language, subject.LanguageVersion))
+        {
+            sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.Vintage"));
+        }
+
         sb.AppendLine(Strings.FormatIn(culture, "Ai.Fix.Finding", OneLine(subject.Title, 300)));
         if (subject.Line > 0)
         {

@@ -1,0 +1,123 @@
+# Règles d'analyse de ScriptDeepView — assembleur 68000.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-68K-001
+    category: bug
+    severity: high
+    languages: [Asm68000]
+    pattern: '^(?:[\w.$@?]+:?)?\s+(?:move|movea|clr|tst|add|sub|cmp|and|or|not|neg)\.[wl]\s+(?:[^;"'',]+(?:\([^)]*\))?\s*,\s*)?(?<![#\w$])\(?\$[0-9a-f]*[13579bdf]\)?(?:\.[wl])?\s*(?:[,;]|$)'
+    ignore-case: true
+    title:
+      fr: 'Mot lu ou écrit à une adresse impaire'
+      en: 'Word read or written at an odd address'
+    fix:
+      fr: 'Utiliser une adresse paire, ou des accès .b : le 68000 déclenche une erreur d''adresse (« Guru Meditation 3 » sur Amiga).'
+      en: 'Use an even address, or .b accesses: the 68000 raises an address error ("Guru Meditation 3" on the Amiga).'
+
+  - id: SDV-68K-002
+    category: bug
+    severity: medium
+    languages: [Asm68000]
+    pattern: '^(?:[\w.$@?]+:?)?\s+clr(?:\.[bwl])?\s+\(?\$(?:00)?dff[0-9a-f]{3}\b'
+    ignore-case: true
+    title:
+      fr: 'CLR sur un registre matériel de l''Amiga'
+      en: 'CLR on an Amiga hardware register'
+    fix:
+      fr: 'Écrire MOVE.W #0,… : sur 68000, CLR lit l''adresse avant d''y écrire, ce qui peut déclencher un registre en écriture seule.'
+      en: 'Write MOVE.W #0,…: on the 68000, CLR reads the address before writing, which can trigger a write-only register.'
+
+  - id: SDV-68K-003
+    category: bug
+    severity: low
+    languages: [Asm68000]
+    pattern: '^(?:[\w.$@?]+:?)?\s+move(?:\.w)?\s+(?:%)?sr\s*,'
+    ignore-case: true
+    title:
+      fr: 'Lecture de SR : interdite aux programmes à partir du 68010'
+      en: 'Reading SR: forbidden to programs from the 68010 on'
+    fix:
+      fr: 'Lire CCR (68010 et suivants), ou appeler GetCC() d''exec.library sur Amiga : hors du mode superviseur, l''instruction déclenche sinon une violation de privilège.'
+      en: 'Read CCR (68010 and later), or call exec.library GetCC() on the Amiga: outside supervisor mode, the instruction otherwise raises a privilege violation.'
+
+  - id: SDV-68K-004
+    category: bug
+    severity: medium
+    languages: [Asm68000]
+    pattern: '^[^;*]*_LVO(?:Forbid|Disable)\b'
+    ignore-case: true
+    once: true
+    skip-if-file: '_LVO(?:Permit|Enable)\b'
+    title:
+      fr: 'Multitâche ou interruptions coupés et jamais rétablis (Forbid/Disable)'
+      en: 'Multitasking or interrupts turned off and never restored (Forbid/Disable)'
+    fix:
+      fr: 'Appeler Permit ou Enable avant de quitter : le système Amiga reste sinon figé.'
+      en: 'Call Permit or Enable before leaving: otherwise the Amiga system stays frozen.'
+
+  - id: SDV-68K-005
+    category: security
+    severity: high
+    languages: [Asm68000]
+    pattern: '^[^;*]*\b(?:CoolCapture|ColdCapture|WarmCapture|KickTagPtr|KickMemPtr|KickCheckSum)\b'
+    ignore-case: true
+    title:
+      fr: 'Programme qui survit au redémarrage de l''Amiga (CoolCapture, KickTagPtr)'
+      en: 'Program that survives an Amiga reboot (CoolCapture, KickTagPtr)'
+    fix:
+      fr: 'Vérifier son but : les virus de secteur d''amorçage (SCA, Byte Bandit) utilisent ces mêmes vecteurs.'
+      en: 'Check its purpose: boot-block viruses (SCA, Byte Bandit) use the same vectors.'
+
+  - id: SDV-68K-006
+    category: performance
+    severity: info
+    languages: [Asm68000]
+    pattern: '^(?:[\w.$@?]+:?)?\s+move\.l\s+#(?:-?(?:12[0-7]|1[01]\d|\d{1,2})|\$[0-7]?[0-9a-f])\s*,\s*%?d[0-7]\b'
+    ignore-case: true
+    title:
+      fr: 'Petite constante chargée avec MOVE.L (6 octets au lieu de 2)'
+      en: 'Small constant loaded with MOVE.L (6 bytes instead of 2)'
+    fix:
+      fr: 'Écrire MOVEQ, valable de -128 à 127 sur un registre de données.'
+      en: 'Write MOVEQ, valid from -128 to 127 on a data register.'
+
+  - id: SDV-68K-007
+    category: performance
+    severity: info
+    languages: [Asm68000]
+    pattern: '^(?:[\w.$@?]+:?)?\s+cmpi?\.[bwl]\s+#\$?0+\s*,\s*(?!%?a[0-7]\b)'
+    ignore-case: true
+    title:
+      fr: 'Comparaison à zéro avec CMP (plus longue que TST)'
+      en: 'Comparison with zero using CMP (longer than TST)'
+    fix:
+      fr: 'Écrire TST.'
+      en: 'Write TST.'
+
+  - id: SDV-68K-008
+    category: performance
+    severity: low
+    languages: [Asm68000]
+    pattern: '^(?:[\w.$@?]+:?)?\s+mul[us](?:\.w)?\s+#(?:2|4|8|16|32|64|128|256|\$(?:2|4|8|10|20|40|80|100))\s*,'
+    ignore-case: true
+    title:
+      fr: 'Multiplication par une puissance de 2 (jusqu''à 70 cycles)'
+      en: 'Multiplication by a power of 2 (up to 70 cycles)'
+    fix:
+      fr: 'Décaler avec LSL ou ASL, après avoir étendu le mot si nécessaire.'
+      en: 'Shift with LSL or ASL, after extending the word if needed.'
+
+  - id: SDV-68K-009
+    category: performance
+    severity: info
+    languages: [Asm68000]
+    type: builtin
+    implementation: assembly-tail-call
+    title:
+      fr: 'Appel suivi d''un retour : un saut suffit'
+      en: 'Call followed by a return: a jump is enough'
+    fix:
+      fr: 'Remplacer « BSR x / RTS » par « BRA x », et « JSR x / RTS » par « JMP x ».'
+      en: 'Replace "BSR x / RTS" with "BRA x", and "JSR x / RTS" with "JMP x".'

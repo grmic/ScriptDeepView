@@ -74,6 +74,12 @@
 - Dossiers de compilation (`bin`, `obj`, `target`) ignorés à côté d'un projet.
 - **Résultats** : un message explique un tableau vide et renvoie aux scripts ; le compteur sépare les constats des règles et ceux de l'IA.
 
+## 0.12.0 : vieux langages (terminée)
+
+- BASIC (GW-BASIC, MSX, MSX2, Commodore 64, AmigaBASIC, QBasic), Pascal, assembleurs x86, Z80 et 68000, Logo : reconnaissance, dialecte et 64 règles.
+- Programmes GW-BASIC, MSX et Commodore 64 binaires décodés en listing.
+- Consigne propre aux programmes d'époque pour l'IA locale.
+
 ## Plus tard
 
 - Export des corrections de langage fréquentes en règles de détection YAML.

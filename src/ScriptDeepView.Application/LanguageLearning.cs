@@ -36,7 +36,7 @@ public static class LanguageLearning
         }
 
         var data = await File.ReadAllBytesAsync(info.FullName, ct).ConfigureAwait(false);
-        var text = TextDecoder.TryDecode(data) ?? throw new InvalidDataException("Fichier binaire : pas un script.");
+        var text = TextDecoder.Decode(data, path)?.Text ?? throw new InvalidDataException("Fichier binaire : pas un script.");
         return await store.SaveCorrectionAsync(Create(info.FullName, FileHasher.Sha256(data), text, language), ct).ConfigureAwait(false);
     }
 

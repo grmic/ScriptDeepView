@@ -1,0 +1,166 @@
+# Règles d'analyse de ScriptDeepView — assembleur x86.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-X86-001
+    category: security
+    severity: high
+    languages: [AsmX86]
+    pattern: '0x(?:68732f2f|6e69622f|68732f6e69622f(?:2f)?|68732f2f6e69622f)|\b(?:0?68732f2f|0?6e69622f)h\b|^[^;#]*[''"]/bin/+sh\b'
+    ignore-case: true
+    title:
+      fr: 'Lancement d''un shell en code machine (shellcode)'
+      en: 'Shell launched from machine code (shellcode)'
+    fix:
+      fr: 'Motif typique d''un code d''attaque : vérifier l''origine du fichier et ne pas l''exécuter hors d''un environnement isolé.'
+      en: 'Typical attack code pattern: check where the file comes from and do not run it outside an isolated environment.'
+
+  - id: SDV-X86-002
+    category: security
+    severity: high
+    languages: [AsmX86]
+    pattern: '^[^;]*(?:\bfs\s*:\s*\[?\s*(?:0x30|0?30h|48)\b|\[\s*fs\s*:\s*(?:0x30|0?30h)|\bgs\s*:\s*\[?\s*(?:0x60|0?60h)\b|\[\s*gs\s*:\s*(?:0x60|0?60h)|%fs:0x30|%gs:0x60)'
+    ignore-case: true
+    title:
+      fr: 'Lecture du PEB de Windows (recherche cachée de fonctions système)'
+      en: 'Windows PEB access (hidden lookup of system functions)'
+    fix:
+      fr: 'Technique courante des logiciels malveillants pour cacher les fonctions utilisées : contrôler le reste du code avant toute exécution.'
+      en: 'Common malware technique to hide the functions in use: review the rest of the code before running it.'
+
+  - id: SDV-X86-003
+    category: security
+    severity: medium
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+int\s+\$?(?:0x13|13h|0x26|26h)(?!\w)'
+    ignore-case: true
+    title:
+      fr: 'Accès direct au disque (int 13h ou 26h)'
+      en: 'Direct disk access (int 13h or 26h)'
+    fix:
+      fr: 'Vérifier la fonction demandée dans AH : 03h écrit des secteurs et 05h formate, sans passer par le système de fichiers.'
+      en: 'Check the function requested in AH: 03h writes sectors and 05h formats, bypassing the file system.'
+
+  - id: SDV-X86-004
+    category: security
+    severity: medium
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+(?:int\s+(?:27h|0x27)|mov\s+(?:ah\s*,\s*(?:31h|0x31)|ax\s*,\s*(?:0?31[0-9a-f]{2}h|0x31[0-9a-f]{2})))(?!\w)'
+    ignore-case: true
+    require-file: '\bint\s+(?:0x2[17]|2[17]h)'
+    title:
+      fr: 'Programme résident en mémoire (TSR)'
+      en: 'Memory-resident program (TSR)'
+    fix:
+      fr: 'Vérifier les interruptions détournées (int 21h, fonction 25h) : les virus DOS restent en mémoire de la même façon.'
+      en: 'Check the hooked interrupts (int 21h, function 25h): DOS viruses stay in memory the same way.'
+
+  - id: SDV-X86-005
+    category: security
+    severity: high
+    languages: [AsmX86]
+    pattern: '^[^;]*\bdb\s+[^;]*[''"]\*\.(?:COM|EXE)\b'
+    ignore-case: true
+    title:
+      fr: 'Recherche de tous les programmes .COM ou .EXE (infection possible)'
+      en: 'Search for every .COM or .EXE program (possible infection)'
+    fix:
+      fr: 'Un programme qui cherche puis modifie d''autres exécutables se comporte comme un virus : l''examiner sans le lancer.'
+      en: 'A program that finds and modifies other executables behaves like a virus: examine it without running it.'
+
+  - id: SDV-X86-006
+    category: bug
+    severity: medium
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+rep(?:e|ne|z|nz)?\s+(?:movs|stos|scas|cmps|lods)[bwdq]?\b'
+    ignore-case: true
+    once: true
+    skip-if-file: '\b(?:cld|std)\b|\be(?:ax|cx|si|di|sp)\b|\brax\b'
+    title:
+      fr: 'Copie ou recherche répétée sans CLD ni STD'
+      en: 'Repeated copy or search without CLD or STD'
+    fix:
+      fr: 'Placer CLD avant REP : si le sens est resté à l''envers, la copie part vers le bas et écrase d''autres données.'
+      en: 'Put CLD before REP: if the direction flag is still set, the copy runs downwards and overwrites other data.'
+
+  - id: SDV-X86-007
+    category: bug
+    severity: high
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+mov\s+[cdefgs]s\s*,\s*(?:0x[0-9a-f]+|[0-9][0-9a-f]*h?|@data|seg\s+\w+)\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Valeur directe chargée dans un registre de segment (impossible)'
+      en: 'Immediate value loaded into a segment register (not allowed)'
+    fix:
+      fr: 'Passer par un registre général : mov ax, @data puis mov ds, ax.'
+      en: 'Go through a general register: mov ax, @data then mov ds, ax.'
+
+  - id: SDV-X86-008
+    category: bug
+    severity: high
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+mov\s+(?:(?:byte|word|dword|qword)\s+(?:ptr\s+)?)?\[[^\];]+\]\s*,\s*(?:(?:byte|word|dword|qword)\s+(?:ptr\s+)?)?\[[^\];]+\]\s*(?:;|$)'
+    ignore-case: true
+    title:
+      fr: 'Copie directe de mémoire à mémoire (instruction inexistante)'
+      en: 'Direct memory-to-memory move (no such instruction)'
+    fix:
+      fr: 'Passer par un registre, ou utiliser MOVSB/MOVSW.'
+      en: 'Go through a register, or use MOVSB/MOVSW.'
+
+  - id: SDV-X86-009
+    category: bug
+    severity: low
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+hlt\b'
+    ignore-case: true
+    once: true
+    skip-if-file: '\bsti\b'
+    require-file: '^(?:[\w.$@?]+:?)?\s+cli\b'
+    title:
+      fr: 'Machine arrêtée avec les interruptions coupées (CLI puis HLT, sans STI)'
+      en: 'Machine halted with interrupts off (CLI then HLT, no STI)'
+    fix:
+      fr: 'Mettre STI avant HLT si le programme doit repartir ; sinon, rien ne réveille le processeur.'
+      en: 'Put STI before HLT if the program must continue; otherwise nothing wakes the processor.'
+
+  - id: SDV-X86-010
+    category: performance
+    severity: info
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+mov[wlq]?\s+(?:(e?[abcd]x|e?[sd]i|r[a-z0-9]+)\s*,\s*0(?:x0+|h)?|\$0(?:x0)?\s*,\s*%\w+)\s*(?:;|#|$)'
+    ignore-case: true
+    title:
+      fr: 'Mise à zéro avec MOV (plus longue que XOR)'
+      en: 'Zeroing with MOV (longer than XOR)'
+    fix:
+      fr: 'Écrire xor ax, ax, sauf si les indicateurs doivent être conservés.'
+      en: 'Write xor ax, ax, unless the flags must be preserved.'
+
+  - id: SDV-X86-011
+    category: performance
+    severity: info
+    languages: [AsmX86]
+    pattern: '^(?:[\w.$@?]+:?)?\s+cmp[wlqb]?\s+(?:(e?[abcd]x|[abcd][hl]|e?[sd]i|r[a-z0-9]+)\s*,\s*0(?:x0+|h)?|\$0(?:x0)?\s*,\s*%\w+)\s*(?:;|#|$)'
+    ignore-case: true
+    title:
+      fr: 'Comparaison à zéro avec CMP (plus longue que TEST)'
+      en: 'Comparison with zero using CMP (longer than TEST)'
+    fix:
+      fr: 'Écrire test ax, ax ou or ax, ax.'
+      en: 'Write test ax, ax or or ax, ax.'
+
+  - id: SDV-X86-012
+    category: performance
+    severity: info
+    languages: [AsmX86]
+    type: builtin
+    implementation: assembly-tail-call
+    title:
+      fr: 'Appel suivi d''un retour : un saut suffit'
+      en: 'Call followed by a return: a jump is enough'
+    fix:
+      fr: 'Remplacer « call x / ret » par « jmp x », si x se trouve dans le même segment.'
+      en: 'Replace "call x / ret" with "jmp x", if x is in the same segment.'

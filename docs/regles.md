@@ -6,7 +6,7 @@ Les identifiants sont stables : un identifiant supprimé n'est jamais réutilis�
 
 Colonne « Type » : *motif* = expression régulière ligne à ligne ; *absence* = signale l'absence d'un motif dans le fichier ; *C#* = logique particulière implémentée en C# ; *secret* = le motif sert aussi à masquer les secrets dans tous les extraits.
 
-186 règles livrées.
+250 règles livrées.
 
 
 ## Secrets (tous langages)
@@ -362,3 +362,109 @@ Fichier : [`rules/rust.yaml`](../rules/rust.yaml)
 | `SDV-RS-012` | Performance | Moyenne | Rust | motif | thread::sleep dans un fichier asynchrone (bloque l'exécuteur) | Dans une fonction async, utiliser tokio::time::sleep(…).await. |
 | `SDV-RS-013` | Performance | Faible | Rust | motif | Vec créé puis aussitôt parcouru ou compté | Rester sur l'itérateur : count(), next().is_none(), ou enchaîner directement. |
 | `SDV-RS-014` | Performance | Info | Rust | motif | Paramètre &String ou &Vec | Accepter &str ou &[T] : plus général, sans allocation imposée à l'appelant. |
+
+## BASIC
+
+Fichier : [`rules/basic.yaml`](../rules/basic.yaml) (GW-BASIC, MSX, MSX2, Commodore 64, AmigaBASIC et QBasic)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-BAS-001` | Bug | Élevée | BASIC | C# | Saut vers un numéro de ligne qui n'existe pas | Corriger le numéro : à l'exécution, le programme s'arrête sur « Undefined line number » (« UNDEF'D STATEMENT » sur Commodore 64). |
+| `SDV-BAS-002` | Bug | Moyenne | BASIC | C# | Deux noms de variables confondus : seuls les deux premiers caractères comptent | Donner à ces variables des noms qui diffèrent dès les deux premiers caractères, par exemple VI et VT. |
+| `SDV-BAS-003` | Sécurité | Élevée | BASIC | motif | Commande système construite à partir d'une variable (SHELL) | N'accepter que des valeurs prévues à l'avance, et refuser les caractères & \| < > dans une saisie. |
+| `SDV-BAS-004` | Sécurité | Moyenne | BASIC | motif | Effacement de fichiers en série ou formatage | Demander une confirmation et nommer précisément les fichiers à effacer. |
+| `SDV-BAS-005` | Sécurité | Faible | BASIC | motif | Chargement et exécution directe de code machine | Vérifier l'origine du fichier chargé : le BASIC ne contrôle rien de ce qu'il fait. Analyser aussi son source en assembleur, s'il existe. |
+| `SDV-BAS-006` | Sécurité | Faible | BASIC | motif | Touche RUN/STOP ou commande LIST neutralisée (Commodore 64) | Protection contre la copie d'époque : l'enlever pour pouvoir interrompre et relire le programme. |
+| `SDV-BAS-007` | Bug | Moyenne | BASIC | motif | Interception d'erreurs sans aucun RESUME | Terminer la routine d'erreur par RESUME, RESUME NEXT ou RESUME n : sinon l'erreur suivante arrête le programme. |
+| `SDV-BAS-008` | Bug | Faible | BASIC | motif | RESUME NEXT : les erreurs sont ignorées | Tester ERR et ne continuer que pour les erreurs attendues. |
+| `SDV-BAS-009` | Bug | Élevée | BASIC | motif | READ sans aucune ligne DATA | Ajouter les lignes DATA : sinon le programme s'arrête sur « Out of DATA ». |
+| `SDV-BAS-010` | Bug | Faible | BASIC | motif | Nombres au hasard identiques à chaque lancement | Initialiser le hasard une fois au début : RANDOMIZE TIMER (GW-BASIC, QBasic, Amiga), X=RND(-TIME) (MSX) ou X=RND(-TI) (Commodore 64). |
+| `SDV-BAS-011` | Bug | Faible | BASIC | motif | Attente par boucle vide : sa durée dépend de la vitesse de la machine | Attendre avec l'horloge : TIMER (GW-BASIC, QBasic, Amiga), TIME (MSX) ou TI (Commodore 64). |
+| `SDV-BAS-012` | Bug | Faible | BASIC | motif | Égalité testée avec un nombre à virgule | Comparer avec une tolérance, par exemple IF ABS(X-.1)<.0001 : la valeur calculée n'est presque jamais exactement égale. |
+| `SDV-BAS-013` | Bug | Moyenne | BASIC | motif | Fichier ouvert en écriture et jamais refermé | Ajouter CLOSE : la fin du fichier peut rester en mémoire et être perdue. |
+| `SDV-BAS-014` | Performance | Faible | BASIC | motif | Carré calculé avec ^ (lent) | Écrire X*X : la puissance passe par un logarithme et une exponentielle, bien plus lents et moins précis. |
+| `SDV-BAS-015` | Performance | Faible | BASIC | motif | Compteur de boucle en double précision (MSX, sans DEFINT) | Ajouter DEFINT A-Z au début du programme, ou un % au nom du compteur : les variables MSX sont sinon en double précision, la plus lente. |
+
+## Pascal
+
+Fichier : [`rules/pascal.yaml`](../rules/pascal.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-PAS-001` | Sécurité | Élevée | Pascal | motif | Commande lancée à partir de texte assemblé | Passer un programme fixe et des paramètres vérifiés ; éviter COMMAND.COM /C et cmd /c avec une saisie. |
+| `SDV-PAS-002` | Sécurité | Faible | Pascal | motif | Contrôle des bornes désactivé ({$R-}) | Garder {$R+} pendant la mise au point : sans lui, un indice hors du tableau écrase la mémoire voisine sans prévenir. |
+| `SDV-PAS-003` | Sécurité | Moyenne | Pascal | motif | Accès direct au disque par interruption (13h, 25h, 26h) | Vérifier le but de cet accès : il contourne le système de fichiers et peut effacer un disque ou son secteur d'amorçage. |
+| `SDV-PAS-004` | Sécurité | Moyenne | Pascal | motif | Programme résident en mémoire (Keep) | Vérifier ce que surveillent les interruptions détournées par SetIntVec : c'est aussi la technique des virus et des enregistreurs de frappe sous DOS. |
+| `SDV-PAS-005` | Sécurité | Élevée | Pascal | motif | Requête SQL construite par concaténation | Utiliser des paramètres : SQL.Text := '… WHERE id = :id' puis ParamByName('id'). |
+| `SDV-PAS-006` | Bug | Moyenne | Pascal | motif | Erreurs de fichier masquées ({$I-}) sans lecture de IOResult | Lire IOResult juste après chaque opération, puis remettre {$I+} : sinon toutes les opérations suivantes sont ignorées après une erreur. |
+| `SDV-PAS-007` | Bug | Moyenne | Pascal | motif | Point-virgule après then ou do : l'instruction est vide | Retirer le point-virgule si l'instruction suivante dépend de la condition : elle s'exécute sinon toujours. |
+| `SDV-PAS-008` | Bug | Moyenne | Pascal | motif | Exception ignorée (except vide) | Traiter l'erreur attendue avec « on E: … do », ou la laisser remonter. |
+| `SDV-PAS-009` | Bug | Moyenne | Pascal | motif | Fichier écrit et jamais refermé | Appeler Close(f) : la fin du texte peut rester en mémoire et ne jamais être écrite. |
+| `SDV-PAS-010` | Bug | Faible | Pascal | motif | Nombres au hasard identiques à chaque lancement (sans Randomize) | Appeler Randomize une seule fois au début du programme. |
+| `SDV-PAS-011` | Bug | Faible | Pascal | motif | Unité Crt de Turbo Pascal : « Runtime error 200 » sur un processeur rapide | Compiler avec Free Pascal ou une unité Crt corrigée : la calibration de Delay divise par zéro au-delà d'environ 200 MHz. |
+| `SDV-PAS-012` | Bug | Faible | Pascal | motif | Mémoire réservée et jamais libérée | Libérer avec Dispose ou FreeMem quand la donnée ne sert plus. |
+| `SDV-PAS-013` | Performance | Info | Pascal | motif | Comparaison inutile avec True ou False | Écrire « if ok then » ou « if not ok then ». |
+
+## Assembleur x86
+
+Fichier : [`rules/asm-x86.yaml`](../rules/asm-x86.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-X86-001` | Sécurité | Élevée | Assembleur x86 | motif | Lancement d'un shell en code machine (shellcode) | Motif typique d'un code d'attaque : vérifier l'origine du fichier et ne pas l'exécuter hors d'un environnement isolé. |
+| `SDV-X86-002` | Sécurité | Élevée | Assembleur x86 | motif | Lecture du PEB de Windows (recherche cachée de fonctions système) | Technique courante des logiciels malveillants pour cacher les fonctions utilisées : contrôler le reste du code avant toute exécution. |
+| `SDV-X86-003` | Sécurité | Moyenne | Assembleur x86 | motif | Accès direct au disque (int 13h ou 26h) | Vérifier la fonction demandée dans AH : 03h écrit des secteurs et 05h formate, sans passer par le système de fichiers. |
+| `SDV-X86-004` | Sécurité | Moyenne | Assembleur x86 | motif | Programme résident en mémoire (TSR) | Vérifier les interruptions détournées (int 21h, fonction 25h) : les virus DOS restent en mémoire de la même façon. |
+| `SDV-X86-005` | Sécurité | Élevée | Assembleur x86 | motif | Recherche de tous les programmes .COM ou .EXE (infection possible) | Un programme qui cherche puis modifie d'autres exécutables se comporte comme un virus : l'examiner sans le lancer. |
+| `SDV-X86-006` | Bug | Moyenne | Assembleur x86 | motif | Copie ou recherche répétée sans CLD ni STD | Placer CLD avant REP : si le sens est resté à l'envers, la copie part vers le bas et écrase d'autres données. |
+| `SDV-X86-007` | Bug | Élevée | Assembleur x86 | motif | Valeur directe chargée dans un registre de segment (impossible) | Passer par un registre général : mov ax, @data puis mov ds, ax. |
+| `SDV-X86-008` | Bug | Élevée | Assembleur x86 | motif | Copie directe de mémoire à mémoire (instruction inexistante) | Passer par un registre, ou utiliser MOVSB/MOVSW. |
+| `SDV-X86-009` | Bug | Faible | Assembleur x86 | motif | Machine arrêtée avec les interruptions coupées (CLI puis HLT, sans STI) | Mettre STI avant HLT si le programme doit repartir ; sinon, rien ne réveille le processeur. |
+| `SDV-X86-010` | Performance | Info | Assembleur x86 | motif | Mise à zéro avec MOV (plus longue que XOR) | Écrire xor ax, ax, sauf si les indicateurs doivent être conservés. |
+| `SDV-X86-011` | Performance | Info | Assembleur x86 | motif | Comparaison à zéro avec CMP (plus longue que TEST) | Écrire test ax, ax ou or ax, ax. |
+| `SDV-X86-012` | Performance | Info | Assembleur x86 | C# | Appel suivi d'un retour : un saut suffit | Remplacer « call x / ret » par « jmp x », si x se trouve dans le même segment. |
+
+## Assembleur Z80
+
+Fichier : [`rules/asm-z80.yaml`](../rules/asm-z80.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-Z80-001` | Bug | Élevée | Assembleur Z80 | motif | HALT avec les interruptions coupées (DI, sans aucun EI) : blocage définitif | Mettre EI avant HALT : le processeur attend une interruption qui n'arrivera jamais. |
+| `SDV-Z80-002` | Bug | Élevée | Assembleur Z80 | motif | Copie entre deux registres doubles (instruction inexistante) | Copier octet par octet (LD H,D puis LD L,E), ou utiliser EX DE,HL ou PUSH/POP. Certains assembleurs acceptent cette forme et la traduisent. |
+| `SDV-Z80-003` | Bug | Élevée | Assembleur Z80 | motif | Copie directe de mémoire à mémoire (instruction inexistante) | Passer par A, ou utiliser LDI ou LDIR. |
+| `SDV-Z80-004` | Bug | Faible | Assembleur Z80 | motif | Instruction non documentée du Z80 | Vérifier la machine visée : ces instructions fonctionnent sur un Z80 d'origine, mais pas sur un Z180 ni dans tous les émulateurs. |
+| `SDV-Z80-005` | Bug | Faible | Assembleur Z80 | motif | Changement de slot MSX sans passer par le BIOS | Appeler ENASLT (0024h) : l'écriture directe sur le port A8h ignore les slots étendus et plante sur certaines machines. |
+| `SDV-Z80-006` | Performance | Info | Assembleur Z80 | motif | Mise à zéro de A avec LD (deux octets au lieu d'un) | Écrire XOR A, sauf si les indicateurs doivent être conservés. |
+| `SDV-Z80-007` | Performance | Info | Assembleur Z80 | motif | Comparaison de A à zéro avec CP (deux octets au lieu d'un) | Écrire OR A : même résultat pour Z, un octet et 3 cycles de moins. |
+| `SDV-Z80-008` | Performance | Info | Assembleur Z80 | motif | Décalage de A avec SLA (deux fois plus lent que ADD A,A) | Écrire ADD A,A : même résultat en un octet et 4 cycles au lieu de 8. |
+| `SDV-Z80-009` | Performance | Info | Assembleur Z80 | C# | Appel suivi d'un retour : un saut suffit | Remplacer « CALL x / RET » par « JP x » : un octet et 17 cycles de moins. |
+
+## Assembleur 68000
+
+Fichier : [`rules/asm-68000.yaml`](../rules/asm-68000.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-68K-001` | Bug | Élevée | Assembleur 68000 | motif | Mot lu ou écrit à une adresse impaire | Utiliser une adresse paire, ou des accès .b : le 68000 déclenche une erreur d'adresse (« Guru Meditation 3 » sur Amiga). |
+| `SDV-68K-002` | Bug | Moyenne | Assembleur 68000 | motif | CLR sur un registre matériel de l'Amiga | Écrire MOVE.W #0,… : sur 68000, CLR lit l'adresse avant d'y écrire, ce qui peut déclencher un registre en écriture seule. |
+| `SDV-68K-003` | Bug | Faible | Assembleur 68000 | motif | Lecture de SR : interdite aux programmes à partir du 68010 | Lire CCR (68010 et suivants), ou appeler GetCC() d'exec.library sur Amiga : hors du mode superviseur, l'instruction déclenche sinon une violation de privilège. |
+| `SDV-68K-004` | Bug | Moyenne | Assembleur 68000 | motif | Multitâche ou interruptions coupés et jamais rétablis (Forbid/Disable) | Appeler Permit ou Enable avant de quitter : le système Amiga reste sinon figé. |
+| `SDV-68K-005` | Sécurité | Élevée | Assembleur 68000 | motif | Programme qui survit au redémarrage de l'Amiga (CoolCapture, KickTagPtr) | Vérifier son but : les virus de secteur d'amorçage (SCA, Byte Bandit) utilisent ces mêmes vecteurs. |
+| `SDV-68K-006` | Performance | Info | Assembleur 68000 | motif | Petite constante chargée avec MOVE.L (6 octets au lieu de 2) | Écrire MOVEQ, valable de -128 à 127 sur un registre de données. |
+| `SDV-68K-007` | Performance | Info | Assembleur 68000 | motif | Comparaison à zéro avec CMP (plus longue que TST) | Écrire TST. |
+| `SDV-68K-008` | Performance | Faible | Assembleur 68000 | motif | Multiplication par une puissance de 2 (jusqu'à 70 cycles) | Décaler avec LSL ou ASL, après avoir étendu le mot si nécessaire. |
+| `SDV-68K-009` | Performance | Info | Assembleur 68000 | C# | Appel suivi d'un retour : un saut suffit | Remplacer « BSR x / RTS » par « BRA x », et « JSR x / RTS » par « JMP x ». |
+
+## Logo
+
+Fichier : [`rules/logo.yaml`](../rules/logo.yaml) (Logo anglais (`TO … END`) et français (`POUR … FIN`))
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-LOG-001` | Bug | Moyenne | Logo | C# | Procédure qui s'appelle elle-même sans condition d'arrêt | Ajouter un test avant l'appel, par exemple IF :N = 0 [STOP] (SI :N = 0 [STOP] en Logo français). |
+| `SDV-LOG-002` | Sécurité | Moyenne | Logo | motif | Exécution d'un texte saisi au clavier (RUN READLIST) | Comparer la saisie à une liste de commandes autorisées avant de l'exécuter. |
+| `SDV-LOG-003` | Sécurité | Élevée | Logo | motif | Commande système construite à partir d'une variable (SHELL) | N'accepter que des valeurs prévues à l'avance. |
+| `SDV-LOG-004` | Bug | Moyenne | Logo | motif | MAKE avec :nom au lieu de "nom | Écrire MAKE "X … : avec :X, c'est la variable dont le nom est contenu dans X qui est modifiée. |
+| `SDV-LOG-005` | Bug | Faible | Logo | motif | Boucle FOREVER sans STOP, BYE ni THROW | Prévoir une sortie, par exemple IF KEYP [STOP]. |
+| `SDV-LOG-006` | Performance | Faible | Logo | motif | Liste allongée par la fin (LPUT) : recopiée à chaque ajout | Ajouter avec FPUT, puis inverser la liste une seule fois à la fin (REVERSE). |

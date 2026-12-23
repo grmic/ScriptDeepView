@@ -31,4 +31,10 @@ public enum ScriptLanguage
     C,
     Rust,
     Cpp,
+    Basic,
+    Pascal,
+    AsmX86,
+    AsmZ80,
+    Asm68000,
+    Logo,
 }

@@ -1,0 +1,212 @@
+# Règles d'analyse de ScriptDeepView — BASIC (GW-BASIC, MSX, Commodore 64, AmigaBASIC, QBasic).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-BAS-001
+    category: bug
+    severity: high
+    languages: [Basic]
+    type: builtin
+    implementation: basic-missing-line
+    title:
+      fr: 'Saut vers un numéro de ligne qui n''existe pas'
+      en: 'Jump to a line number that does not exist'
+    fix:
+      fr: 'Corriger le numéro : à l''exécution, le programme s''arrête sur « Undefined line number » (« UNDEF''D STATEMENT » sur Commodore 64).'
+      en: 'Fix the number: at run time the program stops with "Undefined line number" ("UNDEF''D STATEMENT" on the Commodore 64).'
+
+  - id: SDV-BAS-002
+    category: bug
+    severity: medium
+    languages: [Basic]
+    type: builtin
+    implementation: basic-name-collision
+    title:
+      fr: 'Deux noms de variables confondus : seuls les deux premiers caractères comptent'
+      en: 'Two variable names treated as one: only the first two characters count'
+    fix:
+      fr: 'Donner à ces variables des noms qui diffèrent dès les deux premiers caractères, par exemple VI et VT.'
+      en: 'Give these variables names that differ in their first two characters, for example VI and VT.'
+
+  - id: SDV-BAS-003
+    category: security
+    severity: high
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])SHELL\s*\(?\s*(?:[A-Z][A-Z0-9.]*\$|"[^"]*"\s*\+)'
+    ignore-case: true
+    title:
+      fr: 'Commande système construite à partir d''une variable (SHELL)'
+      en: 'System command built from a variable (SHELL)'
+    fix:
+      fr: 'N''accepter que des valeurs prévues à l''avance, et refuser les caractères & | < > dans une saisie.'
+      en: 'Accept only values from a fixed list, and refuse the characters & | < > in user input.'
+
+  - id: SDV-BAS-004
+    category: security
+    severity: medium
+    languages: [Basic]
+    pattern: '(?<![A-Z.])(?:KILL|SHELL)\s*"[^"]*(?:\*\.\*|(?<![A-Z.])DEL(?:TREE)?\s|(?<![A-Z.])ERASE\s|(?<![A-Z.])FORMAT\s|(?<![A-Z.])DELETE\s)|"S\d?:\*"'
+    ignore-case: true
+    title:
+      fr: 'Effacement de fichiers en série ou formatage'
+      en: 'Bulk file deletion or formatting'
+    fix:
+      fr: 'Demander une confirmation et nommer précisément les fichiers à effacer.'
+      en: 'Ask for confirmation and name the files to delete precisely.'
+
+  - id: SDV-BAS-005
+    category: security
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?:(?<![A-Z.])BLOAD\s*"[^"]*"\s*,\s*R\b|(?<![A-Z.])LOAD\s*"[^"]*"\s*,\s*[89]\s*,\s*1\s*:\s*SYS\b)'
+    ignore-case: true
+    title:
+      fr: 'Chargement et exécution directe de code machine'
+      en: 'Machine code loaded and run directly'
+    fix:
+      fr: 'Vérifier l''origine du fichier chargé : le BASIC ne contrôle rien de ce qu''il fait. Analyser aussi son source en assembleur, s''il existe.'
+      en: 'Check where the loaded file comes from: BASIC has no control over what it does. Analyse its assembly source too, if there is one.'
+
+  - id: SDV-BAS-006
+    category: security
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])POKE\s*(?:808\s*,\s*(?!237\b)\d|775\s*,\s*(?!167\b)\d|788\s*,\s*52\b)'
+    ignore-case: true
+    title:
+      fr: 'Touche RUN/STOP ou commande LIST neutralisée (Commodore 64)'
+      en: 'RUN/STOP key or LIST command disabled (Commodore 64)'
+    fix:
+      fr: 'Protection contre la copie d''époque : l''enlever pour pouvoir interrompre et relire le programme.'
+      en: 'Period copy protection: remove it to be able to stop and read the program.'
+
+  - id: SDV-BAS-007
+    category: bug
+    severity: medium
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])ON\s*ERROR\s*GO\s*TO\s*[1-9]'
+    ignore-case: true
+    once: true
+    skip-if-file: '(?<![A-Z.])RESUME|(?<![A-Z.])ERROR\s*GO\s*TO\s*0'
+    title:
+      fr: 'Interception d''erreurs sans aucun RESUME'
+      en: 'Error trapping without any RESUME'
+    fix:
+      fr: 'Terminer la routine d''erreur par RESUME, RESUME NEXT ou RESUME n : sinon l''erreur suivante arrête le programme.'
+      en: 'End the error routine with RESUME, RESUME NEXT or RESUME n: otherwise the next error stops the program.'
+
+  - id: SDV-BAS-008
+    category: bug
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])RESUME\s*NEXT'
+    ignore-case: true
+    once: true
+    skip-if-file: '(?<![A-Z.])ERR(?!OR)'
+    title:
+      fr: 'RESUME NEXT : les erreurs sont ignorées'
+      en: 'RESUME NEXT: errors are ignored'
+    fix:
+      fr: 'Tester ERR et ne continuer que pour les erreurs attendues.'
+      en: 'Test ERR and continue only for the errors you expect.'
+
+  - id: SDV-BAS-009
+    category: bug
+    severity: high
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?:^\s*\d*\s*|:\s*|THEN\s*|ELSE\s*)READ\s*[A-Z][A-Z0-9]*[$%!#]?\s*(?:[,(:]|$)'
+    ignore-case: true
+    once: true
+    skip-if-file: '(?<![A-Z])DATA(?![$%=(])|(?<![A-Z.])MERGE|(?<![A-Z.])CHAIN|\$INCLUDE'
+    title:
+      fr: 'READ sans aucune ligne DATA'
+      en: 'READ without any DATA line'
+    fix:
+      fr: 'Ajouter les lignes DATA : sinon le programme s''arrête sur « Out of DATA ».'
+      en: 'Add the DATA lines: otherwise the program stops with "Out of DATA".'
+
+  - id: SDV-BAS-010
+    category: bug
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])RND(?![A-Z0-9])(?!\s*\(\s*(?:-|0\s*\)|TI))'
+    ignore-case: true
+    once: true
+    skip-if-file: '(?<![A-Z.])RANDOMIZE|(?<![A-Z.])RND\s*\(\s*(?:-|0\s*\)|TI)'
+    title:
+      fr: 'Nombres au hasard identiques à chaque lancement'
+      en: 'Same random numbers on every run'
+    fix:
+      fr: 'Initialiser le hasard une fois au début : RANDOMIZE TIMER (GW-BASIC, QBasic, Amiga), X=RND(-TIME) (MSX) ou X=RND(-TI) (Commodore 64).'
+      en: 'Seed the generator once at the start: RANDOMIZE TIMER (GW-BASIC, QBasic, Amiga), X=RND(-TIME) (MSX) or X=RND(-TI) (Commodore 64).'
+
+  - id: SDV-BAS-011
+    category: bug
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])FOR\s*([A-Z][A-Z0-9]?)[!%#]?\s*=\s*\d+\s*TO\s*\d{2,}\s*:\s*NEXT(?:\s*\1[!%#]?)?\s*(?::|$|'')'
+    ignore-case: true
+    title:
+      fr: 'Attente par boucle vide : sa durée dépend de la vitesse de la machine'
+      en: 'Empty delay loop: its duration depends on the machine''s speed'
+    fix:
+      fr: 'Attendre avec l''horloge : TIMER (GW-BASIC, QBasic, Amiga), TIME (MSX) ou TI (Commodore 64).'
+      en: 'Wait on the clock: TIMER (GW-BASIC, QBasic, Amiga), TIME (MSX) or TI (Commodore 64).'
+
+  - id: SDV-BAS-012
+    category: bug
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])IF[^":]*?[A-Z0-9)!#]\s*(?<![<>])=\s*\d*\.\d+(?=[^":]*THEN|[^":]*GO)'
+    ignore-case: true
+    title:
+      fr: 'Égalité testée avec un nombre à virgule'
+      en: 'Equality test on a decimal number'
+    fix:
+      fr: 'Comparer avec une tolérance, par exemple IF ABS(X-.1)<.0001 : la valeur calculée n''est presque jamais exactement égale.'
+      en: 'Compare with a tolerance, for example IF ABS(X-.1)<.0001: the computed value is almost never exactly equal.'
+
+  - id: SDV-BAS-013
+    category: bug
+    severity: medium
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])OPEN\s*(?:"[OA]"\s*,|.*?FOR\s*(?:OUTPUT|APPEND))'
+    ignore-case: true
+    once: true
+    skip-if-file: '(?<![A-Z.])CLOSE|(?<![A-Z.])RESET\b|(?:^|[\d:\s])END\s*(?::|\r?$)|(?<![A-Z.])SYSTEM\b|(?:^|[\d:])\s*RUN\b'
+    title:
+      fr: 'Fichier ouvert en écriture et jamais refermé'
+      en: 'File opened for writing and never closed'
+    fix:
+      fr: 'Ajouter CLOSE : la fin du fichier peut rester en mémoire et être perdue.'
+      en: 'Add CLOSE: the end of the file may stay in memory and be lost.'
+
+  - id: SDV-BAS-014
+    category: performance
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?[A-Z0-9)!#%]\s*(?:\^|↑)\s*2(?![\d.])'
+    ignore-case: true
+    title:
+      fr: 'Carré calculé avec ^ (lent)'
+      en: 'Square computed with ^ (slow)'
+    fix:
+      fr: 'Écrire X*X : la puissance passe par un logarithme et une exponentielle, bien plus lents et moins précis.'
+      en: 'Write X*X: the power operator goes through a logarithm and an exponential, much slower and less accurate.'
+
+  - id: SDV-BAS-015
+    category: performance
+    severity: low
+    languages: [Basic]
+    pattern: '^[^"]*(?:"[^"]*"[^"]*)*?(?<![A-Z.])FOR\s*[A-Z][A-Z0-9]*\s*='
+    ignore-case: true
+    once: true
+    skip-if-file: '(?<![A-Z.])DEFINT'
+    require-file: '(?<![A-Z.])(?:VPOKE|VPEEK|PUT\s*SPRITE|SPRITE\s*\$|VDP\s*\(|SET\s*PAGE)'
+    title:
+      fr: 'Compteur de boucle en double précision (MSX, sans DEFINT)'
+      en: 'Double-precision loop counter (MSX, without DEFINT)'
+    fix:
+      fr: 'Ajouter DEFINT A-Z au début du programme, ou un % au nom du compteur : les variables MSX sont sinon en double précision, la plus lente.'
+      en: 'Add DEFINT A-Z at the start of the program, or a % to the counter name: otherwise MSX variables are double precision, the slowest kind.'

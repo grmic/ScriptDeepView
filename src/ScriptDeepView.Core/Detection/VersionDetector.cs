@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.Core.Detection;
 
@@ -123,11 +124,40 @@ public sealed partial class VersionDetector
             new(RustAsyncClosure(), "1.85+", 1085, "async |…|"),
             new(RustLetChain(), "1.88+", 1088, "if … && let"),
         ],
+        [ScriptLanguage.Pascal] =
+        [
+            new(PascalStandard(), "Pascal standard", 10, "program x(input, output)"),
+            new(TurboPascal3(), "Turbo Pascal 3", 30, "Graph.P / BDos / {$C-}"),
+            new(TurboPascal4(), "Turbo Pascal 4+", 40, "uses Crt, Dos, Graph / unit"),
+            new(TurboPascal55(), "Turbo Pascal 5.5+", 55, "object"),
+            new(TurboPascal6(), "Turbo Pascal 6+", 60, "asm … end / Turbo Vision"),
+            new(TurboPascal7(), "Turbo Pascal 7", 70, "PChar / {$X+} / inherited"),
+            new(DelphiPascal(), "Delphi / Object Pascal", 100, "SysUtils / class / try"),
+            new(FreePascal(), "Free Pascal", 110, "{$mode} / FPC"),
+        ],
+        [ScriptLanguage.Logo] =
+        [
+            new(LogoFrench(), "Logo (français)", 10, "POUR … FIN"),
+            new(LogoUcb(), "UCBLogo", 20, "localmake / ifelse / .macro"),
+            new(LogoMsw(), "MSWLogo / FMSLogo", 30, "windowcreate / buttoncreate"),
+        ],
     };
 
     /// <summary>Estime la version, ou renvoie <c>null</c> si rien ne permet de conclure.</summary>
-    public LanguageVersion? Detect(ScriptLanguage language, string content)
+    /// <param name="language">Langage.</param>
+    /// <param name="content">Texte du script.</param>
+    /// <param name="dialect">Dialecte établi par le format du fichier (BASIC binaire).</param>
+    public LanguageVersion? Detect(ScriptLanguage language, string content, BasicDialect dialect = BasicDialect.Unknown)
     {
+        switch (language)
+        {
+            // Pour ces langages, la « version » est le dialecte ou la famille de processeur.
+            case ScriptLanguage.Basic:
+                return BasicDialects.ToVersion(content, dialect);
+            case ScriptLanguage.AsmX86 or ScriptLanguage.AsmZ80 or ScriptLanguage.Asm68000:
+                return AssemblyDialects.ToVersion(language, content);
+        }
+
         var declared = DetectDeclared(language, content);
         if (declared is not null)
         {
@@ -482,4 +512,37 @@ public sealed partial class VersionDetector
 
     [GeneratedRegex(@"^\s*use\s+(v?5(\.\d+){1,2})\s*;", RegexOptions.Multiline)]
     private static partial Regex PerlUse();
+
+    [GeneratedRegex(@"^\s*program\s+\w+\s*\(\s*input\b", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex PascalStandard();
+
+    [GeneratedRegex(@"\{\$I\s+Graph\.P\}|\bBDos\s*\(|\{\$C-\}|\bLst\s*,|\bMsDos\s*\(\s*\w+\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex TurboPascal3();
+
+    [GeneratedRegex(@"^\s*uses\s+[^;]*\b(Crt|Dos|Graph|Printer|Overlay|Turbo3)\b|^\s*unit\s+\w+\s*;", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex TurboPascal4();
+
+    [GeneratedRegex(@"=\s*object\b", RegexOptions.IgnoreCase)]
+    private static partial Regex TurboPascal55();
+
+    [GeneratedRegex(@"^\s*asm\s*$|\bbegin\s+asm\b|^\s*uses\s+[^;]*\b(Objects|Drivers|Views|Menus|Dialogs|App)\b", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex TurboPascal6();
+
+    [GeneratedRegex(@"\bPChar\b|\{\$X\+\}|\binherited\s+\w|\bBreak\s*;", RegexOptions.IgnoreCase)]
+    private static partial Regex TurboPascal7();
+
+    [GeneratedRegex(@"^\s*uses\s+[^;]*\b(SysUtils|Classes|Windows|Forms|System\.\w+|Vcl\.\w+)\b|=\s*class\b|^\s*try\s*$|\bAnsiString\b|\bResult\s*:=|\braise\s+\w+\.Create", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex DelphiPascal();
+
+    [GeneratedRegex(@"\{\$(mode|modeswitch|codepage)\b|\{\$ifn?def\s+FPC|\bgeneric\s+\w+\s*<|^#!.*instantfpc", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex FreePascal();
+
+    [GeneratedRegex(@"^\s*pour\s+\w+|\b(repete|répète|avance|recule|donne\s+"")", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex LogoFrench();
+
+    [GeneratedRegex(@"^\s*\.?(macro|defmacro)\b|\b(localmake|ifelse|setitem|readlist|foreach|bk?reset|penerase)\b", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex LogoUcb();
+
+    [GeneratedRegex(@"\b(window|button|static|listbox|dialog)create\b|\bsetpensize\s+\[|\bperspective\b", RegexOptions.IgnoreCase)]
+    private static partial Regex LogoMsw();
 }

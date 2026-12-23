@@ -1,0 +1,187 @@
+# Règles d'analyse de ScriptDeepView — Pascal, Turbo Pascal, Free Pascal et Delphi.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-PAS-001
+    category: security
+    severity: high
+    languages: [Pascal]
+    pattern: '^(?!\s*(?:function|procedure)\b).*\b(?:(?:Exec|ExecuteProcess)\s*\((?=[^;]*(?:''\s*/C\b|ParamStr))|(?:fpSystem|WinExec|ShellExecute(?:Ex)?[AW]?|RunCommand)\s*\()(?=[^;]*(?:\+|ParamStr))'
+    ignore-case: true
+    title:
+      fr: 'Commande lancée à partir de texte assemblé'
+      en: 'Command run from concatenated text'
+    fix:
+      fr: 'Passer un programme fixe et des paramètres vérifiés ; éviter COMMAND.COM /C et cmd /c avec une saisie.'
+      en: 'Use a fixed program and checked parameters; avoid COMMAND.COM /C and cmd /c with user input.'
+
+  - id: SDV-PAS-002
+    category: security
+    severity: low
+    languages: [Pascal]
+    pattern: '\{\$(?:[A-Z][+-],)*R-[,}]'
+    ignore-case: true
+    once: true
+    skip-if-file: '\{\$(?:[A-Z][+-],)*R\+'
+    title:
+      fr: 'Contrôle des bornes désactivé ({$R-})'
+      en: 'Range checking disabled ({$R-})'
+    fix:
+      fr: 'Garder {$R+} pendant la mise au point : sans lui, un indice hors du tableau écrase la mémoire voisine sans prévenir.'
+      en: 'Keep {$R+} while developing: without it, an out-of-range index silently overwrites nearby memory.'
+
+  - id: SDV-PAS-003
+    category: security
+    severity: medium
+    languages: [Pascal]
+    pattern: '\bIntr\s*\(\s*\$(?:13|25|26)\b|\bAbsWrite\s*\('
+    ignore-case: true
+    title:
+      fr: 'Accès direct au disque par interruption (13h, 25h, 26h)'
+      en: 'Direct disk access through an interrupt (13h, 25h, 26h)'
+    fix:
+      fr: 'Vérifier le but de cet accès : il contourne le système de fichiers et peut effacer un disque ou son secteur d''amorçage.'
+      en: 'Check the purpose of this access: it bypasses the file system and can wipe a disk or its boot sector.'
+
+  - id: SDV-PAS-004
+    category: security
+    severity: medium
+    languages: [Pascal]
+    pattern: '(?:^|;|\bbegin)\s*Keep\s*\(\s*\w+\s*\)'
+    ignore-case: true
+    require-file: '\bSetIntVec\b'
+    title:
+      fr: 'Programme résident en mémoire (Keep)'
+      en: 'Memory-resident program (Keep)'
+    fix:
+      fr: 'Vérifier ce que surveillent les interruptions détournées par SetIntVec : c''est aussi la technique des virus et des enregistreurs de frappe sous DOS.'
+      en: 'Check what the interrupts hooked with SetIntVec watch: DOS viruses and keyloggers use the same technique.'
+
+  - id: SDV-PAS-005
+    category: security
+    severity: high
+    languages: [Pascal]
+    pattern: '\b(?:SQL\.(?:Text|Add)|CommandText|ExecSQL|ExecuteDirect)\b.*''\s*\+\s*(?!''|#|LineEnding|sLineBreak|IntToStr)\w'
+    ignore-case: true
+    title:
+      fr: 'Requête SQL construite par concaténation'
+      en: 'SQL query built by concatenation'
+    fix:
+      fr: 'Utiliser des paramètres : SQL.Text := ''… WHERE id = :id'' puis ParamByName(''id'').'
+      en: 'Use parameters: SQL.Text := ''… WHERE id = :id'' then ParamByName(''id'').'
+
+  - id: SDV-PAS-006
+    category: bug
+    severity: medium
+    languages: [Pascal]
+    pattern: '\{\$(?:[A-Z][+-],)*I-[,}]'
+    ignore-case: true
+    once: true
+    skip-if-file: '\bIOResult\b|\bInOutRes\b'
+    title:
+      fr: 'Erreurs de fichier masquées ({$I-}) sans lecture de IOResult'
+      en: 'File errors hidden ({$I-}) without reading IOResult'
+    fix:
+      fr: 'Lire IOResult juste après chaque opération, puis remettre {$I+} : sinon toutes les opérations suivantes sont ignorées après une erreur.'
+      en: 'Read IOResult right after each operation, then restore {$I+}: otherwise every later operation is skipped after an error.'
+
+  - id: SDV-PAS-007
+    category: bug
+    severity: medium
+    languages: [Pascal]
+    pattern: '^[^''{]*(?:\bif\b[^''{]*\bthen|\bfor\b[^''{]*\bdo)\s*;'
+    ignore-case: true
+    exclude-line: '\bIOResult\b'
+    title:
+      fr: 'Point-virgule après then ou do : l''instruction est vide'
+      en: 'Semicolon after then or do: the statement is empty'
+    fix:
+      fr: 'Retirer le point-virgule si l''instruction suivante dépend de la condition : elle s''exécute sinon toujours.'
+      en: 'Remove the semicolon if the next statement depends on the condition: otherwise it always runs.'
+
+  - id: SDV-PAS-008
+    category: bug
+    severity: medium
+    languages: [Pascal]
+    pattern: '^[^''{]*\bexcept\s*(?:;|\{[^}]*\})?\s*end\b'
+    ignore-case: true
+    title:
+      fr: 'Exception ignorée (except vide)'
+      en: 'Exception swallowed (empty except)'
+    fix:
+      fr: 'Traiter l''erreur attendue avec « on E: … do », ou la laisser remonter.'
+      en: 'Handle the expected error with "on E: … do", or let it propagate.'
+
+  - id: SDV-PAS-009
+    category: bug
+    severity: medium
+    languages: [Pascal]
+    pattern: '^(?!\s*(?:procedure|function)\b)[^''{]*(?<![.\w])Rewrite\s*\((?!\s*(?:Output|StdOut|StdErr)\b)'
+    ignore-case: true
+    once: true
+    skip-if-file: '\bClose(?:File)?\s*\('
+    title:
+      fr: 'Fichier écrit et jamais refermé'
+      en: 'File written and never closed'
+    fix:
+      fr: 'Appeler Close(f) : la fin du texte peut rester en mémoire et ne jamais être écrite.'
+      en: 'Call Close(f): the end of the text may stay in memory and never be written.'
+
+  - id: SDV-PAS-010
+    category: bug
+    severity: low
+    languages: [Pascal]
+    pattern: '^[^''{]*(?<![.\w])Random\s*(?:\(|;|\)|<|>|\*)'
+    ignore-case: true
+    once: true
+    skip-if-file: '\bRandomize\b|\bRandSeed\b|\bfunction\s+Random\b'
+    require-file: '^\s*program\s+\w+'
+    title:
+      fr: 'Nombres au hasard identiques à chaque lancement (sans Randomize)'
+      en: 'Same random numbers on every run (no Randomize)'
+    fix:
+      fr: 'Appeler Randomize une seule fois au début du programme.'
+      en: 'Call Randomize once at the start of the program.'
+
+  - id: SDV-PAS-011
+    category: bug
+    severity: low
+    languages: [Pascal]
+    pattern: '^\s*uses\s+[^;]*\bCrt\b'
+    ignore-case: true
+    skip-if-file: '\{\$mode|\{\$ifn?def\s+FPC|\bSysUtils\b|instantfpc|\bWinCrt\b'
+    title:
+      fr: 'Unité Crt de Turbo Pascal : « Runtime error 200 » sur un processeur rapide'
+      en: 'Turbo Pascal Crt unit: "Runtime error 200" on a fast processor'
+    fix:
+      fr: 'Compiler avec Free Pascal ou une unité Crt corrigée : la calibration de Delay divise par zéro au-delà d''environ 200 MHz.'
+      en: 'Compile with Free Pascal or a patched Crt unit: the Delay calibration divides by zero above roughly 200 MHz.'
+
+  - id: SDV-PAS-012
+    category: bug
+    severity: low
+    languages: [Pascal]
+    pattern: '^[^''{]*\b(?:GetMem|New)\s*\(\s*\w'
+    ignore-case: true
+    once: true
+    skip-if-file: '\b(?:Dispose|FreeMem|Release|FreeAndNil|ReallocMem)\b|\.Free\b'
+    title:
+      fr: 'Mémoire réservée et jamais libérée'
+      en: 'Memory allocated and never freed'
+    fix:
+      fr: 'Libérer avec Dispose ou FreeMem quand la donnée ne sert plus.'
+      en: 'Free it with Dispose or FreeMem when the data is no longer needed.'
+
+  - id: SDV-PAS-013
+    category: performance
+    severity: info
+    languages: [Pascal]
+    pattern: '^[^''{]*\b(?:if|while|until)\b[^''{]*[^:<>]=\s*(?:true|false)\b'
+    ignore-case: true
+    title:
+      fr: 'Comparaison inutile avec True ou False'
+      en: 'Needless comparison with True or False'
+    fix:
+      fr: 'Écrire « if ok then » ou « if not ok then ».'
+      en: 'Write "if ok then" or "if not ok then".'

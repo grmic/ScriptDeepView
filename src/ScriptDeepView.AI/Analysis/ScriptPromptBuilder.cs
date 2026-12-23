@@ -4,6 +4,7 @@ using System.Text;
 using ScriptDeepView.Core.Localization;
 using ScriptDeepView.Core.Model;
 using ScriptDeepView.Core.Signatures;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.AI.Analysis;
 
@@ -180,6 +181,11 @@ public static class ScriptPromptBuilder
             var sb = new StringBuilder();
             sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.File", Path.GetFileName(input.Source.Path.Replace('\\', '/'))));
             sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.LanguageLine", input.Source.Language, input.LanguageVersion ?? "?"));
+            if (VintagePrograms.IsVintage(input.Source.Language, input.LanguageVersion))
+            {
+                sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.Vintage"));
+            }
+
             sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.Lines", lineCount));
             if (split)
             {

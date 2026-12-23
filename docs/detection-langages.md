@@ -49,8 +49,16 @@ Les fichiers à extension générique `.txt`, `.text`, `.run` et `.payload` sont
 | C | `.c` `.h` | `tcc` |
 | C++ | `.cpp` `.cc` `.cxx` `.c++` `.hpp` `.hh` `.hxx` `.h++` `.ipp` `.tpp`, `.h` | — |
 | Rust | `.rs` | `cargo`, `rust-script` |
+| BASIC | `.bas`, `.prg` (Commodore 64), `.asc` (listing MSX) | `bwbasic` |
+| Pascal | `.pas` `.pp` `.dpr` `.lpr` `.dpk` `.inc` | `instantfpc` |
+| Assembleur x86 | `.asm` `.s` `.nasm` `.inc` | — |
+| Assembleur Z80 | `.z80` `.a80`, `.asm` `.s` `.inc` | — |
+| Assembleur 68000 | `.68k` `.m68k` `.x68` `.a68`, `.asm` `.s` `.inc` | — |
+| Logo | `.logo` `.lgo` `.lg` | `ucblogo`, `logo` |
 
 Un fichier `.h` est classé C++ s'il en contient la syntaxe (`class`, `namespace`, `template`, `std::`…), sinon C. Un en-tête C avec `extern "C"` reste du C. L'Objective-C n'est pas pris en charge : un `.h` qui en contient n'est pas analysé.
+
+Le contenu départage aussi les extensions des vieux langages ([détails](#vieux-langages)).
 
 La table est dans `src/ScriptDeepView.Core/Detection/LanguageCatalog.cs`.
 
@@ -92,3 +100,44 @@ Le fichier de projet (`.csproj`, `Cargo.toml`) n'est pas lu : la version vient s
 - Les dossiers `bin` et `obj` placés à côté d'un projet `.csproj`, `.fsproj` ou `.vbproj`, `target` à côté d'un `Cargo.toml`, et `CMakeFiles` sont ignorés. Un dossier `bin` ordinaire reste parcouru. `--no-default-excludes`, ou la case correspondante de l'application, les réintègre.
 - Pour écarter le code généré qui reste, ajouter un motif : `--exclude "**/*.Designer.cs"`.
 - Avec l'IA locale, un gros projet peut demander beaucoup de temps : commencer par un sous-dossier.
+
+## Vieux langages
+
+Pour le BASIC, le Pascal, les assembleurs et le Logo, la colonne « version » indique le **dialecte** ou la **famille de processeur**.
+
+| Langage | Variantes reconnues | Indices |
+|---|---|---|
+| BASIC | GW-BASIC, MSX BASIC, MSX2 BASIC, Commodore 64 BASIC V2, AmigaBASIC, QBasic / QuickBASIC | Instructions propres à une machine : `DEF SEG`, `VPOKE`, `SET PAGE`, `POKE 53280`, `LIBRARY "graphics.library"`, `SELECT CASE`… |
+| Pascal | Pascal standard, Turbo Pascal 3 à 7, Delphi / Object Pascal, Free Pascal | Unités (`Crt`, `Graph`, `SysUtils`), `object`, `class`, `{$mode}` |
+| Assembleur x86 | 8086 (16 bits), 80386 (32 bits), x86-64 | Registres `ax`, `eax`, `rax` ; syntaxes Intel (MASM, TASM, NASM) et AT&T |
+| Assembleur Z80 | Z80, Z80 (MSX), Z80 (CP/M), Z180 / R800, Game Boy | Appels du BIOS MSX, `org 100h`, `ldh` |
+| Assembleur 68000 | 68000, 68000 (Amiga), 68010+, 68020+ | `_LVO…`, `$dff…`, `movec`, `bfextu` |
+| Logo | Logo français (`POUR … FIN`), UCBLogo, MSWLogo / FMSLogo | — |
+
+Un listing sans instruction propre à une machine (`10 PRINT "BONJOUR"`) reste « BASIC », sans dialecte : les BASIC de Microsoft se ressemblent trop pour conclure.
+
+### BASIC enregistrés sous forme binaire
+
+Par défaut, ces machines n'enregistrent pas le texte du programme, mais des codes. ScriptDeepView les décode en un listing, qui sert à l'analyse, à l'aperçu et à l'IA. Le fichier n'est jamais modifié, et rien n'est exécuté.
+
+| Format | Lu | Remarque |
+|---|---|---|
+| GW-BASIC / BASICA | oui | Y compris les programmes enregistrés avec la protection `SAVE "…",P`. |
+| MSX BASIC (1 et 2) | oui | |
+| Commodore 64 (`.prg`) | oui | Chargement en 0801h. Les codes de couleur et de curseur apparaissent en clair (`{clear}`, `{white}`). Si du code machine suit le BASIC, seul le BASIC est lu. |
+| AmigaBASIC, QuickBASIC 4.x | non | Signalé dans les remarques du scan : réenregistrer en texte avec `SAVE "nom",A`. |
+
+La structure du fichier est vérifiée ligne par ligne avant de l'accepter, car le premier octet ne suffit pas. Un `.bas` illisible est toujours signalé ; un `.prg` qui ne contient que du code machine est ignoré.
+
+Les accents des textes MS-DOS (page de codes 437) et la marque de fin de fichier Ctrl-Z sont reconnus.
+
+### Extensions partagées
+
+| Extension | Départage |
+|---|---|
+| `.bas` | Un module Visual Basic ou VBA (`Attribute VB_Name`, `Option Explicit`…) n'est pas du BASIC d'époque : il n'est pas analysé. |
+| `.asm`, `.s`, `.inc` | Le processeur est déduit des instructions et des registres. Les autres processeurs (6502, ARM, MIPS, RISC-V…) ne sont pas analysés. |
+| `.pp` | Pascal ou Puppet. |
+| `.prg`, `.asc` | Retenus seulement si le contenu est un programme BASIC (`.prg` sert aussi à FoxPro, `.asc` aux clés PGP). |
+
+Les images de disquettes et de cassettes (`.d64`, `.dsk`, `.adf`, `.cas`) ne sont pas ouvertes : en extraire d'abord les fichiers.
