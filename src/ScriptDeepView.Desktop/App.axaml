@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:ScriptDeepView.Desktop.Views"
              x:Class="ScriptDeepView.Desktop.App"
+             Name="ScriptDeepView"
              RequestedThemeVariant="Default">
   <Application.Resources>
     <conv:SeverityBrushConverter x:Key="SeverityBrush" />

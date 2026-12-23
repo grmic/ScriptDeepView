@@ -27,6 +27,31 @@ public class HeadlessUiTests
 {
     private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(HeadlessApp)));
 
+    /// <summary>Menu de l'application sur Mac : rien d'Avalonia, « À propos » et « Quitter » fonctionnent.</summary>
+    [Fact]
+    public async Task Mac_application_menu_is_ours()
+    {
+        using var dir = new TempDir();
+        await Session.Value.Dispatch(
+            async Task<bool> () =>
+            {
+                var dialogs = new NullDialogService();
+                var window = new MainWindow { DataContext = new MainWindowViewModel(DesktopTests.NewEnvironment(dir), dialogs, new DesktopTests.FixedProbe()) };
+                using var desktop = new Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime { MainWindow = window };
+                var menu = MacApplicationMenu.Create(desktop);
+                var items = menu.Items.OfType<NativeMenuItem>().Where(i => i is not NativeMenuItemSeparator).ToList();
+                Assert.Equal("ScriptDeepView", Avalonia.Application.Current!.Name);
+                Assert.Equal(3, items.Count);
+                Assert.All(items, i => Assert.Contains("ScriptDeepView", i.Header, StringComparison.Ordinal));
+                Assert.Equal(new Avalonia.Input.KeyGesture(Avalonia.Input.Key.Q, Avalonia.Input.KeyModifiers.Meta), items[2].Gesture);
+                ((Avalonia.Controls.INativeMenuItemExporterEventsImplBridge)items[0]).RaiseClicked();
+                await Settle();
+                Assert.Equal(1, dialogs.AboutShown);
+                return true;
+            },
+            TestContext.Current.CancellationToken);
+    }
+
     /// <summary>Élargir une colonne à la souris ne doit ni masquer ni rétrécir les autres : le tableau défile.</summary>
     [Fact]
     public async Task Resizing_a_column_keeps_the_others_in_every_table()

@@ -225,6 +225,8 @@
   <data name="Terminal.Cancelled" xml:space="preserve"><value>Scan cancelled.</value></data>
   <data name="Menu.Help" xml:space="preserve"><value>_Help</value></data>
   <data name="Menu.About" xml:space="preserve"><value>_About ScriptDeepView</value></data>
+  <data name="Menu.Hide" xml:space="preserve"><value>Hide ScriptDeepView</value></data>
+  <data name="Menu.Quit" xml:space="preserve"><value>Quit ScriptDeepView</value></data>
   <data name="About.Title" xml:space="preserve"><value>About ScriptDeepView</value></data>
   <data name="About.Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="About.Author" xml:space="preserve"><value>Author: MicG</value></data>

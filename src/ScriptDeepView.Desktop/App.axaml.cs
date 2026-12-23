@@ -12,7 +12,12 @@ public sealed class App : Avalonia.Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
-        Views.ColumnResizing.Register();
+        ColumnResizing.Register();
+        if (OperatingSystem.IsMacOS() && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            // Dès l'initialisation : sans menu à ce moment, Avalonia installe le sien.
+            Avalonia.Controls.NativeMenu.SetMenu(this, MacApplicationMenu.Create(desktop));
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()
