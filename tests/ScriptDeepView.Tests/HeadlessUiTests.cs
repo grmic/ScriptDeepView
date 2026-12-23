@@ -229,8 +229,14 @@ public class HeadlessUiTests
                 }
 
                 vm.Navigate(vm.Benchmarks);
-                await Settle(500);
-                Assert.Equal(2, vm.Benchmarks.Summaries.Count);
+                // Chargement lancé par la navigation : attendre son résultat, pas une durée (machine lente).
+                for (var i = 0; i < 500 && vm.Benchmarks.Summaries.Count < 2; i++)
+                {
+                    await Settle(20);
+                }
+
+                await Settle();
+                Assert.True(vm.Benchmarks.Summaries.Count == 2, $"{vm.Benchmarks.Summaries.Count} : {vm.Benchmarks.StatusMessage}");
                 Capture(window, screenshots, "10-performances");
 
                 vm.Navigate(vm.Languages, reload: false);
