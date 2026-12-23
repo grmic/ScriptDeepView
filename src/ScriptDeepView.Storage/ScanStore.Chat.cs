@@ -13,12 +13,14 @@ public sealed partial class ScanStore
     /// <summary>Conserve (ou cesse de conserver) les prochaines discussions de ce script ; celles déjà enregistrées ne changent pas.</summary>
     public async Task SetKeepsChatsAsync(string path, bool keep, CancellationToken ct = default)
     {
-        await _db.ChatKeptScripts.Where(s => s.Path == path).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        // Une seule instruction : une lecture simultanée ne voit jamais le choix absent pendant qu'il est réenregistré.
         if (keep)
         {
-            _db.ChatKeptScripts.Add(new ChatKeptScriptEntity { Path = path });
-            await _db.SaveChangesAsync(ct).ConfigureAwait(false);
-            _db.ChangeTracker.Clear();
+            await _db.Database.ExecuteSqlAsync($"INSERT OR IGNORE INTO ChatKeptScripts (Path) VALUES ({path})", ct).ConfigureAwait(false);
+        }
+        else
+        {
+            await _db.ChatKeptScripts.Where(s => s.Path == path).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         }
     }
 

@@ -8,6 +8,7 @@ using ScriptDeepView.Application.Settings;
 using ScriptDeepView.Core.Model;
 using ScriptDeepView.Desktop.Services;
 using ScriptDeepView.Desktop.ViewModels;
+using ScriptDeepView.Storage;
 
 namespace ScriptDeepView.Tests;
 
@@ -209,10 +210,35 @@ public class ChatTests
         Assert.Equal(0, await store.CountChatsAsync(Ct));
     }
 
+    /// <summary>Panne vue sur Windows : le choix disparaissait un instant à chaque réenregistrement.</summary>
+    [Fact]
+    public async Task Kept_choice_is_never_missing_while_it_is_saved_again()
+    {
+        using var dir = new TempDir();
+        await using var reader = await ScanStore.OpenAsync(dir.Combine("c.db"), Ct);
+        await reader.SetKeepsChatsAsync("/a", true, Ct);
+        var writing = Task.Run(
+            async () =>
+            {
+                await using var writer = await ScanStore.OpenAsync(dir.Combine("c.db"), Ct);
+                for (var i = 0; i < 300; i++)
+                {
+                    await writer.SetKeepsChatsAsync("/a", true, Ct);
+                }
+            },
+            Ct);
+        do
+        {
+            Assert.True(await reader.KeepsChatsAsync("/a", Ct));
+        }
+        while (!writing.IsCompleted);
+        await writing;
+    }
+
     private static async Task SetKeepAsync(ChatViewModel chat, bool keep)
     {
         chat.KeepChats = keep;
-        await chat.ApplyKeepAsync(keep);
+        await chat.ApplyKeepAsync();
     }
 
     [Fact]

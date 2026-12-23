@@ -446,19 +446,30 @@ public sealed partial class ChatViewModel : ViewModelBase
     {
         if (!_loading)
         {
-            _ = ApplyKeepAsync(value);
+            _ = ApplyKeepAsync();
         }
     }
 
-    internal async Task ApplyKeepAsync(bool keep)
+    internal async Task ApplyKeepAsync()
     {
         try
         {
-            await Task.Run(async () =>
+            // Case cochée puis décochée aussitôt : les écritures se suivent, et la dernière enregistre le choix affiché.
+            await _saving.WaitAsync();
+            try
             {
-                await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
-                await store.SetKeepsChatsAsync(Path, keep).ConfigureAwait(false);
-            });
+                var keep = KeepChats;
+                await Task.Run(async () =>
+                {
+                    await using var store = await _env.OpenStoreAsync().ConfigureAwait(false);
+                    await store.SetKeepsChatsAsync(Path, keep).ConfigureAwait(false);
+                });
+            }
+            finally
+            {
+                _saving.Release();
+            }
+
             await SaveAsync();
         }
         catch (Exception ex) when (IsStorageError(ex))
