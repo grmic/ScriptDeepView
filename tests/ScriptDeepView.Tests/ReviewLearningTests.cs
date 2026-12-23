@@ -134,6 +134,24 @@ public class ReviewLearningTests
     }
 
     [Fact]
+    public void Remark_repeating_a_settled_false_positive_is_removed_and_nothing_else()
+    {
+        static AiFinding Remark(int line, FindingCategory category) => new(category, Severity.High, line, "t", "e", "f");
+        var analysis = new AiScriptAnalysis(
+            "s",
+            null,
+            [Remark(2, FindingCategory.Security), Remark(2, FindingCategory.Bug), Remark(3, FindingCategory.Security)],
+            [new AiReview(Rule, 2, AiVerdict.FalsePositive, "x"), new AiReview(Rule, 3, AiVerdict.Confirmed, "x")]);
+        List<Finding> findings = [new(Rule, FindingCategory.Security, Severity.Critical, 2, 1, "a"), new(Rule, FindingCategory.Security, Severity.Critical, 3, 1, "b")];
+
+        var learned = AiEnricher.WithoutRepeats(analysis, findings, new ReviewSelection([new ReviewExample(Rule, true, "a", "")], true, "k"));
+        Assert.Equal([(2, FindingCategory.Bug), (3, FindingCategory.Security)], learned.Findings.Select(f => (f.Line, f.Category)));
+
+        // Sans avis de l'utilisateur, le verdict du modèle seul ne retire rien.
+        Assert.Equal(3, AiEnricher.WithoutRepeats(analysis, findings, new ReviewSelection([], true, null)).Findings.Count);
+    }
+
+    [Fact]
     public void Hostile_example_stays_on_one_line_inside_the_data_block_with_secrets_masked()
     {
         const string key = "AKIA" + "IOSFODNN7EXAMPLQ";

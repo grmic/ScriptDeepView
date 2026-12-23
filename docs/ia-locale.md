@@ -140,6 +140,7 @@ Quand vous marquez un constat « faux positif » ou « positif » dans l'écran 
 
 - **Au scan suivant avec IA**, seuls les scripts qui ont un constat semblable encore sans avis sont analysés de nouveau. Les autres analyses sont reprises.
 - Le constat que l'IA juge douteux porte le statut **« Faux positif ? (IA) »**, avec son explication dans le détail. **Rien n'est masqué** et le score ne baisse pas : c'est vous qui tranchez, car un script piégé pourrait imiter un cas que vous avez accepté.
+- Si l'IA suit votre avis mais répète le même problème dans une remarque à elle, sur la même ligne, cette remarque est retirée. Le constat de la règle reste affiché.
 - Deux faux positifs et un constat confirmé au plus par règle sont donnés en exemple, les plus ressemblants d'abord. Le détail du constat indique combien d'avis ont servi.
 - Une remarque de l'IA marquée « faux positif » est aussi rappelée au modèle, pour qu'il ne la répète pas dans les scripts du même langage. Elle ne fait pas refaire les analyses déjà enregistrées.
 - Revenir à « À vérifier » retire l'exemple. Les avis donnés avant la version 0.10.0 servent aussi, si le scan où ils ont été donnés est encore enregistré (sauf ceux sur des remarques de l'IA).

@@ -177,7 +177,7 @@ public sealed class AiEnricher
                 // L'état d'une signature se calcule : le modèle ne peut ni le confirmer, ni le contester.
                 var input = new ScriptPromptInput(c.Source, c.LanguageVersion, [.. c.Findings.Where(f => f.RuleId != ScriptSignature.RuleId)]) { Examples = reviews.Examples };
                 var outcome = await _options.Analyzer.AnalyzeAsync(input, speed, ct).ConfigureAwait(false);
-                await store.SaveAiAnalysisAsync(ToEntity(c.Sha256, outcome, reviews, sw.Elapsed), ct).ConfigureAwait(false);
+                await store.SaveAiAnalysisAsync(ToEntity(c.Sha256, outcome with { Analysis = WithoutRepeats(outcome.Analysis, c.Findings, reviews) }, reviews, sw.Elapsed), ct).ConfigureAwait(false);
                 _done.Add(c.Sha256);
                 Measure(outcome.Completion);
                 _newAnalyses++;
@@ -193,6 +193,20 @@ public sealed class AiEnricher
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Le modèle suit un avis de l'utilisateur, puis répète parfois le même problème comme remarque : elle est retirée. Seulement sur la
+    /// même ligne et dans la même famille ; le constat de la règle reste affiché et compté, donc rien n'est caché à l'utilisateur.
+    /// </summary>
+    internal static AiScriptAnalysis WithoutRepeats(AiScriptAnalysis analysis, IReadOnlyList<Finding> findings, ReviewSelection reviews)
+    {
+        var learned = reviews.Examples.Where(e => e is { IsFalsePositive: true, IsRemark: false }).Select(e => e.RuleId).ToHashSet(StringComparer.Ordinal);
+        var settled = findings
+            .Where(f => f.Line > 0 && learned.Contains(f.RuleId) && analysis.Reviews.Any(r => r.RuleId == f.RuleId && r.Line == f.Line && r.Verdict == AiVerdict.FalsePositive))
+            .Select(f => (f.Line, f.Category))
+            .ToHashSet();
+        return settled.Count == 0 ? analysis : analysis with { Findings = [.. analysis.Findings.Where(f => !settled.Contains((f.Line, f.Category)))] };
     }
 
     /// <summary>Vrai si l'analyse enregistrée n'a lu qu'une partie du script et que les réglages actuels en liraient davantage.</summary>
