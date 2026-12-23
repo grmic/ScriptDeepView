@@ -44,6 +44,9 @@ public enum FixProblem
 /// </summary>
 public static class FixVerifier
 {
+    /// <summary>Exemple de code à donner au modèle pour cette règle, s'il y en a un.</summary>
+    public static string? Example(string ruleId) => FixSafety.Example(ruleId);
+
     /// <summary>Principal défaut de la proposition. Un import manquant n'en est pas un : il suffit de le signaler.</summary>
     public static FixProblem Problem(FixProposal proposal, FixCheck check)
     {

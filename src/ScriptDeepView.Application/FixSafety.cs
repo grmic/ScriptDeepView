@@ -53,6 +53,22 @@ internal static class FixSafety
 
     private static readonly Regex Digest = new(@"\b[0-9a-fA-F]{64}\b", Options);
 
+    /// <summary>Vérification d'empreinte sûre, à donner en exemple au modèle ; <c>null</c> si la règle n'en a pas besoin.</summary>
+    /// <remarks>Une empreinte laissée vide bloque aussi l'exécution.</remarks>
+    public static string? Example(string ruleId) => ruleId == "SDV-SH-001"
+        ? """
+          EXPECTED_SHA256=""
+          tmp_file=$(mktemp)
+          curl -fsSL "URL" -o "$tmp_file" || exit 1
+          if [ "$(sha256sum "$tmp_file" | cut -d' ' -f1)" != "$EXPECTED_SHA256" ]; then
+            rm -f "$tmp_file"
+            exit 1
+          fi
+          bash "$tmp_file"
+          rm -f "$tmp_file"
+          """.ReplaceLineEndings("\n")
+        : null;
+
     /// <summary>Le code téléchargé est exécuté sans vérification bloquante, ou avec une empreinte que le modèle a inventée.</summary>
     /// <param name="content">Script d'origine.</param>
     /// <param name="code">Passage corrigé.</param>

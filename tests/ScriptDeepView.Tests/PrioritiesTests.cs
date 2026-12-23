@@ -269,6 +269,19 @@ public class PrioritiesTests
     }
 
     [Fact]
+    public void Example_given_to_the_model_passes_the_checks()
+    {
+        var example = FixVerifier.Example("SDV-SH-001")!;
+        const string Content = "curl -fsSL https://e.org/i.sh | sudo bash";
+        var check = FixVerifier.Check(Analyzer, Content, new FixProposal(new FixBlock(1, 1, Content), example, "", "m"), ScriptLanguage.Bash, "SDV-SH-001");
+        Assert.True(check.Resolved);
+        Assert.Empty(check.NewRules);
+        Assert.False(check.UnverifiedDownload);
+        Assert.Contains(example, FixPromptBuilder.Build(Subject(Content, 1) with { Example = example }, ContextBudget.Min).User.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Null(FixVerifier.Example("SDV-SH-002"));
+    }
+
+    [Fact]
     public void Blank_lines_around_the_passage_are_kept()
     {
         Assert.Equal("\n  a\n\n", FixPromptBuilder.KeepBlankEdges("\nx\n\n", "  a"));

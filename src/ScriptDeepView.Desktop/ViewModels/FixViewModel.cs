@@ -106,7 +106,7 @@ public sealed partial class FixViewModel(AppEnvironment env, IDialogService dial
                 return;
             }
 
-            var subject = new FixSubject(FileName(request.File.Path), request.File.Language, request.File.LanguageVersion, content, request.Line, request.Title, request.Advice);
+            var subject = new FixSubject(FileName(request.File.Path), request.File.Language, request.File.LanguageVersion, content, request.Line, request.Title, request.Advice, FixVerifier.Example(request.RuleId));
             var preferences = env.Settings.ToAiPreferences() with { ModelsDirectory = env.ModelsDirectory };
             var (proposal, check) = await Task.Run(
                 async () =>

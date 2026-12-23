@@ -10,7 +10,8 @@ namespace ScriptDeepView.AI.Analysis;
 /// <param name="Content">Contenu du script, secrets déjà masqués.</param>
 /// <param name="Line">Ligne du constat (base 1) ; 0 s'il porte sur tout le fichier.</param>
 /// <param name="Advice">Correction conseillée par la règle, ou explication de l'IA.</param>
-public sealed record FixSubject(string FileName, string Language, string? LanguageVersion, string Content, int Line, string Title, string? Advice);
+/// <param name="Example">Modèle de code à suivre, quand les réponses libres sont souvent fausses.</param>
+public sealed record FixSubject(string FileName, string Language, string? LanguageVersion, string Content, int Line, string Title, string? Advice, string? Example = null);
 
 /// <summary>Passage du script à remplacer.</summary>
 public sealed record FixBlock(int StartLine, int EndLine, string Text);
@@ -62,6 +63,11 @@ public static class FixPromptBuilder
         if (!string.IsNullOrWhiteSpace(subject.Advice))
         {
             sb.AppendLine(Strings.FormatIn(culture, "Ai.Fix.Advice", OneLine(subject.Advice, 600)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(subject.Example))
+        {
+            sb.AppendLine(Strings.GetIn(culture, "Ai.Fix.Example")).AppendLine(subject.Example);
         }
 
         // Le reste du script, autour du passage, pour connaître les variables et les fonctions utilisées.

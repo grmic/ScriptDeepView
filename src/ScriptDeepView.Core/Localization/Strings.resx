@@ -324,6 +324,7 @@ Format de la réponse : d'abord le passage corrigé entre une ligne ``` et une l
   <data name="Ai.Fix.Finding" xml:space="preserve"><value>Constat à corriger : {0}</value></data>
   <data name="Ai.Fix.Line" xml:space="preserve"><value>Ligne concernée : {0}</value></data>
   <data name="Ai.Fix.Advice" xml:space="preserve"><value>Correction conseillée : {0}</value></data>
+  <data name="Ai.Fix.Example" xml:space="preserve"><value>Modèle à suivre. Reprends exactement cette vérification ; garde l'adresse, les options et le sudo éventuel du script :</value></data>
   <data name="Ai.Fix.Context" xml:space="preserve"><value>Reste du script, pour information seulement ; ne le recopie pas :</value></data>
   <data name="Ai.Fix.Here" xml:space="preserve"><value>[… ici, le passage à corriger …]</value></data>
   <data name="Ai.Fix.Block" xml:space="preserve"><value>Passage à corriger :</value></data>
@@ -331,6 +332,6 @@ Format de la réponse : d'abord le passage corrigé entre une ligne ``` et une l
   <data name="Ai.Fix.Again.Unchanged" xml:space="preserve"><value>Ta réponse précédente rendait le passage inchangé. Modifie réellement la ligne concernée pour corriger le constat.</value></data>
   <data name="Ai.Fix.Again.NotResolved" xml:space="preserve"><value>Dans ta réponse précédente, le constat était toujours présent. Remplace la construction signalée par une autre, plus sûre.</value></data>
   <data name="Ai.Fix.Again.NewFindings" xml:space="preserve"><value>Ta réponse précédente ajoutait un nouveau problème de sécurité ou de qualité. Corrige le constat sans en créer d'autre.</value></data>
-  <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Ta réponse précédente exécutait le fichier téléchargé sans vérification bloquante. Compare d'abord son empreinte SHA-256 à une variable que l'utilisateur renseignera (n'invente pas l'empreinte ; en shell, définis EMPREINTE_ATTENDUE="" puis écris "$EMPREINTE_ATTENDUE", avec le signe $), arrête le script si elle est différente, puis exécute.</value></data>
+  <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Ta réponse précédente exécutait le fichier téléchargé sans vérification bloquante. Compare d'abord son empreinte SHA-256 à une variable que l'utilisateur renseignera (n'invente pas l'empreinte ; en shell, écris la variable avec le signe $ et suis le modèle donné), arrête le script si elle est différente, puis exécute.</value></data>
   <data name="Ai.Fix.NoCode" xml:space="preserve"><value>L'IA n'a pas rendu un code complet. Demandez une autre proposition, ou essayez un modèle plus grand.</value></data>
 </root>
