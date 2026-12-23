@@ -47,6 +47,16 @@ public class HeadlessUiTests
                 ((Avalonia.Controls.INativeMenuItemExporterEventsImplBridge)items[0]).RaiseClicked();
                 await Settle();
                 Assert.Equal(1, dialogs.AboutShown);
+
+                // Un seul « À propos » : retiré du menu Aide sur Mac, gardé ailleurs.
+                var help = NativeMenu.GetMenu(window)!.Items.OfType<NativeMenuItem>().Single().Menu!;
+                Assert.Equal(OperatingSystem.IsMacOS() ? 1 : 2, help.Items.Count);
+                if (!OperatingSystem.IsMacOS())
+                {
+                    window.RemoveAboutFromHelp();
+                }
+
+                Assert.DoesNotContain("propos", Assert.Single(help.Items.OfType<NativeMenuItem>()).Header, StringComparison.Ordinal);
                 return true;
             },
             TestContext.Current.CancellationToken);

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using ScriptDeepView.Desktop.Localization;
 using ScriptDeepView.Desktop.ViewModels;
 
 namespace ScriptDeepView.Desktop.Views;
@@ -10,8 +11,20 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (OperatingSystem.IsMacOS())
+        {
+            RemoveAboutFromHelp();
+        }
+
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    /// <summary>Sur Mac, « À propos » est déjà dans le menu de l'application (<see cref="MacApplicationMenu"/>).</summary>
+    internal void RemoveAboutFromHelp()
+    {
+        var help = NativeMenu.GetMenu(this)!.Items.OfType<NativeMenuItem>().Single().Menu!;
+        help.Items.Remove(help.Items.OfType<NativeMenuItem>().Single(i => i.Header == Loc.Get("Menu.About")));
     }
 
     /// <summary>Un commentaire saisi juste avant la fermeture est encore enregistré (attente bornée si la base est occupée).</summary>

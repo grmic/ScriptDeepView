@@ -141,7 +141,7 @@ Langue de l'interface (langue du système, français ou anglais ; appliquée au 
 
 ## Menu Aide
 
-**Aide › À propos de ScriptDeepView** affiche la version du logiciel, l'auteur (MicG) et l'environnement d'exécution. Sous macOS, le menu est dans la barre de menus du système ; sous Windows et Linux, en haut de la fenêtre.
+**Aide › À propos de ScriptDeepView** (sur Mac : menu **ScriptDeepView › À propos de ScriptDeepView**) affiche la version du logiciel, l'auteur (MicG) et l'environnement d'exécution. Sous macOS, le menu est dans la barre de menus du système ; sous Windows et Linux, en haut de la fenêtre.
 
 ![À propos](images/9-a-propos.png)
 
