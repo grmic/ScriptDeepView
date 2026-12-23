@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using ScriptDeepView.Core.Model;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.Analyzers.Rules;
 
@@ -10,27 +10,23 @@ namespace ScriptDeepView.Analyzers.Rules;
 internal sealed record BasicLine(int Index, int Number, string Code);
 
 /// <summary>Lecture d'un listing BASIC numéroté, pour les règles qui suivent le programme d'une ligne à l'autre.</summary>
-internal static partial class BasicListing
+internal static class BasicListing
 {
     /// <summary>Lignes numérotées ; liste vide si le programme n'est pas entièrement numéroté (QBasic, AmigaBASIC).</summary>
     public static IReadOnlyList<BasicLine> Read(ScriptSource source)
     {
+        if (BasicLineNumbers.Read(source.Language, source.Lines) is not { } numbers)
+        {
+            return [];
+        }
+
         var lines = new List<BasicLine>();
         for (var i = 0; i < source.Lines.Count; i++)
         {
-            var text = source.Lines[i];
-            if (string.IsNullOrWhiteSpace(text))
+            if (numbers.NumberAt(i + 1) is { } number)
             {
-                continue;
+                lines.Add(new BasicLine(i, number, Blank(source.Lines[i])));
             }
-
-            var match = LineNumber().Match(text);
-            if (!match.Success || !int.TryParse(match.Groups[1].ValueSpan, out var number))
-            {
-                return [];
-            }
-
-            lines.Add(new BasicLine(i, number, Blank(text)));
         }
 
         return lines;
@@ -76,7 +72,4 @@ internal static partial class BasicListing
         var before = line.AsSpan(0, index).TrimEnd();
         return before.IsEmpty || before[^1] is ':' || char.IsAsciiDigit(before[^1]) || before.EndsWith("THEN", StringComparison.OrdinalIgnoreCase) || before.EndsWith("ELSE", StringComparison.OrdinalIgnoreCase);
     }
-
-    [GeneratedRegex(@"^\s*(\d{1,5})(?!\d)")]
-    private static partial Regex LineNumber();
 }

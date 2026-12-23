@@ -1,4 +1,5 @@
 using ScriptDeepView.Core.Localization;
+using ScriptDeepView.Core.Vintage;
 
 namespace ScriptDeepView.AI.Analysis;
 
@@ -59,10 +60,11 @@ public sealed class AiScriptAnalyzer(ILlmProvider provider, string model, AiAnal
         ArgumentNullException.ThrowIfNull(input);
         var (prompts, truncated) = ScriptPromptBuilder.BuildParts(input, _options.Prompt);
         var ruleIds = input.StaticFindings.Select(f => f.RuleId).ToHashSet(StringComparer.Ordinal);
-        var lines = input.Source.Lines.Count;
+        var numbers = BasicLineNumbers.Read(input.Source.Language, input.Source.Lines);
+        var lines = numbers is null ? input.Source.Lines.Count : int.MaxValue;
         if (prompts.Count == 1)
         {
-            var (single, completion) = await AskAsync(prompts[0].System, prompts[0].User, ScriptPromptBuilder.JsonSchema, lines, ruleIds, speed, ct).ConfigureAwait(false);
+            var (single, completion) = await AskAsync(prompts[0].System, prompts[0].User, ScriptPromptBuilder.JsonSchema, lines, ruleIds, speed, ct, numbers).ConfigureAwait(false);
             return new AiAnalysisOutcome(single, completion, truncated) { Parts = SplitsLongScripts ? 1 : null };
         }
 
@@ -73,7 +75,7 @@ public sealed class AiScriptAnalyzer(ILlmProvider provider, string model, AiAnal
         {
             try
             {
-                var (analysis, completion) = await AskAsync(prompt.System, prompt.User, ScriptPromptBuilder.JsonSchema, lines, ruleIds, speed, ct).ConfigureAwait(false);
+                var (analysis, completion) = await AskAsync(prompt.System, prompt.User, ScriptPromptBuilder.JsonSchema, lines, ruleIds, speed, ct, numbers).ConfigureAwait(false);
                 parts.Add((prompt, analysis));
                 completions.Add(completion);
             }
@@ -150,7 +152,7 @@ public sealed class AiScriptAnalyzer(ILlmProvider provider, string model, AiAnal
         };
 
     private async Task<(AiScriptAnalysis Analysis, LlmCompletion Completion)> AskAsync(
-        string system, string user, string schema, int lineCount, HashSet<string> ruleIds, IProgress<double>? speed, CancellationToken ct)
+        string system, string user, string schema, int lineCount, HashSet<string> ruleIds, IProgress<double>? speed, CancellationToken ct, BasicLineNumbers? numbers = null)
     {
         var request = new LlmRequest(Model, system, user, _options.Temperature, _options.MaxTokens, JsonOutput: true, schema, _options.ContextLength) { Speed = speed };
         LlmException? last = null;
@@ -159,7 +161,8 @@ public sealed class AiScriptAnalyzer(ILlmProvider provider, string model, AiAnal
             var completion = await Provider.CompleteAsync(attempt == 0 ? request : request with { Temperature = 0 }, ct).ConfigureAwait(false);
             try
             {
-                return (AiResponseParser.Parse(completion.Text, lineCount, ruleIds), completion);
+                var analysis = AiResponseParser.Parse(completion.Text, lineCount, ruleIds);
+                return (numbers is null ? analysis : ToFileLines(analysis, numbers), completion);
             }
             catch (LlmException ex)
             {
@@ -169,4 +172,11 @@ public sealed class AiScriptAnalyzer(ILlmProvider provider, string model, AiAnal
 
         throw last!;
     }
+
+    /// <summary>Le modèle cite les numéros BASIC ; le reste de l'application compte les lignes du fichier.</summary>
+    private static AiScriptAnalysis ToFileLines(AiScriptAnalysis analysis, BasicLineNumbers numbers) => analysis with
+    {
+        Findings = [.. analysis.Findings.Select(f => f with { Line = numbers.LineOf(f.Line) })],
+        Reviews = [.. analysis.Reviews.Select(r => r with { Line = numbers.LineOf(r.Line) })],
+    };
 }

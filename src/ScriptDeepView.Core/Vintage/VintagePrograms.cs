@@ -15,6 +15,12 @@ public static class VintagePrograms
         _ => false,
     };
 
+    /// <summary>
+    /// Langages que les petits modèles connaissent mal : l'explication de la règle accompagne alors chaque constat à vérifier.
+    /// </summary>
+    public static bool NeedsRuleAdvice(ScriptLanguage language) => language is
+        ScriptLanguage.Basic or ScriptLanguage.Pascal or ScriptLanguage.AsmX86 or ScriptLanguage.AsmZ80 or ScriptLanguage.Asm68000 or ScriptLanguage.Logo;
+
     public static bool IsVintage(string language, string? version) =>
         Enum.TryParse<ScriptLanguage>(language, out var value) && IsVintage(value, version);
 }

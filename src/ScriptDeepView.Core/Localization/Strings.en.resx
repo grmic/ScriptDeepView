@@ -37,7 +37,10 @@ Mandatory rules:
 - reviews: for each listed static finding, your opinion: ruleId, line, verdict (confirmed, false_positive, uncertain), explanation (one sentence).
 - Write all texts in {1}.</value></data>
   <data name="Ai.Prompt.Truncated" xml:space="preserve"><value>Warning: the script is truncated, only the beginning is provided.</value></data>
-  <data name="Ai.Prompt.Vintage" xml:space="preserve"><value>Note: vintage program. Take the stated dialect and machine into account, suggest fixes in that same language, and do not blame a stand-alone machine for lacking modern protections.</value></data>
+  <data name="Ai.Prompt.BasicLines" xml:space="preserve"><value>Each line carries its BASIC number, the one GOTO and GOSUB refer to: give that number in line.</value></data>
+  <data name="Ai.Prompt.FindingAdvice" xml:space="preserve"><value>  Rule explanation: {0}</value></data>
+  <data name="Ai.Prompt.TrustAdvice" xml:space="preserve"><value>These explanations come from the language's documentation. Answer confirmed if the code does what the rule describes; answer false_positive only if a specific line of the script contradicts it, and quote that line.</value></data>
+  <data name="Ai.Prompt.Vintage" xml:space="preserve"><value>Note: vintage program. Take the stated dialect and machine into account, and suggest fixes in that same language. Do not report the lack of modern protections, but a real bug is still a bug, even on a stand-alone machine.</value></data>
   <data name="Ai.Provider.Embedded" xml:space="preserve"><value>Built-in engine (llama.cpp)</value></data>
   <data name="Ai.Reason.Cpu" xml:space="preserve"><value>No compatible GPU: model runs on the CPU, limited to half the RAM ({0}) and to a size that keeps it fast enough.</value></data>
   <data name="Ai.Reason.Cuda" xml:space="preserve"><value>NVIDIA GPU: model fully in video memory ({0} usable).</value></data>

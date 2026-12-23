@@ -52,6 +52,9 @@ public sealed record PromptOptions
 
     /// <summary>Titre localisé d'une règle statique (par défaut : son identifiant).</summary>
     public Func<string, string?>? RuleTitle { get; init; }
+
+    /// <summary>Correction conseillée par une règle statique, transmise pour les langages que les modèles connaissent mal.</summary>
+    public Func<string, string?>? RuleAdvice { get; init; }
 }
 
 /// <summary>Prompt d'un script, ou d'une partie d'un script découpé.</summary>
@@ -153,10 +156,12 @@ public static class ScriptPromptBuilder
 
         // Les exemples prennent la place d'un peu de script : le contexte ne doit pas déborder.
         var examples = FormatExamples(input.Examples, tag, options, culture);
-        var maxChars = options.MaxScriptChars - examples.Sum(e => e.Text.Length)
+        var advice = RuleAdvice(input, options, culture);
+        var numbers = BasicLineNumbers.Read(input.Source.Language, input.Source.Lines);
+        var maxChars = options.MaxScriptChars - advice.Values.Sum(a => a.Length) - examples.Sum(e => e.Text.Length)
             - (examples.Any(e => !e.IsRemark) ? Strings.GetIn(culture, "Ai.Prompt.Examples").Length : 0)
             - (examples.Any(e => e.IsRemark) ? Strings.GetIn(culture, "Ai.Prompt.RejectedRemarks").Length : 0);
-        var (rows, lineCount, cut) = NumberLines(content, tag, wrap: options.SplitLongScripts);
+        var (rows, lineCount, cut) = NumberLines(content, tag, wrap: options.SplitLongScripts, prefix: numbers is null);
         var ranges = Split(rows, maxChars);
         var maxParts = options.SplitLongScripts ? Math.Max(1, options.MaxParts) : 1;
         var tooLong = ranges.Count > maxParts;
@@ -187,9 +192,14 @@ public static class ScriptPromptBuilder
             }
 
             sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.Lines", lineCount));
+            if (numbers is not null)
+            {
+                sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.BasicLines"));
+            }
+
             if (split)
             {
-                sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.Part", i + 1, count, first, last));
+                sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.Part", i + 1, count, numbers?.NumberAt(first) ?? first, numbers?.NumberAt(last) ?? last));
             }
             else if (tooLong)
             {
@@ -197,7 +207,7 @@ public static class ScriptPromptBuilder
             }
 
             sb.AppendLine();
-            AppendFindings(sb, findings, options, culture);
+            AppendFindings(sb, findings, advice, numbers, options, culture);
             var rules = findings.Select(f => f.RuleId).ToHashSet(StringComparer.Ordinal);
             AppendExamples(sb, "Ai.Prompt.Examples", examples.Where(e => !e.IsRemark && rules.Contains(e.RuleId)), tag, culture);
             AppendExamples(sb, "Ai.Prompt.RejectedRemarks", examples.Where(e => e.IsRemark), tag, culture);
@@ -239,7 +249,7 @@ public static class ScriptPromptBuilder
 
     private static string NewTag() => "script_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(6));
 
-    private static void AppendFindings(StringBuilder sb, List<Finding> findings, PromptOptions options, CultureInfo culture)
+    private static void AppendFindings(StringBuilder sb, List<Finding> findings, Dictionary<string, string> advice, BasicLineNumbers? numbers, PromptOptions options, CultureInfo culture)
     {
         if (findings.Count == 0)
         {
@@ -248,15 +258,47 @@ public static class ScriptPromptBuilder
         }
 
         sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.StaticFindings"));
+        var explained = new HashSet<string>(StringComparer.Ordinal);
         foreach (var f in findings.OrderByDescending(f => f.Severity).Take(options.MaxStaticFindings))
         {
             sb.Append("- ").Append(f.RuleId).Append(" (")
-                .Append(Strings.FormatIn(culture, "Ai.Prompt.FindingLine", f.Line, f.Severity.ToString().ToLowerInvariant()))
+                .Append(Strings.FormatIn(culture, "Ai.Prompt.FindingLine", numbers?.NumberAt(f.Line) ?? f.Line, f.Severity.ToString().ToLowerInvariant()))
                 .Append(") : ").Append(options.RuleTitle?.Invoke(f.RuleId) ?? f.RuleId)
                 .AppendLine();
+            if (advice.TryGetValue(f.RuleId, out var text) && explained.Add(f.RuleId))
+            {
+                sb.AppendLine(text);
+            }
+        }
+
+        if (explained.Count > 0)
+        {
+            sb.AppendLine(Strings.GetIn(culture, "Ai.Prompt.TrustAdvice"));
         }
     }
 
+    /// <summary>Explication de chaque règle citée, une seule fois par règle ; vide pour les langages bien connus des modèles.</summary>
+    private static Dictionary<string, string> RuleAdvice(ScriptPromptInput input, PromptOptions options, CultureInfo culture)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (options.RuleAdvice is null || !VintagePrograms.NeedsRuleAdvice(input.Source.Language))
+        {
+            return result;
+        }
+
+        foreach (var rule in input.StaticFindings.OrderByDescending(f => f.Severity).Take(options.MaxStaticFindings).Select(f => f.RuleId).Distinct())
+        {
+            if (options.RuleAdvice(rule) is { Length: > 0 } text)
+            {
+                text = text.ReplaceLineEndings(" ");
+                result[rule] = Strings.FormatIn(culture, "Ai.Prompt.FindingAdvice", text.Length <= MaxAdviceChars ? text : text[..Cut(text, 0, MaxAdviceChars)] + " …");
+            }
+        }
+
+        return result;
+    }
+
+    private const int MaxAdviceChars = 300;
     private const int MaxExampleChars = 240;
 
     /// <summary>Une ligne par exemple, secrets masqués, au plus un huitième de la place du script en tout.</summary>
@@ -319,7 +361,8 @@ public static class ScriptPromptBuilder
     /// Préfixe chaque ligne de son numéro et neutralise toute occurrence de la balise dans le contenu. Une ligne très longue est
     /// répartie sur plusieurs rangées de même numéro (<paramref name="wrap"/>), ou coupée.
     /// </summary>
-    internal static (List<(int Line, string Text)> Rows, int Lines, bool Cut) NumberLines(string content, string tag, bool wrap)
+    /// <param name="prefix">Faux pour un listing BASIC, dont les lignes portent déjà un numéro.</param>
+    internal static (List<(int Line, string Text)> Rows, int Lines, bool Cut) NumberLines(string content, string tag, bool wrap, bool prefix = true)
     {
         var lines = content.ReplaceLineEndings("\n").Split('\n');
         var count = lines.Length > 1 && lines[^1].Length == 0 ? lines.Length - 1 : lines.Length;
@@ -328,16 +371,16 @@ public static class ScriptPromptBuilder
         for (var i = 0; i < count; i++)
         {
             var line = lines[i].Replace(tag, "script_xxxx", StringComparison.OrdinalIgnoreCase);
-            var prefix = (i + 1).ToString(CultureInfo.InvariantCulture) + ": ";
+            var label = prefix ? (i + 1).ToString(CultureInfo.InvariantCulture) + ": " : string.Empty;
             if (line.Length <= MaxLineChars)
             {
-                rows.Add((i + 1, prefix + line));
+                rows.Add((i + 1, label + line));
                 continue;
             }
 
             if (!wrap)
             {
-                rows.Add((i + 1, string.Concat(prefix, line.AsSpan(0, Cut(line, 0, MaxLineChars)), " …")));
+                rows.Add((i + 1, string.Concat(label, line.AsSpan(0, Cut(line, 0, MaxLineChars)), " …")));
                 cut = true;
                 continue;
             }
@@ -345,7 +388,7 @@ public static class ScriptPromptBuilder
             for (var start = 0; start < line.Length;)
             {
                 var end = Cut(line, start, MaxLineChars);
-                rows.Add((i + 1, string.Concat(prefix, line.AsSpan(start, end - start))));
+                rows.Add((i + 1, string.Concat(label, line.AsSpan(start, end - start))));
                 start = end;
             }
         }

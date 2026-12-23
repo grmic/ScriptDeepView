@@ -67,7 +67,10 @@ public static partial class ChatPromptBuilder
 
         // Même unité que les analyses : caractères disponibles une fois retirées les consignes et la réponse.
         var budget = ContextBudget.ScriptChars(contextLength) - question.Length;
-        var header = Header(script, tag, budget / 4, culture);
+        var numbers = script.Content is null || !Enum.TryParse<ScriptLanguage>(script.Language, out var language)
+            ? null
+            : BasicLineNumbers.Read(language, FixPromptBuilder.SplitLines(script.Content));
+        var header = Header(script, numbers, tag, budget / 4, culture);
         budget -= header.Length;
         var (exchanges, trimmed) = Recent(history, budget / 3);
         budget -= exchanges.Sum(e => e.Question.Length + e.Answer.Length);
@@ -76,7 +79,7 @@ public static partial class ChatPromptBuilder
         var partial = false;
         if (script.Content is { } content)
         {
-            var (rows, _, _) = ScriptPromptBuilder.NumberLines(content, tag, wrap: true);
+            var (rows, _, _) = ScriptPromptBuilder.NumberLines(content, tag, wrap: true, prefix: numbers is null);
             partial = rows.Sum(r => r.Text.Length + 1) > budget;
             if (partial)
             {
@@ -86,7 +89,7 @@ public static partial class ChatPromptBuilder
             sb.Append('<').Append(tag).AppendLine(">");
             if (partial)
             {
-                AppendPassages(sb, rows, budget, question, history.Count == 0 ? null : history[^1].Question, script.Findings, focusLine);
+                AppendPassages(sb, rows, budget, question, history.Count == 0 ? null : history[^1].Question, script.Findings, focusLine, numbers);
             }
             else
             {
@@ -139,7 +142,7 @@ public static partial class ChatPromptBuilder
         return string.Concat(text.Where(c => c is '\n' or '\t' || (!char.IsControl(c) && c is not (>= '\u202A' and <= '\u202E') and not (>= '\u2066' and <= '\u2069')))).Trim();
     }
 
-    private static string Header(ChatScript script, string tag, int maxChars, CultureInfo culture)
+    private static string Header(ChatScript script, BasicLineNumbers? numbers, string tag, int maxChars, CultureInfo culture)
     {
         var sb = new StringBuilder();
         sb.AppendLine(Strings.FormatIn(culture, "Ai.Prompt.File", Limit(OneLine(script.FileName, tag), 200)));
@@ -164,7 +167,7 @@ public static partial class ChatPromptBuilder
             sb.AppendLine(Strings.GetIn(culture, "Ai.Chat.Findings"));
             foreach (var f in script.Findings.OrderByDescending(f => f.Severity).Take(MaxFindings))
             {
-                var line = $"- {f.RuleId} ({Strings.FormatIn(culture, "Ai.Prompt.FindingLine", f.Line, f.Severity.ToString().ToLowerInvariant())}) : {Limit(OneLine(f.Title, tag), 200)}"
+                var line = $"- {f.RuleId} ({Strings.FormatIn(culture, "Ai.Prompt.FindingLine", numbers?.NumberAt(f.Line) ?? f.Line, f.Severity.ToString().ToLowerInvariant())}) : {Limit(OneLine(f.Title, tag), 200)}"
                     + (f.Status is null ? string.Empty : $" [{f.Status}]")
                     + (string.IsNullOrWhiteSpace(f.Comment) ? string.Empty : $" « {Limit(OneLine(f.Comment, tag), MaxCommentChars)} »");
                 if (sb.Length + line.Length > maxChars)
@@ -209,7 +212,7 @@ public static partial class ChatPromptBuilder
     /// Passages les plus utiles : lignes citées dans la question ou du constat discuté, mots de la question (les plus rares comptent
     /// davantage), lignes des constats, puis le début du script.
     /// </summary>
-    private static void AppendPassages(StringBuilder sb, List<(int Line, string Text)> rows, int budget, string question, string? previous, IReadOnlyList<ChatFinding> findings, int? focusLine)
+    private static void AppendPassages(StringBuilder sb, List<(int Line, string Text)> rows, int budget, string question, string? previous, IReadOnlyList<ChatFinding> findings, int? focusLine, BasicLineNumbers? numbers)
     {
         var passages = new List<(int Start, int End, int Size)>();
         for (var start = 0; start < rows.Count;)
@@ -251,12 +254,19 @@ public static partial class ChatPromptBuilder
             }
         }
 
+        // Dans un listing BASIC, « ligne 120 » désigne d'abord le numéro BASIC.
+        int CitedLine(string value)
+        {
+            var line = int.Parse(value, CultureInfo.InvariantCulture);
+            return numbers?.LineOf(line) is > 0 and var found ? found : line;
+        }
+
         AddWords(question, 1);
         AddWords(previous, 0.4);
         foreach (Match m in LineReference().Matches(question))
         {
-            var from = int.Parse(m.Groups["from"].Value, CultureInfo.InvariantCulture);
-            AddLines(from, m.Groups["to"].Success ? int.Parse(m.Groups["to"].Value, CultureInfo.InvariantCulture) : from, 1000);
+            var from = CitedLine(m.Groups["from"].Value);
+            AddLines(from, m.Groups["to"].Success ? CitedLine(m.Groups["to"].Value) : from, 1000);
         }
 
         if (focusLine is > 0)

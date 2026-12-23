@@ -37,7 +37,10 @@ Règles impératives :
 - reviews : pour chaque constat statique listé, ton avis : ruleId, line, verdict (confirmed, false_positive, uncertain), explanation (une phrase).
 - Rédige tous les textes en {1}.</value></data>
   <data name="Ai.Prompt.Truncated" xml:space="preserve"><value>Attention : le script est tronqué, seul le début est fourni.</value></data>
-  <data name="Ai.Prompt.Vintage" xml:space="preserve"><value>Attention : programme ancien. Tiens compte du dialecte et de la machine indiqués, propose des corrections dans ce même langage, et ne reproche pas à une machine isolée l'absence de protections modernes.</value></data>
+  <data name="Ai.Prompt.BasicLines" xml:space="preserve"><value>Les lignes portent leur numéro BASIC, celui que visent GOTO et GOSUB : c'est ce numéro qu'il faut donner dans line.</value></data>
+  <data name="Ai.Prompt.FindingAdvice" xml:space="preserve"><value>  Explication de la règle : {0}</value></data>
+  <data name="Ai.Prompt.TrustAdvice" xml:space="preserve"><value>Ces explications viennent de la documentation du langage. Réponds confirmed si le code fait ce que la règle décrit ; réponds false_positive seulement si une ligne précise du script le contredit, et cite-la.</value></data>
+  <data name="Ai.Prompt.Vintage" xml:space="preserve"><value>Attention : programme ancien. Tiens compte du dialecte et de la machine indiqués, et propose des corrections dans ce même langage. Ne signale pas l'absence de protections modernes, mais un vrai bug reste un bug, même sur une machine isolée.</value></data>
   <data name="Ai.Provider.Embedded" xml:space="preserve"><value>Moteur intégré (llama.cpp)</value></data>
   <data name="Ai.Reason.Cpu" xml:space="preserve"><value>Sans GPU compatible : modèle exécuté sur le processeur, limité à la moitié de la RAM ({0}) et à une taille raisonnable pour la vitesse.</value></data>
   <data name="Ai.Reason.Cuda" xml:space="preserve"><value>GPU NVIDIA : modèle entièrement en mémoire vidéo ({0} utilisables).</value></data>

@@ -151,6 +151,7 @@ public static class AiSetup
                     RedactSecrets = !preferences.NoRedact,
                     ExtraMask = analyzer.Masker.Mask,
                     RuleTitle = rule => analyzer.Describe(rule)?.Title,
+                    RuleAdvice = rule => analyzer.Describe(rule)?.Fix,
                     SplitLongScripts = preferences.SplitLongScripts,
                 });
             var options = new AiScanOptions(new AiScriptAnalyzer(provider, model, analyzerOptions))
