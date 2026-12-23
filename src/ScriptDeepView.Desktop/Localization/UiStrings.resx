@@ -455,11 +455,13 @@ Fermez l'application, puis remplacez l'ancienne version par celle-ci. Votre base
   <data name="Fix.Changed" xml:space="preserve"><value>Le fichier a été modifié depuis le scan : relancez l'analyse de ce script, puis demandez la correction.</value></data>
   <data name="Fix.Model" xml:space="preserve"><value>Modèle : {0}</value></data>
   <data name="Fix.Secret" xml:space="preserve"><value>Ce passage contient un secret masqué. Ne le recopiez pas tel quel : lisez la valeur dans une variable d'environnement ou un coffre.</value></data>
-  <data name="Fix.Unchanged" xml:space="preserve"><value>L'IA n'a rien changé dans ce passage. Lisez son explication, ou demandez une autre proposition.</value></data>
+  <data name="Fix.Unchanged" xml:space="preserve"><value>L'IA n'a rien changé dans ce passage. Si son explication parle d'une modification, n'en tenez pas compte. Demandez une autre proposition, ou essayez un autre modèle.</value></data>
   <data name="Fix.Resolved" xml:space="preserve"><value>Contrôle : la règle {0} ne signale plus ce passage.</value></data>
   <data name="Fix.NotResolved" xml:space="preserve"><value>Contrôle : la règle {0} signale encore ce passage.</value></data>
   <data name="Fix.NotChecked" xml:space="preserve"><value>Les règles ne peuvent pas contrôler cette correction : vérifiez-la vous-même.</value></data>
   <data name="Fix.NewFindings" xml:space="preserve"><value>Nouveau constat dans le code proposé : {0}.</value></data>
+  <data name="Fix.Unverified" xml:space="preserve"><value>Attention : le fichier téléchargé est exécuté sans vérification fiable. Contrôlez son empreinte ou sa signature avec une valeur publiée par l'éditeur, et arrêtez le script si elle est fausse.</value></data>
+  <data name="Fix.MissingImports" xml:space="preserve"><value>À ajouter en tête du script, sinon il s'arrêtera sur une erreur : {0}.</value></data>
   <data name="Fix.Copied" xml:space="preserve"><value>Code corrigé copié.</value></data>
   <data name="Fix.Copy" xml:space="preserve"><value>Copier le code corrigé</value></data>
   <data name="Fix.Retry" xml:space="preserve"><value>Autre proposition</value></data>

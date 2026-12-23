@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ScriptDeepView.AI;
 using ScriptDeepView.AI.Analysis;
 using ScriptDeepView.Analyzers;
@@ -39,6 +40,11 @@ public sealed class ChatUnavailableException(string message) : Exception(message
 public sealed class ScriptChatEngine(Func<AiPreferences, CancellationToken, Task<AiPreparation>> prepare)
 #pragma warning restore CA1001
 {
+    private const int MaxFixAttempts = 3;
+
+    /// <summary>Au-delà, la correction n'est plus redemandée d'elle-même : sur un petit ordinateur, chaque essai peut prendre une minute.</summary>
+    private static readonly TimeSpan MaxFixRetryTime = TimeSpan.FromSeconds(45);
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private CancellationTokenSource _release = new();
     private AiPreferences? _preferences;
@@ -61,22 +67,49 @@ public sealed class ScriptChatEngine(Func<AiPreferences, CancellationToken, Task
     /// <param name="retry">Nouvelle proposition : le modèle est laissé un peu plus libre, pour ne pas répéter la précédente.</param>
     /// <exception cref="ChatUnavailableException">Aucune IA utilisable.</exception>
     /// <exception cref="LlmException">Le modèle n'a pas répondu, ou pas par un code utilisable.</exception>
-    public Task<FixProposal> FixAsync(FixSubject subject, AiPreferences preferences, bool retry = false, CancellationToken ct = default)
+    /// <param name="review">Contrôle d'une proposition ; tant qu'il trouve un défaut, le modèle est relancé, dans la limite de trois essais.</param>
+    public Task<FixProposal> FixAsync(FixSubject subject, AiPreferences preferences, bool retry = false, Func<FixProposal, FixProblem>? review = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(subject);
-        return RunAsync(preferences, (analyzer, token) => ProposeAsync(analyzer, subject, retry, token), ct);
+        return RunAsync(preferences, (analyzer, token) => ProposeAsync(analyzer, subject, retry, review, token), ct);
     }
 
-    private static async Task<FixProposal> ProposeAsync(AiScriptAnalyzer analyzer, FixSubject subject, bool retry, CancellationToken ct)
+    private static async Task<FixProposal> ProposeAsync(AiScriptAnalyzer analyzer, FixSubject subject, bool retry, Func<FixProposal, FixProblem>? review, CancellationToken ct)
+    {
+        var watch = Stopwatch.StartNew();
+        FixProposal? best = null;
+        var (bestProblem, problem) = (FixProblem.None, FixProblem.None);
+        for (var attempt = 1; ; attempt++)
+        {
+            var proposal = await ProposeOnceAsync(analyzer, subject, retry || attempt > 1, problem, ct).ConfigureAwait(false);
+            if (proposal is not null)
+            {
+                problem = review?.Invoke(proposal) ?? FixProblem.None;
+                if (best is null || problem < bestProblem)
+                {
+                    (best, bestProblem) = (proposal, problem);
+                }
+            }
+
+            // Réponse illisible, dernier essai, ou modèle lent : on s'en tient à la meilleure proposition obtenue.
+            if (proposal is null || problem == FixProblem.None || attempt == MaxFixAttempts || watch.Elapsed > MaxFixRetryTime)
+            {
+                return best ?? throw new LlmException(Strings.Get("Ai.Fix.NoCode")) { IsScriptSpecific = true };
+            }
+        }
+    }
+
+    private static async Task<FixProposal?> ProposeOnceAsync(AiScriptAnalyzer analyzer, FixSubject subject, bool retry, FixProblem previous, CancellationToken ct)
     {
         var context = analyzer.ContextLength;
         var prompt = FixPromptBuilder.Build(subject, context);
+        var user = previous == FixProblem.None ? prompt.User : prompt.User + "\n" + Strings.Get("Ai.Fix.Again." + previous);
         var completion = await analyzer.Provider.CompleteAsync(
-            new LlmRequest(analyzer.Model, prompt.System, prompt.User, Temperature: retry ? 0.7 : 0.1, ContextBudget.ResponseTokens(context), JsonOutput: false, JsonSchema: null, context),
+            new LlmRequest(analyzer.Model, prompt.System, user, Temperature: retry ? 0.7 : 0.1, ContextBudget.ResponseTokens(context), JsonOutput: false, JsonSchema: null, context),
             ct).ConfigureAwait(false);
         return FixPromptBuilder.Parse(completion.Text, prompt.Tag) is { } answer
-            ? new FixProposal(prompt.Block, answer.Code, answer.Explanation, analyzer.Model)
-            : throw new LlmException(Strings.Get("Ai.Fix.NoCode")) { IsScriptSpecific = true };
+            ? new FixProposal(prompt.Block, FixPromptBuilder.KeepBlankEdges(prompt.Block.Text, answer.Code), answer.Explanation, analyzer.Model)
+            : null;
     }
 
     private static async Task<ChatReply> AnswerAsync(AiScriptAnalyzer analyzer, ChatQuestion question, IProgress<string>? text, IProgress<double>? speed, CancellationToken ct)

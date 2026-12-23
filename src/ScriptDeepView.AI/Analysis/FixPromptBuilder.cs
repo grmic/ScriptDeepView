@@ -162,6 +162,17 @@ public static class FixPromptBuilder
         return string.IsNullOrWhiteSpace(text) ? null : new FixAnswer(text, explanation);
     }
 
+    /// <summary>Remet les lignes vides du début et de la fin du passage, que les modèles suppriment ou ajoutent souvent.</summary>
+    public static string KeepBlankEdges(string block, string code)
+    {
+        var (original, lines) = (SplitLines(block), SplitLines(code));
+        var (first, last) = (Array.FindIndex(original, HasText), Array.FindLastIndex(original, HasText));
+        var (from, to) = (Array.FindIndex(lines, HasText), Array.FindLastIndex(lines, HasText));
+        return first < 0 || from < 0 ? code : string.Join('\n', [.. original[..first], .. lines[from..(to + 1)], .. original[(last + 1)..]]);
+
+        static bool HasText(string line) => !string.IsNullOrWhiteSpace(line);
+    }
+
     public static string[] SplitLines(string text)
     {
         ArgumentNullException.ThrowIfNull(text);

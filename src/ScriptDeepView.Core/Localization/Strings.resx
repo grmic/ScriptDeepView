@@ -316,6 +316,8 @@ Règles impératives :
 - Corrige uniquement le constat indiqué, avec le moins de changements possible. Garde le comportement, le style, l'indentation, les commentaires et toutes les autres lignes à l'identique.
 - Rends le passage ENTIER, de sa première à sa dernière ligne, sans rien abréger. Il peut commencer ou finir au milieu d'une fonction : ne complète pas ce qui manque.
 - N'invente ni valeur, ni adresse, ni empreinte. Si une information manque, mets un nom de variable clair et dis dans l'explication ce qu'il faut renseigner.
+- Un fichier téléchargé ne doit être exécuté qu'après contrôle de son empreinte ou de sa signature, et le script doit s'arrêter si le contrôle échoue. Enregistre-le dans un fichier temporaire au nom imprévisible (mktemp).
+- Si le code corrigé utilise un module ou une variable absents du script, dis dans l'explication ce qu'il faut ajouter en tête du script.
 - Les secrets ont été masqués : ne les devine pas ; propose de lire la valeur dans une variable d'environnement ou un coffre.
 - Si le script est malveillant ou si le passage ne peut pas être corrigé sans risque, rends-le inchangé et explique pourquoi.
 Format de la réponse : d'abord le passage corrigé entre une ligne ``` et une ligne ```, puis une explication en {1}, de trois phrases au plus, en texte simple.</value></data>
@@ -326,5 +328,9 @@ Format de la réponse : d'abord le passage corrigé entre une ligne ``` et une l
   <data name="Ai.Fix.Here" xml:space="preserve"><value>[… ici, le passage à corriger …]</value></data>
   <data name="Ai.Fix.Block" xml:space="preserve"><value>Passage à corriger :</value></data>
   <data name="Ai.Fix.TooLong" xml:space="preserve"><value>La ligne de ce constat est trop longue pour que l'IA la réécrive.</value></data>
+  <data name="Ai.Fix.Again.Unchanged" xml:space="preserve"><value>Ta réponse précédente rendait le passage inchangé. Modifie réellement la ligne concernée pour corriger le constat.</value></data>
+  <data name="Ai.Fix.Again.NotResolved" xml:space="preserve"><value>Dans ta réponse précédente, le constat était toujours présent. Remplace la construction signalée par une autre, plus sûre.</value></data>
+  <data name="Ai.Fix.Again.NewFindings" xml:space="preserve"><value>Ta réponse précédente ajoutait un nouveau problème de sécurité ou de qualité. Corrige le constat sans en créer d'autre.</value></data>
+  <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Ta réponse précédente exécutait le fichier téléchargé sans vérification bloquante. Compare d'abord son empreinte SHA-256 à une variable que l'utilisateur renseignera (n'invente pas l'empreinte), arrête le script si elle est différente, puis exécute.</value></data>
   <data name="Ai.Fix.NoCode" xml:space="preserve"><value>L'IA n'a pas rendu un code complet. Demandez une autre proposition, ou essayez un modèle plus grand.</value></data>
 </root>

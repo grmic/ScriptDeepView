@@ -455,11 +455,13 @@ Close the application, then replace the old version with this one. Your database
   <data name="Fix.Changed" xml:space="preserve"><value>The file has changed since the scan: analyse this script again, then ask for the fix.</value></data>
   <data name="Fix.Model" xml:space="preserve"><value>Model: {0}</value></data>
   <data name="Fix.Secret" xml:space="preserve"><value>This passage contains a masked secret. Do not copy it as is: read the value from an environment variable or a vault.</value></data>
-  <data name="Fix.Unchanged" xml:space="preserve"><value>The AI changed nothing in this passage. Read its explanation, or ask for another proposal.</value></data>
+  <data name="Fix.Unchanged" xml:space="preserve"><value>The AI changed nothing in this passage. If its explanation mentions a change, ignore it. Ask for another proposal, or try another model.</value></data>
   <data name="Fix.Resolved" xml:space="preserve"><value>Check: rule {0} no longer flags this passage.</value></data>
   <data name="Fix.NotResolved" xml:space="preserve"><value>Check: rule {0} still flags this passage.</value></data>
   <data name="Fix.NotChecked" xml:space="preserve"><value>The rules cannot check this fix: verify it yourself.</value></data>
   <data name="Fix.NewFindings" xml:space="preserve"><value>New finding in the suggested code: {0}.</value></data>
+  <data name="Fix.Unverified" xml:space="preserve"><value>Warning: the downloaded file is run without a reliable check. Check its hash or signature against a value published by the vendor, and stop the script if it is wrong.</value></data>
+  <data name="Fix.MissingImports" xml:space="preserve"><value>Add at the top of the script, otherwise it will stop with an error: {0}.</value></data>
   <data name="Fix.Copied" xml:space="preserve"><value>Fixed code copied.</value></data>
   <data name="Fix.Copy" xml:space="preserve"><value>Copy the fixed code</value></data>
   <data name="Fix.Retry" xml:space="preserve"><value>Another proposal</value></data>

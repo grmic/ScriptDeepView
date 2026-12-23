@@ -24,7 +24,19 @@ public sealed record FixProposal(FixBlock Block, string Code, string Explanation
 /// <summary>Résultat des règles statiques sur le passage corrigé.</summary>
 /// <param name="Resolved">La règle ne signale plus le passage ; <c>null</c> si cela ne peut pas être contrôlé (constat de l'IA, secret masqué).</param>
 /// <param name="NewRules">Règles qui signalent le passage corrigé et pas l'original.</param>
-public sealed record FixCheck(bool? Resolved, IReadOnlyList<string> NewRules);
+/// <param name="MissingImports">Modules utilisés par le passage corrigé et absents du script.</param>
+/// <param name="UnverifiedDownload">Le passage corrigé exécute un fichier téléchargé sans le vérifier.</param>
+public sealed record FixCheck(bool? Resolved, IReadOnlyList<string> NewRules, IReadOnlyList<string> MissingImports, bool UnverifiedDownload);
+
+/// <summary>Raison de redemander une correction, de la moins gênante à la plus gênante.</summary>
+public enum FixProblem
+{
+    None,
+    UnverifiedDownload,
+    NewFindings,
+    NotResolved,
+    Unchanged,
+}
 
 /// <summary>
 /// Contrôle une correction avec les règles statiques, sans rien exécuter : le script est analysé avant et après le remplacement du
@@ -32,6 +44,18 @@ public sealed record FixCheck(bool? Resolved, IReadOnlyList<string> NewRules);
 /// </summary>
 public static class FixVerifier
 {
+    /// <summary>Principal défaut de la proposition. Un import manquant n'en est pas un : il suffit de le signaler.</summary>
+    public static FixProblem Problem(FixProposal proposal, FixCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+        ArgumentNullException.ThrowIfNull(check);
+        return proposal.IsUnchanged ? FixProblem.Unchanged
+            : check.Resolved == false ? FixProblem.NotResolved
+            : check.NewRules.Count > 0 ? FixProblem.NewFindings
+            : check.UnverifiedDownload ? FixProblem.UnverifiedDownload
+            : FixProblem.None;
+    }
+
     public static FixCheck Check(StaticAnalyzer analyzer, string content, FixProposal proposal, ScriptLanguage language, string ruleId)
     {
         ArgumentNullException.ThrowIfNull(analyzer);
@@ -40,11 +64,15 @@ public static class FixVerifier
         var code = FixPromptBuilder.SplitLines(proposal.Code);
         var (start, end) = (proposal.Block.StartLine, proposal.Block.EndLine);
         var skipped = new List<SkippedCheck>();
-        var before = RulesIn(string.Join('\n', lines), start, end);
-        var after = RulesIn(string.Join('\n', [.. lines[..(start - 1)], .. code, .. lines[end..]]), start, start + code.Length - 1);
+        var original = string.Join('\n', lines);
+        var corrected = string.Join('\n', [.. lines[..(start - 1)], .. code, .. lines[end..]]);
+        var before = RulesIn(original, start, end);
+        var after = RulesIn(corrected, start, start + code.Length - 1);
         return new FixCheck(
             before.Contains(ruleId) && skipped.Count == 0 ? !after.Contains(ruleId) : null,
-            [.. after.Except(before, StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
+            [.. after.Except(before, StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            FixSafety.MissingImports(original, corrected, language),
+            FixSafety.RunsUnverifiedDownload(original, proposal.Code, language, ruleId));
 
         HashSet<string> RulesIn(string text, int from, int to) =>
         [

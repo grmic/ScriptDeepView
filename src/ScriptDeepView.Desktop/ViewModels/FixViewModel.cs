@@ -111,7 +111,7 @@ public sealed partial class FixViewModel(AppEnvironment env, IDialogService dial
             var (proposal, check) = await Task.Run(
                 async () =>
                 {
-                    var p = await engine.FixAsync(subject, preferences, retry, ct).ConfigureAwait(false);
+                    var p = await engine.FixAsync(subject, preferences, retry, c => FixVerifier.Problem(c, Check(analyzer, content, c)), ct).ConfigureAwait(false);
                     return (p, Check(analyzer, content, p));
                 },
                 ct);
@@ -172,8 +172,18 @@ public sealed partial class FixViewModel(AppEnvironment env, IDialogService dial
             parts.Add(Loc.Format("Fix.NewFindings", string.Join(", ", check.NewRules.Select(id => $"{analyzer.Describe(id)?.Title ?? id} ({id})"))));
         }
 
+        if (check.UnverifiedDownload)
+        {
+            parts.Add(Loc.Get("Fix.Unverified"));
+        }
+
+        if (check.MissingImports.Count > 0)
+        {
+            parts.Add(Loc.Format("Fix.MissingImports", string.Join(", ", check.MissingImports.Select(m => "import " + m))));
+        }
+
         CheckText = string.Join(" ", parts);
-        CheckIsWarning = check.Resolved == false || check.NewRules.Count > 0;
+        CheckIsWarning = FixVerifier.Problem(proposal, check) != FixProblem.None || check.MissingImports.Count > 0;
     }
 
     private bool CanCopy() => !IsWorking && _proposal is not null;

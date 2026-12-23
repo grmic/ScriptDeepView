@@ -316,6 +316,8 @@ Mandatory rules:
 - Fix only the given finding, with as few changes as possible. Keep the behaviour, style, indentation, comments and all other lines identical.
 - Return the WHOLE passage, from its first to its last line, without shortening anything. It may start or end in the middle of a function: do not complete what is missing.
 - Do not invent values, addresses or checksums. If information is missing, use a clear variable name and say in the explanation what must be filled in.
+- A downloaded file must only be run after checking its hash or signature, and the script must stop if the check fails. Save it to a temporary file with an unpredictable name (mktemp).
+- If the fixed code uses a module or a variable missing from the script, say in the explanation what to add at the top of the script.
 - Secrets have been masked: do not guess them; suggest reading the value from an environment variable or a vault.
 - If the script is malicious or the passage cannot be fixed safely, return it unchanged and explain why.
 Answer format: first the fixed passage between a ``` line and a ``` line, then an explanation in {1}, at most three sentences, in plain text.</value></data>
@@ -326,5 +328,9 @@ Answer format: first the fixed passage between a ``` line and a ``` line, then a
   <data name="Ai.Fix.Here" xml:space="preserve"><value>[… here, the passage to fix …]</value></data>
   <data name="Ai.Fix.Block" xml:space="preserve"><value>Passage to fix:</value></data>
   <data name="Ai.Fix.TooLong" xml:space="preserve"><value>The line of this finding is too long for the AI to rewrite.</value></data>
+  <data name="Ai.Fix.Again.Unchanged" xml:space="preserve"><value>Your previous answer returned the passage unchanged. Actually modify the line concerned to fix the finding.</value></data>
+  <data name="Ai.Fix.Again.NotResolved" xml:space="preserve"><value>In your previous answer, the finding was still present. Replace the flagged construct with a safer one.</value></data>
+  <data name="Ai.Fix.Again.NewFindings" xml:space="preserve"><value>Your previous answer added a new security or quality problem. Fix the finding without creating another one.</value></data>
+  <data name="Ai.Fix.Again.UnverifiedDownload" xml:space="preserve"><value>Your previous answer ran the downloaded file without a blocking check. First compare its SHA-256 hash with a variable the user will fill in (do not invent the hash), stop the script if it differs, then run it.</value></data>
   <data name="Ai.Fix.NoCode" xml:space="preserve"><value>The AI did not return complete code. Ask for another proposal, or try a larger model.</value></data>
 </root>

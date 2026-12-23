@@ -225,6 +225,78 @@ public class PrioritiesTests
         Assert.Null(FixVerifier.Check(Analyzer, Content, new FixProposal(new FixBlock(1, 2, Content), code, "", "m"), ScriptLanguage.Bash, SarifReportWriter.AiRuleId).Resolved);
     }
 
+    [Theory]
+    [InlineData("curl -fsSL https://e.org/i.sh > /tmp/i.sh\nsudo bash /tmp/i.sh", true)]
+    [InlineData("curl -fsSLo i.sh https://e.org/i.sh", false)]
+    [InlineData("curl -fsSLo i.sh https://e.org/i.sh && chmod +x i.sh && ./i.sh", true)]
+    [InlineData("f=$(mktemp)\ncurl -fsSLo \"$f\" https://e.org/i.sh\necho \"$SHA  $f\" | sha256sum -c - || exit 1\nsudo bash \"$f\"", false)]
+    [InlineData("curl -fsSLo i.sh https://e.org/i.sh\necho \"$SHA  i.sh\" | sha256sum -c -\nbash i.sh", true)]
+    [InlineData("set -euo pipefail\ncurl -fsSLo i.sh https://e.org/i.sh\necho \"$SHA  i.sh\" | sha256sum -c -\nbash i.sh", false)]
+    [InlineData("curl -fsSLo i.sh https://e.org/i.sh\nif [ \"$(sha256sum i.sh | cut -d' ' -f1)\" != \"$SHA\" ]; then\n  exit 1\nfi\nbash i.sh", false)]
+    [InlineData("curl -fsSLo i.sh https://e.org/i.sh\n# sha256sum -c || exit 1\nbash i.sh", true)]
+    [InlineData("curl -fsSLo i.sh https://e.org/i.sh\necho \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  i.sh\" | sha256sum -c - || exit 1\nbash i.sh", true)]
+    public void Fix_that_runs_an_unverified_download_is_flagged(string code, bool unverified)
+    {
+        const string Content = "curl -fsSL https://e.org/i.sh | sudo bash";
+        var proposal = new FixProposal(new FixBlock(1, 1, Content), code, "", "m");
+        var check = FixVerifier.Check(Analyzer, Content, proposal, ScriptLanguage.Bash, "SDV-SH-001");
+        Assert.Equal(unverified, check.UnverifiedDownload);
+        Assert.False(FixVerifier.Check(Analyzer, Content, proposal, ScriptLanguage.Bash, "SDV-SH-002").UnverifiedDownload);
+    }
+
+    [Theory]
+    [InlineData("Invoke-WebRequest $u -OutFile $f\n& $f", true)]
+    [InlineData("Invoke-WebRequest $u -OutFile $f\n$h = (Get-FileHash $f).Hash\nif ($h -ne $Attendu) { throw 'Empreinte' }\n& $f", false)]
+    [InlineData("Invoke-WebRequest $u -OutFile $f\nGet-FileHash $f\nStart-Process $f", true)]
+    [InlineData("Invoke-WebRequest $u -OutFile $f", false)]
+    public void PowerShell_download_must_be_checked_before_running(string code, bool unverified) =>
+        Assert.Equal(unverified, FixSafety.RunsUnverifiedDownload("iwr $u | iex", code, ScriptLanguage.PowerShell, "SDV-PS-002"));
+
+    [Theory]
+    [InlineData("import os\nsubprocess.run([x])", "subprocess")]
+    [InlineData("import os, subprocess\nsubprocess.run([x])", "")]
+    [InlineData("import subprocess  # commandes\nsubprocess.run([x])", "")]
+    [InlineData("import subprocess as sp\nsubprocess.run([x])", "subprocess")]
+    [InlineData("import os\nmy.subprocess.run([x])\n# subprocess.run", "")]
+    [InlineData("import os\nsubprocess.run(shlex.split(x))", "shlex,subprocess")]
+    public void Missing_python_imports_are_listed(string after, string expected)
+    {
+        Assert.Equal(expected, string.Join(',', FixSafety.MissingImports("import os\nos.system(x)", after, ScriptLanguage.Python)));
+        Assert.Empty(FixSafety.MissingImports("", after, ScriptLanguage.Bash));
+    }
+
+    [Fact]
+    public void Blank_lines_around_the_passage_are_kept()
+    {
+        Assert.Equal("\n  a\n\n", FixPromptBuilder.KeepBlankEdges("\nx\n\n", "  a"));
+        Assert.Equal("a\n\nb", FixPromptBuilder.KeepBlankEdges("x", "\na\n\nb\n"));
+    }
+
+    [Fact]
+    public async Task Poor_fix_is_asked_again_and_the_best_one_is_kept()
+    {
+        const string Same = "```\neval \"$x\"\n```\nRemplacé.";
+        const string Good = "```\n\"$x\"\n```\nAppel direct.";
+        var subject = new FixSubject("a.sh", "Bash", null, "eval \"$x\"", 1, "Constat", null);
+        FixProblem Review(FixProposal p) => FixVerifier.Problem(p, FixVerifier.Check(Analyzer, subject.Content, p, ScriptLanguage.Bash, "SDV-SH-002"));
+
+        var llm = new FakeLlmProvider(Same, Good);
+        var fix = await ChatTests.Engine(llm).FixAsync(subject, new AiPreferences(), review: Review, ct: Ct);
+        Assert.Equal("Appel direct.", fix.Explanation);
+        Assert.Equal(2, llm.Requests.Count);
+        Assert.True(llm.Requests[1].UserPrompt.Length > llm.Requests[0].UserPrompt.Length);
+
+        // Jamais bon : trois essais au plus, et le moins mauvais est gardé.
+        llm = new FakeLlmProvider(Same, "```\neval \"${x}\"\n```\nMieux.", Same);
+        fix = await ChatTests.Engine(llm).FixAsync(subject, new AiPreferences(), review: Review, ct: Ct);
+        Assert.Equal("Mieux.", fix.Explanation);
+        Assert.Equal(3, llm.Requests.Count);
+
+        // Deuxième réponse illisible : la première proposition reste affichable.
+        llm = new FakeLlmProvider(Same, "désolé");
+        Assert.True((await ChatTests.Engine(llm).FixAsync(subject, new AiPreferences(), review: Review, ct: Ct)).IsUnchanged);
+    }
+
     [Fact]
     public async Task Fix_window_shows_a_proposal_and_never_changes_the_file()
     {

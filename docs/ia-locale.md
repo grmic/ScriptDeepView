@@ -145,7 +145,9 @@ Ce filtre n'est pas parfait, surtout avec un petit modèle : il peut laisser pas
 Dans l'application, **Proposer une correction…** (détail d'un constat) demande au modèle de réécrire le passage : jusqu'à 8 lignes avant et 12 lignes après le constat. Le reste du script est fourni pour information, dans la limite du [contexte](#contexte-et-longs-scripts).
 
 - **Le fichier n'est jamais modifié** et le code proposé n'est jamais exécuté. Relisez-le et testez-le avant de l'utiliser.
-- Le code proposé est contrôlé par les règles statiques. Un constat proposé par l'IA, ou qui porte sur un secret masqué, ne peut pas être contrôlé de cette façon ; la fenêtre le dit.
+- Le code proposé est contrôlé par les règles statiques. Si le modèle rend le passage inchangé, ne corrige pas le constat ou crée un nouveau problème, il est relancé tout seul (trois essais au plus, et aucun nouvel essai après 45 secondes) ; la meilleure proposition est affichée.
+- La fenêtre signale aussi un module Python courant utilisé sans être importé et, pour `curl | sh` et son équivalent PowerShell, un fichier téléchargé puis exécuté sans vérification fiable. Ce repérage est approximatif : il peut manquer un cas.
+- Un constat proposé par l'IA, ou qui porte sur un secret masqué, ne peut pas être contrôlé de cette façon ; la fenêtre le dit.
 - Les secrets sont masqués avant l'envoi. S'il y en a un dans le passage, la fenêtre rappelle de ne pas recopier le masque.
 - Si le fichier a changé depuis le scan, la demande est refusée : la ligne du constat pourrait désigner un autre code. Relancez l'analyse du script.
 - Les scripts contenus dans une archive ne peuvent pas être corrigés : leur contenu n'est pas conservé.
