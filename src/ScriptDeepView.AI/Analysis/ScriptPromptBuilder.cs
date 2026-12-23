@@ -152,7 +152,9 @@ public static class ScriptPromptBuilder
 
         // Les exemples prennent la place d'un peu de script : le contexte ne doit pas déborder.
         var examples = FormatExamples(input.Examples, tag, options, culture);
-        var maxChars = options.MaxScriptChars - examples.Sum(e => e.Text.Length);
+        var maxChars = options.MaxScriptChars - examples.Sum(e => e.Text.Length)
+            - (examples.Any(e => !e.IsRemark) ? Strings.GetIn(culture, "Ai.Prompt.Examples").Length : 0)
+            - (examples.Any(e => e.IsRemark) ? Strings.GetIn(culture, "Ai.Prompt.RejectedRemarks").Length : 0);
         var (rows, lineCount, cut) = NumberLines(content, tag, wrap: options.SplitLongScripts);
         var ranges = Split(rows, maxChars);
         var maxParts = options.SplitLongScripts ? Math.Max(1, options.MaxParts) : 1;

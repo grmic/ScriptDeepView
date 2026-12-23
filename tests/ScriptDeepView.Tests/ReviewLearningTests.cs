@@ -158,6 +158,6 @@ public class ReviewLearningTests
         var plain = new ScriptPromptInput(source, null, [finding]);
         var many = plain with { Examples = [.. Enumerable.Range(0, 50).Select(i => new ReviewExample(Rule, true, new string('b', 200) + i, "c"))] };
         var baseLength = ScriptPromptBuilder.BuildParts(plain, options).Parts[0].User.Length;
-        Assert.InRange(ScriptPromptBuilder.BuildParts(many, options).Parts[0].User.Length, baseLength - 600, baseLength + 700);
+        Assert.InRange(ScriptPromptBuilder.BuildParts(many, options).Parts[0].User.Length, baseLength - 600, baseLength + 200);
     }
 }
