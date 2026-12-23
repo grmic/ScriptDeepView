@@ -1,6 +1,6 @@
 namespace ScriptDeepView.Core.Model;
 
-/// <summary>Langages de script reconnus par ScriptDeepView.</summary>
+/// <summary>Langages reconnus par ScriptDeepView.</summary>
 public enum ScriptLanguage
 {
     Unknown = 0,
@@ -27,4 +27,7 @@ public enum ScriptLanguage
     Sed,
     Groovy,
     R,
+    CSharp,
+    C,
+    Rust,
 }

@@ -163,7 +163,7 @@ Mandatory rules:
   <data name="Cli.Scan.FailOn" xml:space="preserve"><value>Exit code 1 if a finding reaches this severity (continuous integration).</value></data>
   <data name="Cli.Scan.Force" xml:space="preserve"><value>Re-analyses every file, even those whose content is already known.</value></data>
   <data name="Cli.Scan.MaxSize" xml:space="preserve"><value>Maximum size of an analysed script, in MB.</value></data>
-  <data name="Cli.Scan.NoDefaultExcludes" xml:space="preserve"><value>Do not ignore the folders excluded by default ({0}).</value></data>
+  <data name="Cli.Scan.NoDefaultExcludes" xml:space="preserve"><value>Do not ignore the folders excluded by default ({0}, .NET and Rust build folders).</value></data>
   <data name="Cli.Scan.NoExtensionless" xml:space="preserve"><value>Do not inspect files without extension (shebang detection).</value></data>
   <data name="Cli.Scan.Parallel" xml:space="preserve"><value>Number of files analysed in parallel (default: number of cores).</value></data>
   <data name="Cli.Scan.Paths" xml:space="preserve"><value>Folders or files to scan.</value></data>
@@ -193,6 +193,7 @@ Mandatory rules:
   <data name="Enum.ScanStatus.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Enum.ScanStatus.Running" xml:space="preserve"><value>Running</value></data>
   <data name="Enum.ScriptLanguage.Batch" xml:space="preserve"><value>Batch (cmd)</value></data>
+  <data name="Enum.ScriptLanguage.CSharp" xml:space="preserve"><value>C#</value></data>
   <data name="Enum.ScriptLanguage.Csh" xml:space="preserve"><value>C shell (csh/tcsh)</value></data>
   <data name="Enum.ScriptLanguage.Sh" xml:space="preserve"><value>POSIX shell (sh)</value></data>
   <data name="Enum.ScriptLanguage.Unknown" xml:space="preserve"><value>Unknown</value></data>

@@ -45,6 +45,11 @@ Les fichiers à extension générique `.txt`, `.text`, `.run` et `.payload` sont
 | sed | `.sed` | `sed`, `gsed` |
 | Groovy | `.groovy` `.gvy` `.gsh` | `groovy` |
 | R | `.R` `.r` | `Rscript` |
+| C# | `.cs` `.csx` | `dotnet`, `dotnet-script`, `csi` |
+| C | `.c` `.h` | `tcc` |
+| Rust | `.rs` | `cargo`, `rust-script` |
+
+Un fichier `.h` qui contient du C++ (`class`, `namespace`, `template`, `std::`…) ou de l'Objective-C n'est pas analysé : ces langages ne sont pas pris en charge. Un en-tête C avec `extern "C"` reste du C.
 
 La table est dans `src/ScriptDeepView.Core/Detection/LanguageCatalog.cs`.
 
@@ -70,6 +75,18 @@ UTF-8 (avec ou sans BOM), UTF-16 LE/BE (avec BOM) ; à défaut, repli en Latin-1
 | AutoHotkey | `#Requires AutoHotkey v2.0` | syntaxe `Commande, paramètres` → 1.1, fonctions `MsgBox(…)`, `=>`, `class … extends` → 2.0+ |
 | Tcl | `package require Tcl 8.6` | — |
 | fish | — | 3.x |
+| C# | — | `$"…"` → 6.0+, `using var` → 8.0+, `record` → 9.0+, `namespace X;` → 10.0+, `"""` → 11.0+, `class X(…)` → 12.0+, `#:package` → 14.0+, `union X(…)` → 15.0+ |
+| C | — | `for (int …)`, `stdint.h` → C99+, `_Generic`, `_Atomic` → C11+, `nullptr`, `[[nodiscard]]` → C23+ ; sinon C89+ |
+| Rust | `edition = "2024"` dans l'en-tête d'un script cargo | `async` → 1.39+, `format!("{x}")` → 1.58+, `let … else` → 1.65+, `LazyLock` → 1.80+, `if … && let` → 1.88+ |
 | Batch / VBScript | — | `cmd.exe` / WSH `5.x` |
 
 Ces estimations sont heuristiques : une syntaxe récente présente dans une chaîne de caractères peut relever la version estimée. L'IA locale reçoit cette estimation et peut la nuancer dans sa description.
+
+Le fichier de projet (`.csproj`, `Cargo.toml`) n'est pas lu : la version vient seulement du code.
+
+## Projets compilés (C#, C, Rust)
+
+- Chaque fichier est analysé séparément, ligne par ligne, sans compilation : les règles ne suivent pas une valeur d'un fichier à l'autre. Elles complètent les outils du langage (analyseurs .NET, `clang-tidy`, `cargo clippy`), sans les remplacer.
+- Les dossiers `bin` et `obj` placés à côté d'un projet `.csproj`, `.fsproj` ou `.vbproj`, `target` à côté d'un `Cargo.toml`, et `CMakeFiles` sont ignorés. Un dossier `bin` ordinaire reste parcouru. `--no-default-excludes`, ou la case correspondante de l'application, les réintègre.
+- Pour écarter le code généré qui reste, ajouter un motif : `--exclude "**/*.Designer.cs"`.
+- Avec l'IA locale, un gros projet peut demander beaucoup de temps : commencer par un sous-dossier.

@@ -129,6 +129,59 @@ public class RuleTests
         { "SDV-R-001", L.R, "system(paste(\"rm -rf\", path))" },
         { "SDV-R-002", L.R, "eval(parse(text = code))" },
         { "SDV-R-003", L.R, "x <- read.csv(f, header = T)" },
+        { "SDV-CS-001", L.CSharp, "Process.Start(\"cmd.exe\", \"/c del \" + path);" },
+        { "SDV-CS-002", L.CSharp, "var o = new BinaryFormatter().Deserialize(stream);" },
+        { "SDV-CS-003", L.CSharp, "cmd.CommandText = $\"SELECT * FROM users WHERE id = {id}\";" },
+        { "SDV-CS-004", L.CSharp, "handler.ServerCertificateCustomValidationCallback = (m, c, ch, e) => true;" },
+        { "SDV-CS-005", L.CSharp, "var h = MD5.HashData(data);" },
+        { "SDV-CS-006", L.CSharp, "var a = Assembly.Load(bytes);" },
+        { "SDV-CS-007", L.CSharp, "client.DownloadFile(url, path);\nProcess.Start(path);" },
+        { "SDV-CS-008", L.CSharp, "settings.DtdProcessing = DtdProcessing.Parse;" },
+        { "SDV-CS-009", L.CSharp, "var token = new Random().Next().ToString();" },
+        { "SDV-CS-010", L.CSharp, "try { Run(); } catch (Exception) { }" },
+        { "SDV-CS-011", L.CSharp, "public async void Save() { await Write(); }" },
+        { "SDV-CS-012", L.CSharp, "var s = client.GetStringAsync(url).Result;" },
+        { "SDV-CS-013", L.CSharp, "catch (Exception ex) { Log(ex); throw ex; }" },
+        { "SDV-CS-014", L.CSharp, "lock (this) { count++; }" },
+        { "SDV-CS-015", L.CSharp, "using var client = new HttpClient();" },
+        { "SDV-CS-016", L.CSharp, "if (items.Count() > 0) { }" },
+        { "SDV-CS-017", L.CSharp, "GC.Collect();" },
+        { "SDV-C-001", L.C, "gets(line);" },
+        { "SDV-C-002", L.C, "strcpy(buf, argv[1]);" },
+        { "SDV-C-003", L.C, "scanf(\"%d %s\", &n, name);" },
+        { "SDV-C-004", L.C, "printf(message);" },
+        { "SDV-C-005", L.C, "system(cmd);" },
+        { "SDV-C-006", L.C, "char *p = tmpnam(NULL);" },
+        { "SDV-C-007", L.C, "EVP_DigestInit_ex(ctx, EVP_md5(), NULL);" },
+        { "SDV-C-008", L.C, "token[i] = chars[rand() % 62];" },
+        { "SDV-C-009", L.C, "WriteProcessMemory(h, addr, buf, len, NULL);" },
+        { "SDV-C-010", L.C, "curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);" },
+        { "SDV-C-011", L.C, "chmod(path, 0777);" },
+        { "SDV-C-012", L.C, "connect(s, (struct sockaddr *)&a, sizeof a);\ndup2(s, 0);\nexecl(\"/bin/sh\", \"sh\", NULL);" },
+        { "SDV-C-013", L.C, "if (count = 0) return;" },
+        { "SDV-C-014", L.C, "buf = realloc(buf, size);" },
+        { "SDV-C-015", L.C, "struct node *n = malloc(sizeof(n));" },
+        { "SDV-C-016", L.C, "while (!feof(f)) { fgets(l, 80, f); }" },
+        { "SDV-C-017", L.C, "if (n > 0);\n    run();" },
+        { "SDV-C-018", L.C, "strncpy(dst, src, sizeof(dst));" },
+        { "SDV-C-019", L.C, "int n = atoi(argv[1]);" },
+        { "SDV-C-020", L.C, "for (size_t i = 0; i < strlen(s); i++) { }" },
+        { "SDV-C-021", L.C, "while (1);" },
+        { "SDV-RS-001", L.Rust, "let v = unsafe { *ptr };" },
+        { "SDV-RS-002", L.Rust, "let x: u32 = std::mem::transmute(f);" },
+        { "SDV-RS-003", L.Rust, "Command::new(\"sh\").arg(\"-c\").arg(format!(\"ls {dir}\"));" },
+        { "SDV-RS-004", L.Rust, "let q = format!(\"SELECT * FROM users WHERE id = {}\", id);" },
+        { "SDV-RS-005", L.Rust, "let c = Client::builder().danger_accept_invalid_certs(true).build()?;" },
+        { "SDV-RS-006", L.Rust, "let h = md5::compute(data);" },
+        { "SDV-RS-007", L.Rust, "static mut COUNTER: u32 = 0;" },
+        { "SDV-RS-008", L.Rust, "let f = File::open(p).unwrap();" },
+        { "SDV-RS-009", L.Rust, "fn save() { todo!() }" },
+        { "SDV-RS-010", L.Rust, "std::fs::remove_file(p).ok();" },
+        { "SDV-RS-011", L.Rust, "std::mem::forget(guard);" },
+        { "SDV-RS-012", L.Rust, "async fn poll() {\n    std::thread::sleep(d);\n}" },
+        { "SDV-RS-013", L.Rust, "let n = it.filter(f).collect::<Vec<_>>().len();" },
+        { "SDV-RS-014", L.Rust, "fn greet(name: &String) { }" },
+        { "SDV-GEN-017", L.C, "#define DB_PASSWORD \"Sup3rS3cret!\"" },
     };
 
     [Theory]
@@ -168,6 +221,111 @@ public class RuleTests
             .Where(f => f.Severity > Severity.Info && f.RuleId != "SDV-JS-006")
             .ToList();
         Assert.Empty(findings);
+    }
+
+    [Theory]
+    [InlineData("SDV-CS-001", L.CSharp, "Process.Start(\"notepad.exe\");")]
+    [InlineData("SDV-CS-001", L.CSharp, "psi.ArgumentList.Add(path);")]
+    [InlineData("SDV-CS-002", L.CSharp, "var o = JsonSerializer.Deserialize<Config>(json);")]
+    [InlineData("SDV-CS-002", L.CSharp, "TypeNameHandling = TypeNameHandling.None,")]
+    [InlineData("SDV-CS-003", L.CSharp, "cmd.CommandText = \"SELECT * FROM users WHERE id = @id\";")]
+    [InlineData("SDV-CS-003", L.CSharp, "db.Users.FromSqlInterpolated($\"SELECT * FROM users WHERE id = {id}\");")]
+    [InlineData("SDV-CS-004", L.CSharp, "handler.ServerCertificateCustomValidationCallback = (m, c, ch, e) => e == SslPolicyErrors.None;")]
+    [InlineData("SDV-CS-005", L.CSharp, "var h = SHA256.HashData(data);")]
+    [InlineData("SDV-CS-006", L.CSharp, "var a = Assembly.GetExecutingAssembly();")]
+    [InlineData("SDV-CS-007", L.CSharp, "Process.Start(path);")]
+    [InlineData("SDV-CS-008", L.CSharp, "settings.DtdProcessing = DtdProcessing.Prohibit;")]
+    [InlineData("SDV-CS-009", L.CSharp, "var token = RandomNumberGenerator.GetHexString(32);")]
+    [InlineData("SDV-CS-009", L.CSharp, "var dice = new Random().Next(6);")]
+    [InlineData("SDV-CS-010", L.CSharp, "catch (IOException ex) { Log(ex); }")]
+    [InlineData("SDV-CS-011", L.CSharp, "private async void OnClick(object sender, RoutedEventArgs e)")]
+    [InlineData("SDV-CS-011", L.CSharp, "public async Task Save()")]
+    [InlineData("SDV-CS-012", L.CSharp, "var s = await client.GetStringAsync(url);")]
+    [InlineData("SDV-CS-013", L.CSharp, "throw;")]
+    [InlineData("SDV-CS-013", L.CSharp, "throw new InvalidOperationException(\"x\", ex);")]
+    [InlineData("SDV-CS-014", L.CSharp, "lock (_sync) { count++; }")]
+    [InlineData("SDV-CS-015", L.CSharp, "private static readonly HttpClient Client = new();")]
+    [InlineData("SDV-CS-016", L.CSharp, "if (items.Any()) { }")]
+    [InlineData("SDV-CS-016", L.CSharp, "if (items.Count > 0) { }")]
+    [InlineData("SDV-CS-017", L.CSharp, "GC.SuppressFinalize(this);")]
+    [InlineData("SDV-C-001", L.C, "fgets(line, sizeof line, stdin);")]
+    [InlineData("SDV-C-002", L.C, "strcpy(buf, \"ok\");")]
+    [InlineData("SDV-C-002", L.C, "snprintf(buf, sizeof buf, \"%s\", s);")]
+    [InlineData("SDV-C-002", L.C, "sprintf(buf, \"%d\", n);")]
+    [InlineData("SDV-C-002", L.C, "char *strcpy(char *dst, const char *src);")]
+    [InlineData("SDV-C-003", L.C, "scanf(\"%31s\", name);")]
+    [InlineData("SDV-C-003", L.C, "scanf(\"%d\", &n);")]
+    [InlineData("SDV-C-004", L.C, "printf(\"%s\", message);")]
+    [InlineData("SDV-C-004", L.C, "printf(USAGE);")]
+    [InlineData("SDV-C-004", L.C, "fprintf(stderr, \"x\");")]
+    [InlineData("SDV-C-005", L.C, "#define run(c) popen(c, \"r\")")]
+    [InlineData("SDV-C-005", L.C, "int os; /* operating system (gzip) */")]
+    [InlineData("SDV-C-005", L.C, "system(\"clear\");")]
+    [InlineData("SDV-C-005", L.C, "int system(const char *command);")]
+    [InlineData("SDV-C-005", L.C, "system(NULL);")]
+    [InlineData("SDV-C-006", L.C, "int fd = mkstemp(path);")]
+    [InlineData("SDV-C-007", L.C, "case CALG_MD5:")]
+    [InlineData("SDV-C-007", L.C, "EVP_DigestInit_ex(ctx, EVP_sha256(), NULL);")]
+    [InlineData("SDV-C-008", L.C, "x = rand() % 6;")]
+    [InlineData("SDV-C-009", L.C, "memcpy(dst, src, len);")]
+    [InlineData("SDV-C-010", L.C, "curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);")]
+    [InlineData("SDV-C-011", L.C, "chmod(path, 0644);")]
+    [InlineData("SDV-C-011", L.C, "umask(077);")]
+    [InlineData("SDV-C-011", L.C, "int fd = open(path, O_CREAT | O_WRONLY, 0666);")]
+    [InlineData("SDV-C-011", L.C, "chmod(to, st.st_mode & 07777);")]
+    [InlineData("SDV-C-012", L.C, "execl(\"/bin/sh\", \"sh\", NULL);")]
+    [InlineData("SDV-C-013", L.C, "if (count == 0) return;")]
+    [InlineData("SDV-C-013", L.C, "while ((c = getchar()) != EOF)")]
+    [InlineData("SDV-C-014", L.C, "tmp = realloc(buf, size);")]
+    [InlineData("SDV-C-015", L.C, "struct node *n = malloc(sizeof *n);")]
+    [InlineData("SDV-C-015", L.C, "struct node *n = malloc(sizeof(struct node));")]
+    [InlineData("SDV-C-016", L.C, "while (fgets(l, 80, f) != NULL) { }")]
+    [InlineData("SDV-C-017", L.C, "if (n > 0) run();")]
+    [InlineData("SDV-C-017", L.C, "if (f(a)) (*g)(b);")]
+    [InlineData("SDV-C-018", L.C, "strncpy(prompt, \"> \", sizeof(prompt));")]
+    [InlineData("SDV-C-018", L.C, "strncpy(dst, src, sizeof(dst) - 1);")]
+    [InlineData("SDV-C-019", L.C, "long n = strtol(s, &end, 10);")]
+    [InlineData("SDV-C-020", L.C, "for (size_t i = 0; i < n; i++) { }")]
+    [InlineData("SDV-C-021", L.C, "while (1) { work(); }")]
+    [InlineData("SDV-C-021", L.C, "do {\n    work();\n}\nwhile (true);")]
+    [InlineData("SDV-RS-001", L.Rust, "#![forbid(unsafe_code)]")]
+    [InlineData("SDV-RS-002", L.Rust, "let s = std::str::from_utf8(b)?;")]
+    [InlineData("SDV-RS-003", L.Rust, "Command::new(\"ls\").arg(format!(\"{dir}/x\"));")]
+    [InlineData("SDV-RS-003", L.Rust, "Command::new(\"sh\").arg(\"-c\").arg(\"uname -a\");")]
+    [InlineData("SDV-RS-004", L.Rust, "sqlx::query(\"SELECT * FROM users WHERE id = $1\").bind(id)")]
+    [InlineData("SDV-RS-005", L.Rust, "let c = Client::builder().build()?;")]
+    [InlineData("SDV-RS-006", L.Rust, "let h = Sha256::digest(data);")]
+    [InlineData("SDV-RS-007", L.Rust, "static COUNTER: AtomicU32 = AtomicU32::new(0);")]
+    [InlineData("SDV-RS-008", L.Rust, "let f = File::open(p)?;")]
+    [InlineData("SDV-RS-008", L.Rust, "let n = s.parse().unwrap_or(0);")]
+    [InlineData("SDV-RS-009", L.Rust, "fn save() { write(); }")]
+    [InlineData("SDV-RS-010", L.Rust, "let v = s.parse::<u8>().ok();")]
+    [InlineData("SDV-RS-011", L.Rust, "drop(guard);")]
+    [InlineData("SDV-RS-012", L.Rust, "fn wait() { std::thread::sleep(d); }")]
+    [InlineData("SDV-RS-013", L.Rust, "let n = it.filter(f).count();")]
+    [InlineData("SDV-RS-014", L.Rust, "fn greet(name: &str) { }")]
+    [InlineData("SDV-RS-014", L.Rust, "fn fill(v: &mut Vec<u8>) { }")]
+    [InlineData("SDV-GEN-017", L.C, "#define TOKEN_NAME \"identifier\"")]
+    [InlineData("SDV-GEN-017", L.C, "#define PASSWORD_FILE \"/etc/app-1/pw\"")]
+    public void Correct_code_does_not_trigger_the_rule(string ruleId, L language, string code) =>
+        Assert.DoesNotContain(Analyzer.Analyze(new ScriptSource("sample", code, language)), f => f.RuleId == ruleId);
+
+    [Theory]
+    [InlineData("/* note */ gets(line);", true)]
+    [InlineData("*/ gets(line);", true)]
+    [InlineData("*p = gets(line);", true)]
+    [InlineData("**p = gets(line);", true)]
+    [InlineData("/* gets(line); */", false)]
+    [InlineData(" * gets(line);", false)]
+    [InlineData("// gets(line);", false)]
+    public void Code_after_or_resembling_a_block_comment_is_analysed(string line, bool reported) =>
+        Assert.Equal(reported, Analyzer.Analyze(new ScriptSource("x.c", line, L.C)).Any(f => f.RuleId == "SDV-C-001"));
+
+    [Fact]
+    public void Secret_in_a_define_is_masked()
+    {
+        var finding = Assert.Single(Analyzer.Analyze(new ScriptSource("x.h", "#define DB_PASSWORD \"Sup3rS3cret!\"", L.C)));
+        Assert.DoesNotContain("Sup3r", finding.Snippet, StringComparison.Ordinal);
     }
 
     [Theory]

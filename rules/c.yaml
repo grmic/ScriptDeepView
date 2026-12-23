@@ -1,0 +1,263 @@
+# Règles d'analyse de ScriptDeepView — C (certaines règles valent aussi pour C# et Rust).
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-C-001
+    category: security
+    severity: critical
+    languages: [C]
+    pattern: '(?<![\w.>])gets\s*\(\s*(?!void\b|char\b)\w'
+    title:
+      fr: 'gets() : débordement de tampon impossible à éviter'
+      en: 'gets(): unavoidable buffer overflow'
+    fix:
+      fr: 'Utiliser fgets(tampon, sizeof tampon, stdin).'
+      en: 'Use fgets(buffer, sizeof buffer, stdin).'
+
+  - id: SDV-C-002
+    category: security
+    severity: medium
+    languages: [C]
+    pattern: '(?<![\w.>])(strcpy|strcat|wcscpy|wcscat|stpcpy|lstrcpy[AW]?|lstrcat[AW]?|_tcscpy|_tcscat)\s*\(\s*(?!(const|char|wchar_t|void|LP\w+)\b)[^,;]+,(?!\s*(L?"|_T\())|(?<![\w.>])v?sprintf\s*\(\s*(?!(const|char)\b)[^,;]+,\s*"[^"]*%[-+ #0]*\d*l?s'
+    title:
+      fr: 'Copie de texte sans limite de taille (strcpy, strcat, sprintf %s)'
+      en: 'Unbounded string copy (strcpy, strcat, sprintf %s)'
+    fix:
+      fr: 'Utiliser snprintf(dst, sizeof dst, "%s", src) et vérifier la valeur renvoyée.'
+      en: 'Use snprintf(dst, sizeof dst, "%s", src) and check the return value.'
+
+  - id: SDV-C-003
+    category: security
+    severity: high
+    languages: [C]
+    pattern: '(?<![\w.>])[fs]?w?scanf(_s)?\s*\([^"]*"([^"%]|%[^s\["])*%(l?s|l?\[)'
+    exclude-line: 'scanf_s'
+    title:
+      fr: 'scanf("%s") sans largeur : débordement de tampon'
+      en: 'scanf("%s") without a width: buffer overflow'
+    fix:
+      fr: 'Préciser la largeur maximale, par exemple %31s pour un tampon de 32 octets.'
+      en: 'Give the maximum width, for example %31s for a 32-byte buffer.'
+
+  - id: SDV-C-004
+    category: security
+    severity: high
+    languages: [C]
+    pattern: '(?<![\w.>])(v?printf|(fprintf|dprintf|syslog)\s*\([^,"]+,|v?sprintf\s*\([^,"]+,|snprintf\s*\([^,"]+,[^,"]+,)\s*\(?\s*(?![A-Z][A-Z0-9_]*\s*\))(?!(const|char|void|__VA_ARGS__)\b)[a-z_]\w*(\[[^\]]*\]|->\w+|\.\w+)*\s*\)\s*;'
+    title:
+      fr: 'Chaîne de format fournie par une variable'
+      en: 'Format string supplied by a variable'
+    fix:
+      fr: 'Écrire printf("%s", texte) : sinon des %n ou %s dans le texte permettent de lire ou d''écrire en mémoire.'
+      en: 'Write printf("%s", text): otherwise %n or %s in the text can read or write memory.'
+
+  - id: SDV-C-005
+    category: security
+    severity: high
+    languages: [C]
+    pattern: '(?<![\w.>])(system|_wsystem|popen|_popen|WinExec|ShellExecute(Ex)?[AW]?)\s*\(\s*(?!(const|char|void|NULL|FILE|LP\w+|HWND)\b)(?!0\s*\))(?![A-Z][A-Z0-9_]*\s*[,)])[A-Za-z_&]'
+    exclude-line: '^\s*#\s*define\b|/[/*].*\b(system|popen)\s*\('
+    title:
+      fr: 'Commande système construite à partir d''une variable'
+      en: 'System command built from a variable'
+    fix:
+      fr: 'Éviter le shell : utiliser execve ou posix_spawn avec un tableau d''arguments, et valider les valeurs.'
+      en: 'Avoid the shell: use execve or posix_spawn with an argument array, and validate the values.'
+
+  - id: SDV-C-006
+    category: security
+    severity: medium
+    languages: [C]
+    pattern: '(?<![\w.>])(mktemp|tmpnam|tmpnam_r|tempnam|_mktemp|_tempnam)\s*\(\s*(?!(char|const)\b)'
+    title:
+      fr: 'Nom de fichier temporaire prévisible (mktemp, tmpnam)'
+      en: 'Predictable temporary file name (mktemp, tmpnam)'
+    fix:
+      fr: 'Utiliser mkstemp ou tmpfile, qui créent le fichier de façon sûre.'
+      en: 'Use mkstemp or tmpfile, which create the file safely.'
+
+  - id: SDV-C-007
+    category: security
+    severity: medium
+    languages: [C]
+    pattern: '\b(MD5|SHA1|DES|RC4)(_Init|_Update|_Final|_set_key|_ecb_encrypt|_ncbc_encrypt)?\s*\(\s*(?!(const|unsigned|void)\b)\w|\bEVP_(md5|sha1|rc4|des_\w+|\w+_ecb)\s*\(\s*\)|\bCALG_(MD5|SHA1|RC4|DES)\b'
+    exclude-line: '^\s*#\s*define\b|\bcase\b'
+    title:
+      fr: 'Algorithme cryptographique faible (MD5, SHA-1, DES, RC4, ECB)'
+      en: 'Weak cryptographic algorithm (MD5, SHA-1, DES, RC4, ECB)'
+    fix:
+      fr: 'Utiliser EVP_sha256 pour une empreinte et EVP_aes_256_gcm pour chiffrer.'
+      en: 'Use EVP_sha256 for a hash and EVP_aes_256_gcm to encrypt.'
+
+  - id: SDV-C-008
+    category: security
+    severity: medium
+    languages: [C]
+    pattern: '(?i)(password|passwd|secret|token|salt|nonce|otp|session_?id)\w*(\s*\[[^\]]*\])?\s*[|^+]?=[^=].*\b(rand|random|rand_r|lrand48)\s*\('
+    title:
+      fr: 'Valeur secrète tirée avec rand() (prévisible)'
+      en: 'Secret value generated with rand() (predictable)'
+    fix:
+      fr: 'Utiliser getrandom, arc4random_buf ou BCryptGenRandom.'
+      en: 'Use getrandom, arc4random_buf or BCryptGenRandom.'
+
+  - id: SDV-C-009
+    category: security
+    severity: high
+    languages: [C, CSharp, Rust]
+    pattern: '\b(VirtualAllocEx|VirtualProtectEx|WriteProcessMemory|CreateRemoteThread(Ex)?|NtCreateThreadEx|NtUnmapViewOfSection|ZwUnmapViewOfSection|QueueUserAPC|RtlCreateUserThread|NtWriteVirtualMemory)\s*\('
+    title:
+      fr: 'Injection de code dans un autre processus'
+      en: 'Code injection into another process'
+    fix:
+      fr: 'Comportement typique d''un logiciel malveillant : vérifier l''origine du programme avant de le compiler ou de l''exécuter.'
+      en: 'Typical malware behaviour: check where the program comes from before compiling or running it.'
+
+  - id: SDV-C-010
+    category: security
+    severity: high
+    languages: [C]
+    pattern: '\bSSL_VERIFY_NONE\b|\bCURLOPT_SSL_VERIFY(PEER|HOST)\s*,\s*(0L?|FALSE|false)\b'
+    exclude-line: '[=!]=\s*SSL_VERIFY_NONE|#\s*define|\bcase\b'
+    title:
+      fr: 'Vérification du certificat TLS désactivée'
+      en: 'TLS certificate verification disabled'
+    fix:
+      fr: 'Conserver SSL_VERIFY_PEER ; fournir l''autorité avec CURLOPT_CAINFO ou SSL_CTX_load_verify_locations.'
+      en: 'Keep SSL_VERIFY_PEER; provide the authority with CURLOPT_CAINFO or SSL_CTX_load_verify_locations.'
+
+  - id: SDV-C-011
+    category: security
+    severity: medium
+    languages: [C]
+    pattern: '(?<![\w.>])f?chmod(at)?\s*\([^;]*,\s*0?[0-7]?[0-7][0-7][2367]\s*[,)]|(?<![\w.>])umask\s*\(\s*0+\s*\)'
+    title:
+      fr: 'Fichier modifiable par tous (chmod 0777 ou 0666, umask(0))'
+      en: 'World-writable file (chmod 0777 or 0666, umask(0))'
+    fix:
+      fr: 'Accorder le minimum nécessaire, par exemple 0600 ou 0750.'
+      en: 'Grant the minimum needed, for example 0600 or 0750.'
+
+  - id: SDV-C-012
+    category: security
+    severity: high
+    languages: [C, CSharp, Rust]
+    pattern: '"(/usr)?(/bin/)(ba|z|da|k)?sh"|"(cmd|powershell|pwsh)(\.exe)?"'
+    require-file: '\A(?=[\s\S]*(\bconnect\s*\(\s*\w+\s*,|\bnew\s+TcpClient\b|\bTcpStream::connect\b|\bWSAConnect\s*\())(?=[\s\S]*(\bdup2\s*\(|\bhStdInput\b|\bRedirectStandardInput\b|\bStdio::piped\b|\bfrom_raw_fd\b))'
+    title:
+      fr: 'Shell relié à une connexion réseau (porte dérobée possible)'
+      en: 'Shell attached to a network connection (possible backdoor)'
+    fix:
+      fr: 'Ce montage donne un accès distant à la machine : ne pas exécuter le programme, l''analyser dans un environnement isolé.'
+      en: 'This setup gives remote access to the machine: do not run the program, analyse it in an isolated environment.'
+
+  - id: SDV-C-013
+    category: bug
+    severity: medium
+    languages: [C]
+    pattern: '\b(if|while)\s*\(\s*[A-Za-z_][\w.]*(->\w+)*\s*=\s*(\d+|0x[0-9a-fA-F]+|NULL|true|false|TRUE|FALSE)\s*\)'
+    title:
+      fr: 'Affectation dans une condition (= au lieu de ==)'
+      en: 'Assignment in a condition (= instead of ==)'
+    fix:
+      fr: 'Écrire == pour comparer.'
+      en: 'Write == to compare.'
+
+  - id: SDV-C-014
+    category: bug
+    severity: medium
+    languages: [C]
+    pattern: '(?<![\w.>])([A-Za-z_]\w*((->|\.)\w+)*)\s*=\s*(\([^)]*\)\s*)?realloc\s*\(\s*\1\s*,'
+    title:
+      fr: 'realloc affecté au même pointeur (fuite de mémoire en cas d''échec)'
+      en: 'realloc assigned to the same pointer (memory leak on failure)'
+    fix:
+      fr: 'Stocker le résultat dans un pointeur temporaire et tester NULL avant de remplacer l''original.'
+      en: 'Store the result in a temporary pointer and check for NULL before replacing the original.'
+
+  - id: SDV-C-015
+    category: bug
+    severity: high
+    languages: [C]
+    pattern: '(?<![\w.>*])\*?\s*([A-Za-z_]\w*)\s*=\s*(\([^)]*\)\s*)?(malloc\s*\(|calloc\s*\([^;]*,)\s*sizeof\s*\(?\s*\1\s*\)'
+    title:
+      fr: 'Taille du pointeur au lieu de la taille de l''objet (sizeof)'
+      en: 'Size of the pointer instead of the object (sizeof)'
+    fix:
+      fr: 'Écrire malloc(sizeof *p).'
+      en: 'Write malloc(sizeof *p).'
+
+  - id: SDV-C-016
+    category: bug
+    severity: low
+    languages: [C]
+    pattern: '\bwhile\s*\(\s*!\s*feof\s*\('
+    title:
+      fr: 'Boucle while (!feof(f)) : dernière lecture traitée en double'
+      en: 'while (!feof(f)) loop: last read processed twice'
+    fix:
+      fr: 'Tester directement le résultat de la lecture : while (fgets(…) != NULL).'
+      en: 'Test the read result directly: while (fgets(…) != NULL).'
+
+  - id: SDV-C-017
+    category: bug
+    severity: medium
+    languages: [C]
+    pattern: '^\s*(else\s+)?if\s*\((?>[^()]|\((?>[^()]|\([^()]*\))*\))*\)\s*;\s*(/[/*].*)?$'
+    title:
+      fr: 'if suivi d''un point-virgule : la condition ne sert à rien'
+      en: 'if followed by a semicolon: the condition has no effect'
+    fix:
+      fr: 'Retirer le point-virgule après la condition.'
+      en: 'Remove the semicolon after the condition.'
+
+  - id: SDV-C-018
+    category: bug
+    severity: low
+    languages: [C]
+    pattern: '(?<![\w.>])strncpy\s*\([^;]*,\s*sizeof\s*(\(\s*[\w.>-]+\s*\)|\w[\w.>-]*)\s*\)'
+    exclude-line: 'strncpy\s*\([^,]+,\s*"'
+    title:
+      fr: 'strncpy peut laisser le texte sans zéro final'
+      en: 'strncpy may leave the text without a final zero'
+    fix:
+      fr: 'Utiliser snprintf, ou ajouter dst[sizeof dst - 1] = ''\0''.'
+      en: 'Use snprintf, or add dst[sizeof dst - 1] = ''\0''.'
+
+  - id: SDV-C-019
+    category: bug
+    severity: info
+    languages: [C]
+    pattern: '(?<![\w.>])ato(i|l|ll|f)\s*\(\s*(?!(const|char)\b)'
+    title:
+      fr: 'atoi ne signale pas les nombres invalides'
+      en: 'atoi does not report invalid numbers'
+    fix:
+      fr: 'Utiliser strtol et vérifier endptr et errno.'
+      en: 'Use strtol and check endptr and errno.'
+
+  - id: SDV-C-020
+    category: performance
+    severity: low
+    languages: [C]
+    pattern: '\bfor\s*\([^;]*;[^;]*[<>=]\s*(\(\w+\)\s*)?strlen\s*\(|\bwhile\s*\([^;]*<=?\s*(\(\w+\)\s*)?strlen\s*\('
+    title:
+      fr: 'strlen recalculé à chaque tour de boucle'
+      en: 'strlen recomputed on every loop iteration'
+    fix:
+      fr: 'Calculer la longueur une seule fois avant la boucle.'
+      en: 'Compute the length once before the loop.'
+
+  - id: SDV-C-021
+    category: performance
+    severity: low
+    languages: [C]
+    pattern: '\bwhile\s*\(\s*(1|true)\s*\)\s*;|\bfor\s*\(\s*;\s*;\s*\)\s*;'
+    skip-if-file: '\}\s*while\s*\(\s*(1|true)\s*\)\s*;'
+    title:
+      fr: 'Boucle vide infinie : un cœur du processeur occupé à 100 %'
+      en: 'Empty infinite loop: one CPU core busy at 100%'
+    fix:
+      fr: 'Attendre un événement ou faire une pause (pause, nanosleep, variable de condition).'
+      en: 'Wait for an event or pause (pause, nanosleep, condition variable).'

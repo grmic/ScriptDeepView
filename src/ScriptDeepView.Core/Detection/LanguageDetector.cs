@@ -31,6 +31,9 @@ public sealed partial class LanguageDetector
         (ScriptLanguage.AutoHotkey, AutoHotkeyIdioms(), 6),
         (ScriptLanguage.Fish, FishIdioms(), 5),
         (ScriptLanguage.Tcl, TclIdioms(), 4),
+        (ScriptLanguage.CSharp, CSharpIdioms(), 4),
+        (ScriptLanguage.C, CIdioms(), 4),
+        (ScriptLanguage.Rust, RustIdioms(), 4),
     ];
 
     /// <summary>Détecte le langage d'un script.</summary>
@@ -51,7 +54,10 @@ public sealed partial class LanguageDetector
         var ext = Path.GetExtension(path);
         if (!string.IsNullOrEmpty(ext) && LanguageCatalog.Extensions.TryGetValue(ext, out var fromExt))
         {
-            return new LanguageDetection(fromExt, 0.9, DetectionMethod.Extension);
+            // Un en-tête .h peut aussi être du C++ ou de l'Objective-C, qui ne sont pas pris en charge.
+            return fromExt == ScriptLanguage.C && ext.Equals(".h", StringComparison.OrdinalIgnoreCase) && IsCppOrObjectiveC(content)
+                ? LanguageDetection.Unknown
+                : new LanguageDetection(fromExt, 0.9, DetectionMethod.Extension);
         }
 
         // Fichier texte générique sans shebang connu : pas d'heuristique de contenu (trop de faux positifs).
@@ -84,7 +90,7 @@ public sealed partial class LanguageDetector
 
         var ordered = scores.OrderByDescending(kv => kv.Value).ToList();
         var best = ordered[0];
-        if (best.Value < 6)
+        if (best.Value < 6 || (best.Key == ScriptLanguage.C && IsCppOrObjectiveC(content)))
         {
             return LanguageDetection.Unknown;
         }
@@ -93,6 +99,24 @@ public sealed partial class LanguageDetector
         var confidence = Math.Clamp(0.4 + ((best.Value - second) / (double)(best.Value + 10)), 0.4, 0.8);
         return new LanguageDetection(best.Key, Math.Round(confidence, 2), DetectionMethod.Content);
     }
+
+    /// <summary>
+    /// Syntaxe propre au C++ ou à l'Objective-C. Le bloc <c>#ifdef __cplusplus</c> des en-têtes C (<c>extern "C" {</c>) n'en est pas une.
+    /// </summary>
+    private static bool IsCppOrObjectiveC(string content) =>
+        CppIdioms().IsMatch(content.Length > 65_536 ? content[..65_536] : content);
+
+    [GeneratedRegex(@"^[ \t]*(using\s+namespace\s+\w|(inline\s+)?namespace(\s+[\w:]+)?\s*\{?\s*$|template\s*<|(public|private|protected)\s*:|class\s+\w[\w\s]*([:{]|$)|#\s*include\s*<[a-z_]+>|@(interface|protocol|class|end)\b|#\s*import\s*[<""])|\bstd::\w", RegexOptions.Multiline)]
+    private static partial Regex CppIdioms();
+
+    [GeneratedRegex(@"^\s*(using\s+(static\s+)?[A-Z][\w.]*\s*;|namespace\s+[\w.]+\s*[;{]?\s*$|(public|internal)\s+(static\s+|sealed\s+|abstract\s+|partial\s+)*(class|struct|record|interface|enum)\s+\w+|#:(package|sdk|property|project)\s)|\bConsole\.Write(Line)?\(", RegexOptions.Multiline)]
+    private static partial Regex CSharpIdioms();
+
+    [GeneratedRegex(@"^\s*(#\s*include\s*(<[\w/.-]+\.h>|""[\w/.-]+\.h"")|#\s*(ifndef|define)\s+\w+|(int|void)\s+main\s*\(|typedef\s+(struct|enum|union)\b)", RegexOptions.Multiline)]
+    private static partial Regex CIdioms();
+
+    [GeneratedRegex(@"^\s*(use\s+(std|core|alloc|crate|super)::|(pub(\([\w\s]+\))?\s+)?(async\s+|const\s+|unsafe\s+)*fn\s+\w+\s*(<[^>]*>)?\(|impl(<[^>]*>)?\s+\w|#!?\[(derive|allow|cfg|no_std)\b|let\s+mut\s+\w)|\b(println|eprintln|format|vec)!\s*[(\[]", RegexOptions.Multiline)]
+    private static partial Regex RustIdioms();
 
     [GeneratedRegex(@"<\?php\b")]
     private static partial Regex PhpOpenTag();

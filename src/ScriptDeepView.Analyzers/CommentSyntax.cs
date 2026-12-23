@@ -26,7 +26,29 @@ internal static class CommentSyntax
             ScriptLanguage.Batch => t.StartsWith("::") || t.StartsWith("rem ", StringComparison.OrdinalIgnoreCase) || t.Equals("rem", StringComparison.OrdinalIgnoreCase) || t.StartsWith("@rem ", StringComparison.OrdinalIgnoreCase),
             ScriptLanguage.VBScript => t[0] == '\'' || t.StartsWith("rem ", StringComparison.OrdinalIgnoreCase),
             ScriptLanguage.Lua or ScriptLanguage.AppleScript => t.StartsWith("--"),
+            ScriptLanguage.CSharp or ScriptLanguage.C or ScriptLanguage.Rust => t.StartsWith("//") || IsBlockCommentLine(t),
             _ => false,
         };
+    }
+
+    /// <summary>
+    /// Ligne entièrement dans un commentaire <c>/* … */</c>. Du code placé après la fin du commentaire est analysé, tout comme
+    /// <c>*pointeur = valeur;</c> qui commence aussi par une étoile.
+    /// </summary>
+    private static bool IsBlockCommentLine(ReadOnlySpan<char> line)
+    {
+        if (!line.StartsWith("/*") && !line.StartsWith("*/") && !line.StartsWith("* ") && !line.StartsWith("**") && !line.SequenceEqual("*"))
+        {
+            return false;
+        }
+
+        // « **p = 0; » est du code, « ***** » est un cadre de commentaire.
+        if (line.StartsWith("**") && line.TrimStart('*') is { IsEmpty: false } rest && rest[0] is not (' ' or '/'))
+        {
+            return false;
+        }
+
+        var end = line.IndexOf("*/");
+        return end < 0 || line[(end + 2)..].IsWhiteSpace() || line[(end + 2)..].TrimStart().StartsWith("//");
     }
 }

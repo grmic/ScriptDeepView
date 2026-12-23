@@ -14,7 +14,7 @@
   <data name="Common.Unlimited" xml:space="preserve"><value>Unlimited</value></data>
   <data name="Scan.PickFolders" xml:space="preserve"><value>Choose the folders to scan</value></data>
   <data name="Scan.PickFiles" xml:space="preserve"><value>Choose files or archives to scan</value></data>
-  <data name="Scan.DefaultExcludesHint" xml:space="preserve"><value>Folders skipped by default: {0}</value></data>
+  <data name="Scan.DefaultExcludesHint" xml:space="preserve"><value>Folders skipped by default: {0}, plus bin and obj next to a .NET project and target next to a Cargo.toml</value></data>
   <data name="Scan.NoExistingFolder" xml:space="preserve"><value>None of the chosen locations exists.</value></data>
   <data name="Scan.MissingFolder" xml:space="preserve"><value>Location not found, skipped: {0}</value></data>
   <data name="Scan.RuleError" xml:space="preserve"><value>Rule skipped: {0}</value></data>

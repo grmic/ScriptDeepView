@@ -82,6 +82,38 @@ public sealed partial class VersionDetector
             new(RubyPatternMatch(), "2.7+", 27, "case/in"),
             new(RubyEndless(), "3.0+", 30, "def m() = expr"),
         ],
+        [ScriptLanguage.CSharp] =
+        [
+            new(CsAsync(), "5.0+", 50, "async/await"),
+            new(CsInterpolation(), "6.0+", 60, "$\"…\" / ?. / nameof"),
+            new(CsPattern(), "7.0+", 70, "out var / is Type x"),
+            new(CsUsingVar(), "8.0+", 80, "using var / ??= / #nullable / switch { }"),
+            new(CsRecord(), "9.0+", 90, "record / init / is not null / new()"),
+            new(CsFileScopedNamespace(), "10.0+", 100, "namespace X; / global using"),
+            new(CsRawString(), "11.0+", 110, "\"\"\" / required"),
+            new(CsPrimaryConstructor(), "12.0+", 120, "class X(…) / = […]"),
+            new(CsParamsSpan(), "13.0+", 130, "params ReadOnlySpan / \\e"),
+            new(CsExtensionBlock(), "14.0+", 140, "extension(…) / #:package"),
+            new(CsUnion(), "15.0+", 150, "union X(…)"),
+        ],
+        [ScriptLanguage.C] =
+        [
+            new(C99(), "C99+", 1999, "for (int …) / stdint.h / stdbool.h / inline"),
+            new(C11(), "C11+", 2011, "_Generic / _Static_assert / _Atomic"),
+            new(C23(), "C23+", 2023, "nullptr / constexpr / [[…]] / #embed"),
+        ],
+        [ScriptLanguage.Rust] =
+        [
+            new(RustDyn(), "1.27+", 1027, "dyn Trait"),
+            new(RustAsync(), "1.39+", 1039, "async/.await"),
+            new(RustConstGenerics(), "1.51+", 1051, "<const N: usize>"),
+            new(RustInlineArgs(), "1.58+", 1058, "format!(\"{x}\")"),
+            new(RustLetElse(), "1.65+", 1065, "let … else"),
+            new(RustOnceLock(), "1.70+", 1070, "OnceLock / OnceCell"),
+            new(RustLazyLock(), "1.80+", 1080, "LazyLock / LazyCell"),
+            new(RustAsyncClosure(), "1.85+", 1085, "async |…|"),
+            new(RustLetChain(), "1.88+", 1088, "if … && let"),
+        ],
     };
 
     /// <summary>Estime la version, ou renvoie <c>null</c> si rien ne permet de conclure.</summary>
@@ -123,6 +155,7 @@ public sealed partial class VersionDetector
             ScriptLanguage.JavaScript => new LanguageVersion("ES5", "aucune syntaxe ES2015+"),
             ScriptLanguage.PowerShell => new LanguageVersion("2.0+", "aucune syntaxe récente"),
             ScriptLanguage.AutoIt => new LanguageVersion("3.x", "AutoIt v3"),
+            ScriptLanguage.C => new LanguageVersion("C89+", "aucune syntaxe C99+"),
             _ => null,
         };
     }
@@ -178,6 +211,15 @@ public sealed partial class VersionDetector
                 }
 
                 break;
+            case ScriptLanguage.Rust:
+                // Script cargo : l'en-tête entre « --- » contient le manifeste.
+                var edition = RustEdition().Match(content);
+                if (edition.Success)
+                {
+                    return new LanguageVersion($"édition {edition.Groups["year"].Value}", "edition = \"…\"");
+                }
+
+                break;
             case ScriptLanguage.Php:
                 if (PhpStrictTypes().IsMatch(content) && !PhpTypedReturn().IsMatch(content))
                 {
@@ -189,6 +231,78 @@ public sealed partial class VersionDetector
 
         return null;
     }
+
+    [GeneratedRegex(@"\basync\s+(static\s+)?(Task|ValueTask|void|IAsyncEnumerable)\b|\bawait\s+\w")]
+    private static partial Regex CsAsync();
+
+    [GeneratedRegex(@"\$@?""|@\$""|\w\?\.\w|\bnameof\s*\(")]
+    private static partial Regex CsInterpolation();
+
+    [GeneratedRegex(@"\bout\s+var\s|\bis\s+[A-Z]\w*(<[^>\n]*>)?\s+[a-z]\w*\b(?<!\s(and|or))")]
+    private static partial Regex CsPattern();
+
+    [GeneratedRegex(@"^\s*(await\s+)?using\s+(var|[A-Z]\w*)\s+\w+\s*=|\?\?=|^\s*#nullable\b|\bswitch\s*\r?\n?\s*\{\s*[^{}\n]*=>", RegexOptions.Multiline)]
+    private static partial Regex CsUsingVar();
+
+    [GeneratedRegex(@"\brecord\s+[A-Z]\w*|\bget;\s*init;|\bis\s+not\s|=\s*new\s*\([^)\n]*\)\s*;")]
+    private static partial Regex CsRecord();
+
+    [GeneratedRegex(@"^\s*(namespace\s+[\w.]+\s*;|global\s+using\s|(public\s+|internal\s+|readonly\s+)*record\s+struct\b)", RegexOptions.Multiline)]
+    private static partial Regex CsFileScopedNamespace();
+
+    [GeneratedRegex(@"(?<!@\$?"")(?<!"")""""""(?!"")\s*\r?\n|\b(public|internal)\s+required\s+\w")]
+    private static partial Regex CsRawString();
+
+    [GeneratedRegex(@"^\s*((public|internal|private|protected|static|sealed|abstract|partial|file)\s+)*(class|struct)\s+\w+(<[^>\n]*>)?\s*\(|[\w>\]?]\s+\w+\s*=\s*\[(\]|\.\.|""|\d)", RegexOptions.Multiline)]
+    private static partial Regex CsPrimaryConstructor();
+
+    [GeneratedRegex(@"\bparams\s+(ReadOnlySpan|Span|IEnumerable|List|IReadOnlyList)<|""[^""\\\n]*\\e\[")]
+    private static partial Regex CsParamsSpan();
+
+    [GeneratedRegex(@"^\s*extension\s*(<[^>\n]*>)?\s*\(|^#:(package|sdk|property|project)\s", RegexOptions.Multiline)]
+    private static partial Regex CsExtensionBlock();
+
+    [GeneratedRegex(@"^\s*((public|internal|private|partial|file)\s+)*union\s+[A-Z]\w*(<[^>\n]*>)?\s*\(", RegexOptions.Multiline)]
+    private static partial Regex CsUnion();
+
+    [GeneratedRegex(@"\bfor\s*\(\s*(unsigned\s+)?(int|size_t|long|char|u?int\d+_t)\s+\w+\s*=|#\s*include\s*<(stdint|stdbool|inttypes|complex|tgmath)\.h>|^\s*(static\s+)?inline\s|\brestrict\b|\{\s*\.\w+\s*=", RegexOptions.Multiline)]
+    private static partial Regex C99();
+
+    [GeneratedRegex(@"\b(_Generic|_Static_assert|_Atomic|_Noreturn|_Alignas|_Alignof|_Thread_local)\b|#\s*include\s*<(stdatomic|threads|stdalign|stdnoreturn|uchar)\.h>")]
+    private static partial Regex C11();
+
+    [GeneratedRegex(@"\bnullptr\b|^\s*(static\s+)?constexpr\s|\[\[(nodiscard|maybe_unused|deprecated|fallthrough|noreturn|unsequenced|reproducible)\b|^\s*#\s*(embed|elifdef|elifndef)\b|#\s*include\s*<stdbit\.h>", RegexOptions.Multiline)]
+    private static partial Regex C23();
+
+    [GeneratedRegex(@"[<&(]\s*(mut\s+)?dyn\s+\w")]
+    private static partial Regex RustDyn();
+
+    [GeneratedRegex(@"\basync\s+(fn|move|\{)|\.await\b")]
+    private static partial Regex RustAsync();
+
+    [GeneratedRegex(@"<[^>\n]*\bconst\s+[A-Z]\w*\s*:\s*\w+")]
+    private static partial Regex RustConstGenerics();
+
+    [GeneratedRegex(@"\b(e?print(ln)?|format|write(ln)?|panic|bail|anyhow)!\s*\([^""\n]*""[^""\n]*(?<!\{)\{[a-z_]\w*(:[^}\n]*)?\}")]
+    private static partial Regex RustInlineArgs();
+
+    [GeneratedRegex(@"^\s*let\s+[^;={}\n]+=[^;{}\n]+\belse\s*\{", RegexOptions.Multiline)]
+    private static partial Regex RustLetElse();
+
+    [GeneratedRegex(@"\bstd::(sync::OnceLock|cell::OnceCell)\b|\bOnceLock<")]
+    private static partial Regex RustOnceLock();
+
+    [GeneratedRegex(@"\bLazyLock\b|\bLazyCell\b")]
+    private static partial Regex RustLazyLock();
+
+    [GeneratedRegex(@"\basync\s+(move\s+)?\|")]
+    private static partial Regex RustAsyncClosure();
+
+    [GeneratedRegex(@"\b(if|while)\s[^{};\n]*&&\s*let\s")]
+    private static partial Regex RustLetChain();
+
+    [GeneratedRegex(@"\A(#![^\[\n][^\n]*\n)?\s*---\w*[ \t]*\r?\n(?:(?!---)[^\n]*\n)*?\s*edition\s*=\s*""(?<year>20\d\d)""")]
+    private static partial Regex RustEdition();
 
     /// <summary>Convertit 5.010 en 5.10 ; laisse v5.36 en 5.36.</summary>
     private static string NormalizePerl(string raw)

@@ -113,6 +113,7 @@ public sealed record AppSettings
         {
             Roots = [.. Folders.Select(f => new ScanRoot(Path.TrimEndingDirectorySeparator(Path.GetFullPath(f.Path)), f.MaxDepth))],
             ExcludedDirectoryNames = excluded,
+            SkipBuildOutput = UseDefaultExcludes,
             ExcludePatterns = [.. ExcludePatterns],
             MaxFileSizeBytes = (long)(MaxFileSizeMb * 1024 * 1024),
             IncludeExtensionlessFiles = IncludeExtensionless,

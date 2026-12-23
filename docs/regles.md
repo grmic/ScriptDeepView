@@ -6,7 +6,7 @@ Les identifiants sont stables : un identifiant supprimé n'est jamais réutilis�
 
 Colonne « Type » : *motif* = expression régulière ligne à ligne ; *absence* = signale l'absence d'un motif dans le fichier ; *C#* = logique particulière implémentée en C# ; *secret* = le motif sert aussi à masquer les secrets dans tous les extraits.
 
-118 règles livrées.
+171 règles livrées.
 
 
 ## Secrets (tous langages)
@@ -27,6 +27,7 @@ Fichier : [`rules/secrets.yaml`](../rules/secrets.yaml)
 | `SDV-GEN-012` | Sécurité | Moyenne | tous | C# | Chaîne à forte entropie (clé ou jeton probable) | Vérifier s'il s'agit d'un secret ; si oui, le révoquer et le sortir du script. |
 | `SDV-GEN-013` | Sécurité | Élevée | Bash, Batch, Sh, Zsh | motif · secret | Secret en dur dans une variable d'environnement | Charger la valeur depuis un fichier protégé (chmod 600), un coffre ou le trousseau du système. |
 | `SDV-GEN-016` | Sécurité | Élevée | Batch | motif · secret | Secret en dur dans une variable Batch (set "nom=valeur") | Demander la valeur à l'exécution (set /p) ou la lire depuis le Gestionnaire d'identifiants Windows. |
+| `SDV-GEN-017` | Sécurité | Élevée | C, C#, Rust | motif · secret | Secret en dur dans une constante (#define, tableau de caractères, &str) | Lire la valeur dans une variable d'environnement, un fichier protégé ou un coffre : elle reste lisible dans le programme compilé. |
 
 ## Tous langages
 
@@ -266,3 +267,76 @@ Fichier : [`rules/r.yaml`](../rules/r.yaml)
 | `SDV-R-001` | Sécurité | Élevée | R | motif | Commande système construite dynamiquement (system, system2, shell) | Passer les arguments séparément à system2() avec shQuote(), après validation. |
 | `SDV-R-002` | Sécurité | Critique | R | motif | Exécution de code dynamique ou distant (eval(parse(text=)), source d'une URL) | Ne pas exécuter de code construit ou téléchargé ; installer un paquet versionné et vérifié. |
 | `SDV-R-003` | Bug | Faible | R | motif | Utilisation de T ou F au lieu de TRUE ou FALSE | Écrire TRUE et FALSE : T et F sont des variables ordinaires qui peuvent être redéfinies. |
+
+## C#
+
+Fichier : [`rules/csharp.yaml`](../rules/csharp.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-CS-001` | Sécurité | Élevée | C# | motif | Commande système construite dynamiquement (Process.Start) | Passer chaque argument séparément avec ProcessStartInfo.ArgumentList et valider les valeurs. |
+| `SDV-CS-002` | Sécurité | Élevée | C# | motif | Désérialisation non sûre (BinaryFormatter, TypeNameHandling…) | Des données piégées peuvent exécuter du code : utiliser System.Text.Json avec des types connus. |
+| `SDV-CS-003` | Sécurité | Élevée | C# | motif | Requête SQL construite par concaténation ou interpolation | Utiliser des paramètres (SqlParameter, @id) ou FromSqlInterpolated avec Entity Framework. |
+| `SDV-CS-004` | Sécurité | Élevée | C# | motif | Vérification du certificat TLS désactivée | Conserver la vérification ; installer l'autorité de certification sur la machine si nécessaire. |
+| `SDV-CS-005` | Sécurité | Moyenne | C# | motif | Algorithme cryptographique faible (MD5, SHA-1, DES, ECB) | Utiliser SHA-256 pour une empreinte, AES-GCM pour chiffrer, Rfc2898DeriveBytes pour un mot de passe. |
+| `SDV-CS-006` | Sécurité | Moyenne | C# | motif | Code chargé ou compilé à l'exécution | Vérifier l'origine du code chargé (signature, empreinte) ; ne jamais charger un contenu téléchargé ou saisi. |
+| `SDV-CS-007` | Sécurité | Moyenne | C# | motif | Programme lancé dans un fichier qui télécharge du contenu | Vérifier l'empreinte SHA-256 ou la signature du fichier téléchargé avant de le lancer. |
+| `SDV-CS-008` | Sécurité | Moyenne | C# | motif | XML avec DTD ou entités externes autorisées (XXE) | Conserver DtdProcessing.Prohibit et XmlResolver = null. |
+| `SDV-CS-009` | Sécurité | Moyenne | C# | motif | Valeur secrète tirée avec Random (prévisible) | Utiliser RandomNumberGenerator.GetBytes, GetInt32 ou GetHexString. |
+| `SDV-CS-010` | Bug | Moyenne | C# | motif | Bloc catch vide | Journaliser l'erreur, la traiter ou la laisser remonter. |
+| `SDV-CS-011` | Bug | Moyenne | C# | motif | Méthode async void | Renvoyer Task : une exception dans une méthode async void arrête le programme et ne peut pas être attrapée par l'appelant. Seuls les gestionnaires d'événements font exception. |
+| `SDV-CS-012` | Bug | Faible | C# | motif | Attente bloquante d'une tâche asynchrone (.Result, .Wait()) | Utiliser await ; l'attente bloquante peut figer l'application (interblocage). |
+| `SDV-CS-013` | Bug | Faible | C# | motif | throw ex efface la pile d'appels d'origine | Écrire throw; pour relancer la même exception. |
+| `SDV-CS-014` | Bug | Moyenne | C# | motif | Verrou sur un objet accessible de l'extérieur (lock(this), typeof, chaîne) | Verrouiller un champ privé dédié : private readonly Lock _sync = new(); (ou object avant C# 13). |
+| `SDV-CS-015` | Performance | Faible | C# | motif | HttpClient créé puis libéré à chaque appel | Réutiliser une instance statique ou IHttpClientFactory : sinon les connexions peuvent s'épuiser. |
+| `SDV-CS-016` | Performance | Info | C# | motif | Parcours LINQ inutile (Count() == 0, Where().First()…) | Utiliser Any(), et passer la condition directement : First(x => …), Count(x => …). |
+| `SDV-CS-017` | Performance | Faible | C# | motif | Ramasse-miettes forcé (GC.Collect) | Laisser .NET gérer la mémoire ; libérer les ressources avec using. |
+
+## C
+
+Fichier : [`rules/c.yaml`](../rules/c.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-C-001` | Sécurité | Critique | C | motif | gets() : débordement de tampon impossible à éviter | Utiliser fgets(tampon, sizeof tampon, stdin). |
+| `SDV-C-002` | Sécurité | Moyenne | C | motif | Copie de texte sans limite de taille (strcpy, strcat, sprintf %s) | Utiliser snprintf(dst, sizeof dst, "%s", src) et vérifier la valeur renvoyée. |
+| `SDV-C-003` | Sécurité | Élevée | C | motif | scanf("%s") sans largeur : débordement de tampon | Préciser la largeur maximale, par exemple %31s pour un tampon de 32 octets. |
+| `SDV-C-004` | Sécurité | Élevée | C | motif | Chaîne de format fournie par une variable | Écrire printf("%s", texte) : sinon des %n ou %s dans le texte permettent de lire ou d'écrire en mémoire. |
+| `SDV-C-005` | Sécurité | Élevée | C | motif | Commande système construite à partir d'une variable | Éviter le shell : utiliser execve ou posix_spawn avec un tableau d'arguments, et valider les valeurs. |
+| `SDV-C-006` | Sécurité | Moyenne | C | motif | Nom de fichier temporaire prévisible (mktemp, tmpnam) | Utiliser mkstemp ou tmpfile, qui créent le fichier de façon sûre. |
+| `SDV-C-007` | Sécurité | Moyenne | C | motif | Algorithme cryptographique faible (MD5, SHA-1, DES, RC4, ECB) | Utiliser EVP_sha256 pour une empreinte et EVP_aes_256_gcm pour chiffrer. |
+| `SDV-C-008` | Sécurité | Moyenne | C | motif | Valeur secrète tirée avec rand() (prévisible) | Utiliser getrandom, arc4random_buf ou BCryptGenRandom. |
+| `SDV-C-009` | Sécurité | Élevée | C, C#, Rust | motif | Injection de code dans un autre processus | Comportement typique d'un logiciel malveillant : vérifier l'origine du programme avant de le compiler ou de l'exécuter. |
+| `SDV-C-010` | Sécurité | Élevée | C | motif | Vérification du certificat TLS désactivée | Conserver SSL_VERIFY_PEER ; fournir l'autorité avec CURLOPT_CAINFO ou SSL_CTX_load_verify_locations. |
+| `SDV-C-011` | Sécurité | Moyenne | C | motif | Fichier modifiable par tous (chmod 0777 ou 0666, umask(0)) | Accorder le minimum nécessaire, par exemple 0600 ou 0750. |
+| `SDV-C-012` | Sécurité | Élevée | C, C#, Rust | motif | Shell relié à une connexion réseau (porte dérobée possible) | Ce montage donne un accès distant à la machine : ne pas exécuter le programme, l'analyser dans un environnement isolé. |
+| `SDV-C-013` | Bug | Moyenne | C | motif | Affectation dans une condition (= au lieu de ==) | Écrire == pour comparer. |
+| `SDV-C-014` | Bug | Moyenne | C | motif | realloc affecté au même pointeur (fuite de mémoire en cas d'échec) | Stocker le résultat dans un pointeur temporaire et tester NULL avant de remplacer l'original. |
+| `SDV-C-015` | Bug | Élevée | C | motif | Taille du pointeur au lieu de la taille de l'objet (sizeof) | Écrire malloc(sizeof *p). |
+| `SDV-C-016` | Bug | Faible | C | motif | Boucle while (!feof(f)) : dernière lecture traitée en double | Tester directement le résultat de la lecture : while (fgets(…) != NULL). |
+| `SDV-C-017` | Bug | Moyenne | C | motif | if suivi d'un point-virgule : la condition ne sert à rien | Retirer le point-virgule après la condition. |
+| `SDV-C-018` | Bug | Faible | C | motif | strncpy peut laisser le texte sans zéro final | Utiliser snprintf, ou ajouter dst[sizeof dst - 1] = '\0'. |
+| `SDV-C-019` | Bug | Info | C | motif | atoi ne signale pas les nombres invalides | Utiliser strtol et vérifier endptr et errno. |
+| `SDV-C-020` | Performance | Faible | C | motif | strlen recalculé à chaque tour de boucle | Calculer la longueur une seule fois avant la boucle. |
+| `SDV-C-021` | Performance | Faible | C | motif | Boucle vide infinie : un cœur du processeur occupé à 100 % | Attendre un événement ou faire une pause (pause, nanosleep, variable de condition). |
+
+## Rust
+
+Fichier : [`rules/rust.yaml`](../rules/rust.yaml)
+
+| Identifiant | Famille | Gravité | Langages | Type | Constat | Correction proposée |
+|---|---|---|---|---|---|---|
+| `SDV-RS-001` | Sécurité | Faible | Rust | motif | Code unsafe : la mémoire n'est plus protégée par le compilateur | Garder ces blocs très courts et expliquer dans un commentaire // SAFETY: pourquoi ils sont corrects. |
+| `SDV-RS-002` | Sécurité | Moyenne | Rust | motif | Opération sans contrôle (transmute, get_unchecked, from_raw_parts…) | Utiliser la version contrôlée : get, from_utf8, to_ne_bytes, ou le crate bytemuck. |
+| `SDV-RS-003` | Sécurité | Élevée | Rust | motif | Commande passée à un shell et construite dynamiquement | Lancer le programme directement avec Command::new et un .arg() par argument, sans sh -c. |
+| `SDV-RS-004` | Sécurité | Élevée | Rust | motif | Requête SQL construite avec format! | Utiliser les paramètres de la requête ($1, ?) avec bind ou params!. |
+| `SDV-RS-005` | Sécurité | Élevée | Rust | motif | Vérification du certificat TLS désactivée | Conserver la vérification ; ajouter l'autorité avec add_root_certificate si nécessaire. |
+| `SDV-RS-006` | Sécurité | Moyenne | Rust | motif | Algorithme cryptographique faible (MD5, SHA-1) | Utiliser Sha256 ou blake3 ; argon2 pour un mot de passe. |
+| `SDV-RS-007` | Bug | Moyenne | Rust | motif | Variable globale modifiable (static mut) | Utiliser un type atomique, Mutex, OnceLock ou LazyLock : static mut provoque des accès concurrents non protégés. |
+| `SDV-RS-008` | Bug | Info | Rust | motif | unwrap() arrête le programme en cas d'erreur | Propager l'erreur avec ?, ou la traiter avec match ou unwrap_or. |
+| `SDV-RS-009` | Bug | Faible | Rust | motif | Code inachevé (todo!, unimplemented!) | Écrire le code manquant ou renvoyer une erreur : ces macros arrêtent le programme. |
+| `SDV-RS-010` | Bug | Faible | Rust | motif | Erreur ignorée avec .ok(); | Propager l'erreur avec ? ou la journaliser. |
+| `SDV-RS-011` | Bug | Faible | Rust | motif | Mémoire jamais libérée (mem::forget, Box::leak) | Laisser la valeur se libérer d'elle-même ; utiliser ManuallyDrop, Arc ou OnceLock selon le besoin. |
+| `SDV-RS-012` | Performance | Moyenne | Rust | motif | thread::sleep dans un fichier asynchrone (bloque l'exécuteur) | Dans une fonction async, utiliser tokio::time::sleep(…).await. |
+| `SDV-RS-013` | Performance | Faible | Rust | motif | Vec créé puis aussitôt parcouru ou compté | Rester sur l'itérateur : count(), next().is_none(), ou enchaîner directement. |
+| `SDV-RS-014` | Performance | Info | Rust | motif | Paramètre &String ou &Vec | Accepter &str ou &[T] : plus général, sans allocation imposée à l'appelant. |

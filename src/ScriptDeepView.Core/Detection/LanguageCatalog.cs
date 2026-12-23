@@ -50,6 +50,11 @@ public static class LanguageCatalog
         [".gvy"] = ScriptLanguage.Groovy,
         [".gsh"] = ScriptLanguage.Groovy,
         [".r"] = ScriptLanguage.R,
+        [".cs"] = ScriptLanguage.CSharp,
+        [".csx"] = ScriptLanguage.CSharp,
+        [".c"] = ScriptLanguage.C,
+        [".h"] = ScriptLanguage.C,
+        [".rs"] = ScriptLanguage.Rust,
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Nom d'interpréteur (dans un shebang) → langage.</summary>
@@ -89,6 +94,12 @@ public static class LanguageCatalog
         ["gsed"] = ScriptLanguage.Sed,
         ["groovy"] = ScriptLanguage.Groovy,
         ["Rscript"] = ScriptLanguage.R,
+        ["dotnet"] = ScriptLanguage.CSharp,
+        ["dotnet-script"] = ScriptLanguage.CSharp,
+        ["csi"] = ScriptLanguage.CSharp,
+        ["tcc"] = ScriptLanguage.C,
+        ["cargo"] = ScriptLanguage.Rust,
+        ["rust-script"] = ScriptLanguage.Rust,
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static bool IsKnownExtension(string extension) => Extensions.ContainsKey(extension);

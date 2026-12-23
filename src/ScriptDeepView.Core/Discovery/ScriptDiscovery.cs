@@ -101,7 +101,7 @@ public sealed class ScriptDiscovery
             enumerationOptions)
         {
             ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory && IsCandidate(ref entry, root),
-            ShouldRecursePredicate = (ref FileSystemEntry entry) => !_excludedDirs.Contains(entry.FileName.ToString()),
+            ShouldRecursePredicate = (ref FileSystemEntry entry) => !_excludedDirs.Contains(entry.FileName.ToString()) && !(_options.SkipBuildOutput && IsBuildOutput(ref entry)),
         };
 
         using var enumerator = enumerable.GetEnumerator();
@@ -145,6 +145,29 @@ public sealed class ScriptDiscovery
         }
 
         return attributes;
+    }
+
+    /// <summary>Dossier de compilation, reconnu à son nom et au fichier de projet placé à côté.</summary>
+    private static bool IsBuildOutput(ref FileSystemEntry entry)
+    {
+        var name = entry.FileName;
+        var dotnet = name.Equals("bin", StringComparison.OrdinalIgnoreCase) || name.Equals("obj", StringComparison.OrdinalIgnoreCase);
+        if (!dotnet && !name.Equals("target", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        try
+        {
+            var parent = entry.Directory.ToString();
+            return dotnet
+                ? Directory.EnumerateFiles(parent, "*.??proj").Any(f => Path.GetExtension(f).ToLowerInvariant() is ".csproj" or ".fsproj" or ".vbproj")
+                : File.Exists(Path.Combine(parent, "Cargo.toml"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private bool IsAdditional(ReadOnlySpan<char> ext)

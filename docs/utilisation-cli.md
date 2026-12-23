@@ -25,7 +25,7 @@ Scanne un ou plusieurs dossiers ou fichiers et enregistre le résultat.
 | `--archive-depth <N>` | 4 | Profondeur maximale d'archives imbriquées ; un `.tar.gz` compte pour 2 (gzip puis tar). |
 | `-x`, `--exclude <glob>` | — | Fichiers à ignorer, motif relatif à l'emplacement : `**/tests/**`, `*.min.js`… (répétable). |
 | `--exclude-dir <nom>` | — | Nom de dossier à ignorer, à toute profondeur (répétable). |
-| `--no-default-excludes` | — | Parcourt aussi `.git`, `.svn`, `.hg`, `node_modules`, `__pycache__`, `.venv`, `venv`, `.tox`, `.idea`, `.vs`. |
+| `--no-default-excludes` | — | Parcourt aussi `.git`, `.svn`, `.hg`, `node_modules`, `__pycache__`, `.venv`, `venv`, `.tox`, `.idea`, `.vs`, `CMakeFiles` et les [dossiers de compilation](detection-langages.md#projets-compilés-c-c-rust) .NET et Rust. |
 | `--max-size <Mo>` | 5 | Taille maximale d'un script. |
 | `--no-extensionless` | — | Ignore les fichiers sans extension (sinon détectés par shebang ou par contenu). |
 | `-f`, `--force` | — | Réanalyse même les contenus déjà connus. |

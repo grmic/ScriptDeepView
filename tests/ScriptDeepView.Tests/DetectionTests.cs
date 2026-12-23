@@ -29,12 +29,32 @@ public class LanguageDetectorTests
     [InlineData("x.sed", "", ScriptLanguage.Sed)]
     [InlineData("build.groovy", "", ScriptLanguage.Groovy)]
     [InlineData("analyse.R", "", ScriptLanguage.R)]
+    [InlineData("Program.cs", "", ScriptLanguage.CSharp)]
+    [InlineData("outil.csx", "", ScriptLanguage.CSharp)]
+    [InlineData("main.c", "", ScriptLanguage.C)]
+    [InlineData("api.h", "#ifdef __cplusplus\nextern \"C\" {\n#endif\nint run(void);\n", ScriptLanguage.C)]
+    [InlineData("main.rs", "#![allow(dead_code)]\nfn main() {}", ScriptLanguage.Rust)]
     public void Detects_by_extension(string path, string content, ScriptLanguage expected)
     {
         var result = _detector.Detect(path, content);
         Assert.Equal(expected, result.Language);
         Assert.Equal(DetectionMethod.Extension, result.Method);
     }
+
+    [Theory]
+    [InlineData("a.h", "class Foo {\npublic:\n  int x;\n};")]
+    [InlineData("a.h", "#include <vector>\n")]
+    [InlineData("a.h", "@interface Foo : NSObject\n@end")]
+    [InlineData("vector", "#include <bits/stl.h>\n#ifndef V\n#define V\nnamespace std {\ntemplate <class T>\nclass vector {};\n}")]
+    public void Cpp_and_objective_c_are_not_taken_for_c(string path, string content) =>
+        Assert.Equal(ScriptLanguage.Unknown, _detector.Detect(path, content).Language);
+
+    [Theory]
+    [InlineData("using System;\nnamespace A;\npublic static class P { }", ScriptLanguage.CSharp)]
+    [InlineData("#include <stdio.h>\nint main(void) { return 0; }", ScriptLanguage.C)]
+    [InlineData("use std::fs;\nfn main() { println!(\"x\"); }", ScriptLanguage.Rust)]
+    public void Detects_compiled_languages_from_content(string content, ScriptLanguage expected) =>
+        Assert.Equal(expected, _detector.Detect("source", content).Language);
 
     [Theory]
     [InlineData("#!/bin/bash\necho", ScriptLanguage.Bash)]
@@ -53,6 +73,11 @@ public class LanguageDetectorTests
     [InlineData("#!/bin/sed -f\n", ScriptLanguage.Sed)]
     [InlineData("#!/usr/bin/env groovy\n", ScriptLanguage.Groovy)]
     [InlineData("#!/usr/bin/env Rscript\n", ScriptLanguage.R)]
+    [InlineData("#!/usr/bin/env dotnet\n", ScriptLanguage.CSharp)]
+    [InlineData("#!/usr/bin/env dotnet-script\n", ScriptLanguage.CSharp)]
+    [InlineData("#!/usr/bin/tcc -run\n", ScriptLanguage.C)]
+    [InlineData("#!/usr/bin/env -S cargo +nightly -Zscript\n", ScriptLanguage.Rust)]
+    [InlineData("#!/usr/bin/env rust-script\n", ScriptLanguage.Rust)]
     public void Shebang_wins_over_extension(string content, ScriptLanguage expected)
     {
         var result = _detector.Detect("/tmp/script.sh", content);
@@ -129,6 +154,20 @@ public class VersionDetectorTests
     [InlineData(ScriptLanguage.AutoHotkey, "MsgBox, hello", "1.1")]
     [InlineData(ScriptLanguage.Tcl, "package require Tcl 8.6\nputs hi", "8.6+")]
     [InlineData(ScriptLanguage.Fish, "echo hi", "3.x")]
+    [InlineData(ScriptLanguage.CSharp, "var s = $\"{a}\";", "6.0+")]
+    [InlineData(ScriptLanguage.CSharp, "using var f = File.OpenRead(p);", "8.0+")]
+    [InlineData(ScriptLanguage.CSharp, "namespace App;\npublic class A { }", "10.0+")]
+    [InlineData(ScriptLanguage.CSharp, "public class A(int x) { }", "12.0+")]
+    [InlineData(ScriptLanguage.CSharp, "#:package Humanizer@2.14.1\nConsole.WriteLine(1);", "14.0+")]
+    [InlineData(ScriptLanguage.CSharp, "public union Pet(Cat, Dog);", "15.0+")]
+    [InlineData(ScriptLanguage.C, "int main() { return 0; }", "C89+")]
+    [InlineData(ScriptLanguage.C, "for (int i = 0; i < n; i++) f(i);", "C99+")]
+    [InlineData(ScriptLanguage.C, "_Static_assert(sizeof(int) == 4, \"int\");", "C11+")]
+    [InlineData(ScriptLanguage.C, "char *p = nullptr;", "C23+")]
+    [InlineData(ScriptLanguage.Rust, "async fn run() {}", "1.39+")]
+    [InlineData(ScriptLanguage.Rust, "let Some(x) = y else { return };", "1.65+")]
+    [InlineData(ScriptLanguage.Rust, "if a && let Some(x) = y { }", "1.88+")]
+    [InlineData(ScriptLanguage.Rust, "#!/usr/bin/env cargo\n---\n[package]\nedition = \"2024\"\n---\nfn main() {}", "édition 2024")]
     public void Estimates_minimum_version(ScriptLanguage language, string code, string expected)
     {
         Assert.Equal(expected, _detector.Detect(language, code)?.Version);

@@ -5,7 +5,7 @@ public sealed record DiscoveryOptions
 {
     /// <summary>Dossiers par défaut ignorés (gestion de version, dépendances, caches).</summary>
     public static IReadOnlyList<string> DefaultExcludedDirectories { get; } =
-        [".git", ".svn", ".hg", "node_modules", "__pycache__", ".venv", "venv", ".tox", ".idea", ".vs"];
+        [".git", ".svn", ".hg", "node_modules", "__pycache__", ".venv", "venv", ".tox", ".idea", ".vs", "CMakeFiles"];
 
     /// <summary>Emplacements à parcourir (dossiers ou fichiers), chacun avec sa profondeur éventuelle.</summary>
     public IList<ScanRoot> Roots { get; init; } = [];
@@ -21,6 +21,12 @@ public sealed record DiscoveryOptions
 
     /// <summary>Noms de dossiers ignorés (comparaison sans tenir compte de la casse).</summary>
     public IList<string> ExcludedDirectoryNames { get; init; } = [.. DefaultExcludedDirectories];
+
+    /// <summary>
+    /// Ignore les dossiers produits par une compilation : <c>bin</c> et <c>obj</c> à côté d'un projet .NET, <c>target</c> à côté d'un
+    /// <c>Cargo.toml</c>. Ailleurs, un dossier <c>bin</c> est parcouru normalement : il contient souvent des scripts.
+    /// </summary>
+    public bool SkipBuildOutput { get; init; } = true;
 
     /// <summary>Motifs glob d'exclusion relatifs à la racine (ex. <c>**/tests/**</c>, <c>*.min.js</c>).</summary>
     public IList<string> ExcludePatterns { get; init; } = [];

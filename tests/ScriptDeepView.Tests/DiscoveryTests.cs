@@ -51,6 +51,25 @@ public class DiscoveryTests
     }
 
     [Theory]
+    [InlineData(true, new[] { "Program.cs", "deploy.sh", "main.rs", "target.py" })]
+    [InlineData(false, new[] { "App.g.cs", "Program.cs", "build.rs", "copy.ps1", "deploy.sh", "main.rs", "target.py" })]
+    public async Task Skips_build_output_only_next_to_a_project(bool skip, string[] expected)
+    {
+        using var dir = new TempDir();
+        dir.Write("app/App.csproj", "<Project />");
+        dir.Write("app/Program.cs", "x");
+        dir.Write("app/obj/App.g.cs", "x");
+        dir.Write("app/bin/copy.ps1", "x");
+        dir.Write("crate/Cargo.toml", "[package]");
+        dir.Write("crate/src/main.rs", "x");
+        dir.Write("crate/target/debug/build.rs", "x");
+        dir.Write("home/bin/deploy.sh", "x");
+        dir.Write("home/target/target.py", "x");
+        var files = await Discover(new DiscoveryOptions { Roots = [dir.Path], SkipBuildOutput = skip });
+        Assert.Equal(expected, files);
+    }
+
+    [Theory]
     [InlineData(0, new[] { "root.ps1", "tool" })]
     [InlineData(1, new[] { "app.min.js", "one.sh", "root.ps1", "tool" })]
     [InlineData(2, new[] { "app.min.js", "one.sh", "root.ps1", "tool", "two.py" })]

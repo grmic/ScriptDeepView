@@ -1,0 +1,176 @@
+# Règles d'analyse de ScriptDeepView — Rust.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-RS-001
+    category: security
+    severity: low
+    languages: [Rust]
+    pattern: '\bunsafe\s*\{|\bunsafe\s+(extern\s+"[^"]*"\s+)?(fn|impl)\b'
+    title:
+      fr: 'Code unsafe : la mémoire n''est plus protégée par le compilateur'
+      en: 'unsafe code: memory is no longer protected by the compiler'
+    fix:
+      fr: 'Garder ces blocs très courts et expliquer dans un commentaire // SAFETY: pourquoi ils sont corrects.'
+      en: 'Keep these blocks very short and explain in a // SAFETY: comment why they are sound.'
+
+  - id: SDV-RS-002
+    category: security
+    severity: medium
+    languages: [Rust]
+    pattern: '\btransmute(_copy)?\s*(::\s*<.*>)?\s*\(|\b(get_unchecked(_mut)?|from_utf8_unchecked(_mut)?|unwrap_unchecked|from_raw_parts(_mut)?)\s*\('
+    exclude-line: '\bfn\s+\w*(transmute|unchecked|from_raw_parts)'
+    title:
+      fr: 'Opération sans contrôle (transmute, get_unchecked, from_raw_parts…)'
+      en: 'Unchecked operation (transmute, get_unchecked, from_raw_parts…)'
+    fix:
+      fr: 'Utiliser la version contrôlée : get, from_utf8, to_ne_bytes, ou le crate bytemuck.'
+      en: 'Use the checked version: get, from_utf8, to_ne_bytes, or the bytemuck crate.'
+
+  - id: SDV-RS-003
+    category: security
+    severity: high
+    languages: [Rust]
+    pattern: '\.args?\s*\(\s*&?(\[[^\]]*)?format!\s*\(|"(-c|/[cC]|-Command)"\s*(\)\s*\.arg\s*\(|,)\s*&?(?!")[a-z_]'
+    require-file: 'Command::new\s*\(\s*"((/usr)?/bin/)?(sh|bash|zsh|cmd(\.exe)?|powershell(\.exe)?|pwsh)"'
+    title:
+      fr: 'Commande passée à un shell et construite dynamiquement'
+      en: 'Dynamically built command passed to a shell'
+    fix:
+      fr: 'Lancer le programme directement avec Command::new et un .arg() par argument, sans sh -c.'
+      en: 'Start the program directly with Command::new and one .arg() per argument, without sh -c.'
+
+  - id: SDV-RS-004
+    category: security
+    severity: high
+    languages: [Rust]
+    pattern: '\bformat!\s*\(\s*r?#*"[^"]*\b(SELECT\s[^"]*\sFROM\s|INSERT\s+INTO\s|UPDATE\s+[\w.\[\]]+\s+SET\s|DELETE\s+FROM\s)[^"]*\{'
+    ignore-case: true
+    title:
+      fr: 'Requête SQL construite avec format!'
+      en: 'SQL query built with format!'
+    fix:
+      fr: 'Utiliser les paramètres de la requête ($1, ?) avec bind ou params!.'
+      en: 'Use query parameters ($1, ?) with bind or params!.'
+
+  - id: SDV-RS-005
+    category: security
+    severity: high
+    languages: [Rust]
+    pattern: '\bdanger_accept_invalid_(certs|hostnames)\s*\(\s*true|\bSslVerifyMode::NONE\b|\.dangerous\s*\(\s*\)\s*\.\s*(set_certificate_verifier|with_custom_certificate_verifier)'
+    title:
+      fr: 'Vérification du certificat TLS désactivée'
+      en: 'TLS certificate verification disabled'
+    fix:
+      fr: 'Conserver la vérification ; ajouter l''autorité avec add_root_certificate si nécessaire.'
+      en: 'Keep the verification; add the authority with add_root_certificate if needed.'
+
+  - id: SDV-RS-006
+    category: security
+    severity: medium
+    languages: [Rust]
+    pattern: '\b(Md5|Sha1)::(new|digest)\s*\(|\bmd5::compute\s*\(|\bMessageDigest::(md5|sha1)\s*\('
+    title:
+      fr: 'Algorithme cryptographique faible (MD5, SHA-1)'
+      en: 'Weak cryptographic algorithm (MD5, SHA-1)'
+    fix:
+      fr: 'Utiliser Sha256 ou blake3 ; argon2 pour un mot de passe.'
+      en: 'Use Sha256 or blake3; argon2 for a password.'
+
+  - id: SDV-RS-007
+    category: bug
+    severity: medium
+    languages: [Rust]
+    pattern: '\bstatic\s+mut\s+\w'
+    title:
+      fr: 'Variable globale modifiable (static mut)'
+      en: 'Mutable global variable (static mut)'
+    fix:
+      fr: 'Utiliser un type atomique, Mutex, OnceLock ou LazyLock : static mut provoque des accès concurrents non protégés.'
+      en: 'Use an atomic type, Mutex, OnceLock or LazyLock: static mut allows unprotected concurrent access.'
+
+  - id: SDV-RS-008
+    category: bug
+    severity: info
+    languages: [Rust]
+    pattern: '\.unwrap\s*\(\s*\)'
+    title:
+      fr: 'unwrap() arrête le programme en cas d''erreur'
+      en: 'unwrap() stops the program on error'
+    fix:
+      fr: 'Propager l''erreur avec ?, ou la traiter avec match ou unwrap_or.'
+      en: 'Propagate the error with ?, or handle it with match or unwrap_or.'
+
+  - id: SDV-RS-009
+    category: bug
+    severity: low
+    languages: [Rust]
+    pattern: '(?<!\w)(todo|unimplemented)!\s*[({\[]'
+    title:
+      fr: 'Code inachevé (todo!, unimplemented!)'
+      en: 'Unfinished code (todo!, unimplemented!)'
+    fix:
+      fr: 'Écrire le code manquant ou renvoyer une erreur : ces macros arrêtent le programme.'
+      en: 'Write the missing code or return an error: these macros stop the program.'
+
+  - id: SDV-RS-010
+    category: bug
+    severity: low
+    languages: [Rust]
+    pattern: '^\s*(?!let\b|return\b)[^=]*\.ok\s*\(\s*\)\s*;\s*(//.*)?$'
+    title:
+      fr: 'Erreur ignorée avec .ok();'
+      en: 'Error ignored with .ok();'
+    fix:
+      fr: 'Propager l''erreur avec ? ou la journaliser.'
+      en: 'Propagate the error with ? or log it.'
+
+  - id: SDV-RS-011
+    category: bug
+    severity: low
+    languages: [Rust]
+    pattern: '\bmem::forget\s*\(|\bBox::leak\s*\('
+    title:
+      fr: 'Mémoire jamais libérée (mem::forget, Box::leak)'
+      en: 'Memory never released (mem::forget, Box::leak)'
+    fix:
+      fr: 'Laisser la valeur se libérer d''elle-même ; utiliser ManuallyDrop, Arc ou OnceLock selon le besoin.'
+      en: 'Let the value be dropped normally; use ManuallyDrop, Arc or OnceLock as needed.'
+
+  - id: SDV-RS-012
+    category: performance
+    severity: medium
+    languages: [Rust]
+    pattern: '(?<!tokio::)(?<!\w)(std::)?thread::sleep\s*\('
+    require-file: '\basync\s+(move\s+)?(fn\b|\{|\|)'
+    title:
+      fr: 'thread::sleep dans un fichier asynchrone (bloque l''exécuteur)'
+      en: 'thread::sleep in an asynchronous file (blocks the executor)'
+    fix:
+      fr: 'Dans une fonction async, utiliser tokio::time::sleep(…).await.'
+      en: 'In an async function, use tokio::time::sleep(…).await.'
+
+  - id: SDV-RS-013
+    category: performance
+    severity: low
+    languages: [Rust]
+    pattern: '\.collect\s*::\s*<\s*Vec\s*<.*>\s*>\s*\(\s*\)\s*\.\s*(len|iter|into_iter|is_empty)\s*\('
+    title:
+      fr: 'Vec créé puis aussitôt parcouru ou compté'
+      en: 'Vec created then immediately iterated or counted'
+    fix:
+      fr: 'Rester sur l''itérateur : count(), next().is_none(), ou enchaîner directement.'
+      en: 'Stay on the iterator: count(), next().is_none(), or chain directly.'
+
+  - id: SDV-RS-014
+    category: performance
+    severity: info
+    languages: [Rust]
+    pattern: '\bfn\s+\w+[^{;]*:\s*&\s*(\''\w+\s+)?(String\b|Vec\s*<)'
+    title:
+      fr: 'Paramètre &String ou &Vec'
+      en: '&String or &Vec parameter'
+    fix:
+      fr: 'Accepter &str ou &[T] : plus général, sans allocation imposée à l''appelant.'
+      en: 'Accept &str or &[T]: more general, with no allocation forced on the caller.'

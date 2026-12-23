@@ -1,0 +1,215 @@
+# Règles d'analyse de ScriptDeepView — C#.
+# Format décrit dans docs/regles-yaml.md. Les identifiants sont stables : ne jamais réutiliser un identifiant supprimé.
+version: 1
+rules:
+
+  - id: SDV-CS-001
+    category: security
+    severity: high
+    languages: [CSharp]
+    pattern: '\b(Process\.Start|new\s+(System\.Diagnostics\.)?ProcessStartInfo)\s*\([^;]*(\$@?"[^"]*\{|@\$"[^"]*\{|"\s*\+\s*\w|\w\s*\+\s*")|(^|[\s.{,])Arguments\s*=\s*(\$@?"[^"]*\{|@\$"[^"]*\{|"[^"]*"\s*\+\s*\w|\w[\w.]*\s*\+\s*")'
+    title:
+      fr: 'Commande système construite dynamiquement (Process.Start)'
+      en: 'Dynamically built system command (Process.Start)'
+    fix:
+      fr: 'Passer chaque argument séparément avec ProcessStartInfo.ArgumentList et valider les valeurs.'
+      en: 'Pass each argument separately with ProcessStartInfo.ArgumentList and validate the values.'
+
+  - id: SDV-CS-002
+    category: security
+    severity: high
+    languages: [CSharp]
+    pattern: '\bnew\s+(BinaryFormatter|SoapFormatter|NetDataContractSerializer|LosFormatter|ObjectStateFormatter)\s*\(|\bTypeNameHandling\s*\.\s*(All|Auto|Objects|Arrays)\b'
+    title:
+      fr: 'Désérialisation non sûre (BinaryFormatter, TypeNameHandling…)'
+      en: 'Unsafe deserialisation (BinaryFormatter, TypeNameHandling…)'
+    fix:
+      fr: 'Des données piégées peuvent exécuter du code : utiliser System.Text.Json avec des types connus.'
+      en: 'Crafted data can run code: use System.Text.Json with known types.'
+
+  - id: SDV-CS-003
+    category: security
+    severity: high
+    languages: [CSharp]
+    pattern: '(\$@?|@\$)"[^"]*\b(SELECT\s[^"]*\sFROM\s|INSERT\s+INTO\s|UPDATE\s+[\w.\[\]]+\s+SET\s|DELETE\s+FROM\s)[^"]*\{|"[^"]*\b(SELECT\s[^"]*\sFROM\s|INSERT\s+INTO\s|UPDATE\s+[\w.\[\]]+\s+SET\s|DELETE\s+FROM\s)[^"]*"\s*\+\s*[A-Za-z_]'
+    ignore-case: true
+    exclude-line: '\b(FromSqlInterpolated|FromSql|ExecuteSqlInterpolated(Async)?|ExecuteSql(Async)?|SqlQuery)\s*(<[^>]*>)?\s*\('
+    title:
+      fr: 'Requête SQL construite par concaténation ou interpolation'
+      en: 'SQL query built by concatenation or interpolation'
+    fix:
+      fr: 'Utiliser des paramètres (SqlParameter, @id) ou FromSqlInterpolated avec Entity Framework.'
+      en: 'Use parameters (SqlParameter, @id) or FromSqlInterpolated with Entity Framework.'
+
+  - id: SDV-CS-004
+    category: security
+    severity: high
+    languages: [CSharp]
+    pattern: '\bDangerousAcceptAnyServerCertificateValidator\b|Certificate(Custom)?ValidationCallback\s*\+?=.*(=>\s*(\{\s*return\s+)?true\b|\breturn\s+true\s*;)|\bTrustServerCertificate\s*=\s*true\b'
+    ignore-case: true
+    title:
+      fr: 'Vérification du certificat TLS désactivée'
+      en: 'TLS certificate verification disabled'
+    fix:
+      fr: 'Conserver la vérification ; installer l''autorité de certification sur la machine si nécessaire.'
+      en: 'Keep the verification; install the certificate authority on the machine if needed.'
+
+  - id: SDV-CS-005
+    category: security
+    severity: medium
+    languages: [CSharp]
+    pattern: '\b(MD5|SHA1|DES|TripleDES|RC2)\s*\.\s*(Create|HashData(Async)?)\s*\(|\bnew\s+(MD5|SHA1|DES|TripleDES|RC2)(CryptoServiceProvider|Managed|Cng)\s*\(|\bCipherMode\s*\.\s*ECB\b'
+    title:
+      fr: 'Algorithme cryptographique faible (MD5, SHA-1, DES, ECB)'
+      en: 'Weak cryptographic algorithm (MD5, SHA-1, DES, ECB)'
+    fix:
+      fr: 'Utiliser SHA-256 pour une empreinte, AES-GCM pour chiffrer, Rfc2898DeriveBytes pour un mot de passe.'
+      en: 'Use SHA-256 for a hash, AES-GCM to encrypt, Rfc2898DeriveBytes for a password.'
+
+  - id: SDV-CS-006
+    category: security
+    severity: medium
+    languages: [CSharp]
+    pattern: '\bAssembly\s*\.\s*(Load|LoadFrom|LoadFile|UnsafeLoadFrom)\s*\((?!\s*\))|\bCSharpScript\s*\.\s*(EvaluateAsync|RunAsync|Create)\b|\bnew\s+CSharpCodeProvider\s*\(|\bCompileAssemblyFrom(Source|File)\s*\('
+    title:
+      fr: 'Code chargé ou compilé à l''exécution'
+      en: 'Code loaded or compiled at run time'
+    fix:
+      fr: 'Vérifier l''origine du code chargé (signature, empreinte) ; ne jamais charger un contenu téléchargé ou saisi.'
+      en: 'Check where the loaded code comes from (signature, hash); never load downloaded or user-supplied content.'
+
+  - id: SDV-CS-007
+    category: security
+    severity: medium
+    languages: [CSharp]
+    pattern: '\bProcess\s*\.\s*Start\s*\('
+    skip-if-file: '\bSHA(256|384|512)\b'
+    require-file: '\.(DownloadFile|DownloadData)(Async|TaskAsync)?\s*\(|\.GetByteArrayAsync\s*\('
+    title:
+      fr: 'Programme lancé dans un fichier qui télécharge du contenu'
+      en: 'Program started in a file that downloads content'
+    fix:
+      fr: 'Vérifier l''empreinte SHA-256 ou la signature du fichier téléchargé avant de le lancer.'
+      en: 'Check the SHA-256 hash or signature of the downloaded file before starting it.'
+
+  - id: SDV-CS-008
+    category: security
+    severity: medium
+    languages: [CSharp]
+    pattern: '\bDtdProcessing\s*\.\s*Parse\b|\bXmlResolver\s*=\s*new\s+XmlUrlResolver\b|\bProhibitDtd\s*=\s*false\b'
+    title:
+      fr: 'XML avec DTD ou entités externes autorisées (XXE)'
+      en: 'XML with DTD or external entities allowed (XXE)'
+    fix:
+      fr: 'Conserver DtdProcessing.Prohibit et XmlResolver = null.'
+      en: 'Keep DtdProcessing.Prohibit and XmlResolver = null.'
+
+  - id: SDV-CS-009
+    category: security
+    severity: medium
+    languages: [CSharp]
+    pattern: '(?i)(password|passwd|secret|token|salt|nonce|otp|api_?key|session_?id)\w*\s*=.*(\bnew\s+Random\s*\(|\bRandom\s*\.\s*Shared\b|\b(rnd|rand|random)\s*\.\s*Next)'
+    title:
+      fr: 'Valeur secrète tirée avec Random (prévisible)'
+      en: 'Secret value generated with Random (predictable)'
+    fix:
+      fr: 'Utiliser RandomNumberGenerator.GetBytes, GetInt32 ou GetHexString.'
+      en: 'Use RandomNumberGenerator.GetBytes, GetInt32 or GetHexString.'
+
+  - id: SDV-CS-010
+    category: bug
+    severity: medium
+    languages: [CSharp]
+    pattern: '\bcatch\s*(\([^)]*\))?\s*(when\s*\(.*\)\s*)?\{\s*\}'
+    title:
+      fr: 'Bloc catch vide'
+      en: 'Empty catch block'
+    fix:
+      fr: 'Journaliser l''erreur, la traiter ou la laisser remonter.'
+      en: 'Log the error, handle it or let it propagate.'
+
+  - id: SDV-CS-011
+    category: bug
+    severity: medium
+    languages: [CSharp]
+    pattern: '\basync\s+void\s+\w+\s*(<[^>]*>)?\('
+    exclude-line: 'EventArgs\b|\boverride\b|\basync\s+void\s+(On[A-Z]\w*|\w+_\w+)\s*\('
+    title:
+      fr: 'Méthode async void'
+      en: 'async void method'
+    fix:
+      fr: 'Renvoyer Task : une exception dans une méthode async void arrête le programme et ne peut pas être attrapée par l''appelant. Seuls les gestionnaires d''événements font exception.'
+      en: 'Return Task: an exception in an async void method crashes the program and the caller cannot catch it. Event handlers are the only exception.'
+
+  - id: SDV-CS-012
+    category: bug
+    severity: low
+    languages: [CSharp]
+    pattern: '\w+Async\s*(<[^>]*>)?\([^;]*\)\s*\.\s*(Result\b|Wait\s*\(|GetAwaiter\s*\(\s*\)\s*\.\s*GetResult\s*\()'
+    title:
+      fr: 'Attente bloquante d''une tâche asynchrone (.Result, .Wait())'
+      en: 'Blocking wait on an asynchronous task (.Result, .Wait())'
+    fix:
+      fr: 'Utiliser await ; l''attente bloquante peut figer l''application (interblocage).'
+      en: 'Use await; blocking can freeze the application (deadlock).'
+
+  - id: SDV-CS-013
+    category: bug
+    severity: low
+    languages: [CSharp]
+    pattern: '\bthrow\s+(ex|e|exc|exception|err)\s*;'
+    title:
+      fr: 'throw ex efface la pile d''appels d''origine'
+      en: 'throw ex discards the original stack trace'
+    fix:
+      fr: 'Écrire throw; pour relancer la même exception.'
+      en: 'Write throw; to rethrow the same exception.'
+
+  - id: SDV-CS-014
+    category: bug
+    severity: medium
+    languages: [CSharp]
+    pattern: '\block\s*\(\s*(this|typeof\s*\([^)]*\)|"[^"]*")\s*\)'
+    title:
+      fr: 'Verrou sur un objet accessible de l''extérieur (lock(this), typeof, chaîne)'
+      en: 'Lock on an externally reachable object (lock(this), typeof, string)'
+    fix:
+      fr: 'Verrouiller un champ privé dédié : private readonly Lock _sync = new(); (ou object avant C# 13).'
+      en: 'Lock a dedicated private field: private readonly Lock _sync = new(); (or object before C# 13).'
+
+  - id: SDV-CS-015
+    category: performance
+    severity: low
+    languages: [CSharp]
+    pattern: '\busing\s*\(?\s*(var|HttpClient)\s+\w+\s*=\s*new\s+(HttpClient\s*)?\('
+    exclude-line: '\busing\s*\(?\s*var\s+\w+\s*=\s*new\s*\('
+    title:
+      fr: 'HttpClient créé puis libéré à chaque appel'
+      en: 'HttpClient created and disposed on each call'
+    fix:
+      fr: 'Réutiliser une instance statique ou IHttpClientFactory : sinon les connexions peuvent s''épuiser.'
+      en: 'Reuse a static instance or IHttpClientFactory: otherwise connections can run out.'
+
+  - id: SDV-CS-016
+    category: performance
+    severity: info
+    languages: [CSharp]
+    pattern: '\.Count\s*\(\s*\)\s*(>\s*0|!=\s*0|==\s*0|>=\s*1)(?!\d)|\.Where\s*\([^;]*\)\s*\.\s*(First|FirstOrDefault|Single|SingleOrDefault|Last|LastOrDefault|Any|Count)\s*\(\s*\)'
+    title:
+      fr: 'Parcours LINQ inutile (Count() == 0, Where().First()…)'
+      en: 'Unnecessary LINQ traversal (Count() == 0, Where().First()…)'
+    fix:
+      fr: 'Utiliser Any(), et passer la condition directement : First(x => …), Count(x => …).'
+      en: 'Use Any(), and pass the condition directly: First(x => …), Count(x => …).'
+
+  - id: SDV-CS-017
+    category: performance
+    severity: low
+    languages: [CSharp]
+    pattern: '\bGC\s*\.\s*Collect\s*\('
+    title:
+      fr: 'Ramasse-miettes forcé (GC.Collect)'
+      en: 'Forced garbage collection (GC.Collect)'
+    fix:
+      fr: 'Laisser .NET gérer la mémoire ; libérer les ressources avec using.'
+      en: 'Let .NET manage memory; release resources with using.'

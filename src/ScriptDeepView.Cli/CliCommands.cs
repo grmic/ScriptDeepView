@@ -163,6 +163,7 @@ internal static class CliCommands
                 Roots = roots,
                 MaxDepth = parse.GetValue(depth),
                 ExcludedDirectoryNames = excludedDirs,
+                SkipBuildOutput = !parse.GetValue(noDefaultExcludes),
                 ExcludePatterns = parse.GetValue(exclude) ?? [],
                 MaxFileSizeBytes = (long)(parse.GetValue(maxSize) * 1024 * 1024),
                 IncludeExtensionlessFiles = !parse.GetValue(noExtensionless),
