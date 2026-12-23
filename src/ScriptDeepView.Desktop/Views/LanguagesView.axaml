@@ -15,8 +15,8 @@
     </DockPanel>
     <DataGrid Grid.Row="2" ItemsSource="{Binding UnknownFiles}" SelectedItem="{Binding SelectedFile}" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding Path}" Width="3*" IsReadOnly="True" />
-        <DataGridTextColumn Header="{loc:Tr Languages.Col.Detected}" Binding="{Binding Detected}" Width="*" IsReadOnly="True" />
+        <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding Path}" Width="3*" MinWidth="120" IsReadOnly="True" />
+        <DataGridTextColumn Header="{loc:Tr Languages.Col.Detected}" Binding="{Binding Detected}" Width="*" MinWidth="120" IsReadOnly="True" />
         <DataGridTemplateColumn Header="{loc:Tr Languages.Col.Language}" Width="200">
           <DataGridTemplateColumn.CellTemplate>
             <DataTemplate x:DataType="vm:UnknownFileViewModel">
@@ -38,8 +38,8 @@
     <TextBlock Grid.Row="3" Classes="h2" Text="{loc:Tr Languages.Learned}" Margin="0,16,0,4" />
     <DataGrid Grid.Row="4" ItemsSource="{Binding Corrections}" SelectedItem="{Binding SelectedCorrection}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding Path}" Width="3*" />
-        <DataGridTextColumn Header="{loc:Tr Languages.Col.Language}" Binding="{Binding LanguageLabel}" Width="*" />
+        <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding Path}" Width="3*" MinWidth="120" />
+        <DataGridTextColumn Header="{loc:Tr Languages.Col.Language}" Binding="{Binding LanguageLabel}" Width="*" MinWidth="120" />
         <DataGridTextColumn Header="{loc:Tr History.Col.Date}" Binding="{Binding Date}" Width="150" />
         <DataGridTemplateColumn Width="120">
           <DataGridTemplateColumn.CellTemplate>

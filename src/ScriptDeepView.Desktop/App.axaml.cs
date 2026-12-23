@@ -9,7 +9,11 @@ namespace ScriptDeepView.Desktop;
 
 public sealed class App : Avalonia.Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        Views.ColumnResizing.Register();
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

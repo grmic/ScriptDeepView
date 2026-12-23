@@ -27,6 +27,66 @@ public class HeadlessUiTests
 {
     private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(HeadlessApp)));
 
+    /// <summary>Élargir une colonne à la souris ne doit ni masquer ni rétrécir les autres : le tableau défile.</summary>
+    [Fact]
+    public async Task Resizing_a_column_keeps_the_others_in_every_table()
+    {
+        var checkedColumns = await Session.Value.Dispatch(
+            async Task<int> () =>
+            {
+                var count = 0;
+                foreach (var create in new Func<Control>[] { () => new ResultsView(), () => new HistoryView(), () => new BenchmarksView(), () => new LanguagesView(), () => new RulesView() })
+                {
+                    var tabCount = 1;
+                    for (var tab = 0; tab < tabCount; tab++)
+                    {
+                        // Vue neuve à chaque onglet : largeurs d'origine.
+                        var view = create();
+                        var window = new Window { Content = view, Width = 1200, Height = 900 };
+                        window.Show();
+                        await Settle();
+                        if (Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<TabControl>().FirstOrDefault() is { } tabs)
+                        {
+                            tabCount = tabs.ItemCount;
+                            tabs.SelectedIndex = tab;
+                            await Settle();
+                        }
+
+                        foreach (var grid in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<DataGrid>().Where(g => g.IsEffectivelyVisible).ToList())
+                        {
+                            foreach (var header in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(grid).OfType<DataGridColumnHeader>().ToList())
+                            {
+                                var column = grid.Columns.FirstOrDefault(c => Equals(c.Header, header.Content) && c.Header is not null);
+                                var edge = header.TranslatePoint(new Point(header.Bounds.Width - 2, header.Bounds.Height / 2), window);
+                                if (column is null || edge is not { } from || from.X >= grid.TranslatePoint(new Point(grid.Bounds.Width, 0), window)!.Value.X)
+                                {
+                                    continue;
+                                }
+
+                                var before = grid.Columns.ToDictionary(c => c, c => c.ActualWidth);
+                                window.MouseMove(from);
+                                window.MouseDown(from, Avalonia.Input.MouseButton.Left);
+                                window.MouseMove(from + new Point(40, 0));
+                                window.MouseMove(from + new Point(150, 0));
+                                window.MouseUp(from + new Point(150, 0), Avalonia.Input.MouseButton.Left);
+                                await Settle();
+                                var where = $"{view.GetType().Name}, onglet {tab}, {column.Header}";
+                                Assert.True(Math.Abs(column.ActualWidth - before[column] - 150) < 2, $"{where} : {before[column]} -> {column.ActualWidth}");
+                                Assert.All(grid.Columns.Where(c => c != column), c => Assert.True(Math.Abs(c.ActualWidth - before[c]) < 1, $"{where} change {c.Header} : {before[c]} -> {c.ActualWidth}"));
+                                count++;
+                            }
+                        }
+
+                        window.Close();
+                    }
+                }
+
+                return count;
+            },
+            TestContext.Current.CancellationToken);
+        Assert.True(checkedColumns >= 20, $"{checkedColumns} colonnes contrôlées");
+    }
+
     [Fact]
     public async Task Every_screen_renders_after_a_scan()
     {

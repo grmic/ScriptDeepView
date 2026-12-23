@@ -16,7 +16,7 @@
     <TextBlock Grid.Row="1" Classes="h2" Text="{loc:Tr Bench.Summary}" />
     <DataGrid Grid.Row="2" ItemsSource="{Binding Summaries}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" MinWidth="120" />
         <DataGridTemplateColumn Header="{loc:Tr Bench.Col.Engine}" SortMemberPath="Engine" Width="3*" MinWidth="220">
           <DataGridTemplateColumn.CellTemplate>
             <DataTemplate x:DataType="vm:BenchmarkSummary">
@@ -34,7 +34,7 @@
     <DataGrid Grid.Row="4" ItemsSource="{Binding Rows}" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
       <DataGrid.Columns>
         <DataGridTextColumn Header="{loc:Tr History.Col.Date}" Binding="{Binding Date}" SortMemberPath="CreatedAtUtc" Width="150" />
-        <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" />
+        <DataGridTextColumn Header="{loc:Tr Bench.Col.Model}" Binding="{Binding Model}" Width="*" MinWidth="120" />
         <DataGridTemplateColumn Header="{loc:Tr Bench.Col.Engine}" SortMemberPath="Engine" Width="3*" MinWidth="220">
           <DataGridTemplateColumn.CellTemplate>
             <DataTemplate x:DataType="vm:BenchmarkRow">

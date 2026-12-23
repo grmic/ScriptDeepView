@@ -86,10 +86,10 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" />
-          <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Title}" Binding="{Binding Title}" Width="2*" MinWidth="120" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" MinWidth="120" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Status}" Binding="{Binding Annotation.StatusLabel}" Width="125" />
-          <DataGridTextColumn Header="{loc:Tr Results.Col.Line}" Binding="{Binding Line}" Width="72" />
+          <DataGridTextColumn Header="{loc:Tr Results.Col.Line}" Binding="{Binding Line}" Width="84" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Category}" Binding="{Binding CategoryLabel}" Width="100" />
           <DataGridTextColumn Header="{loc:Tr Results.Col.Rule}" Binding="{Binding RuleId}" Width="130" />
@@ -171,11 +171,11 @@
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" />
+            <DataGridTextColumn Header="{loc:Tr Results.Col.File}" Binding="{Binding FileName}" Width="*" MinWidth="120" />
             <DataGridTextColumn Header="{loc:Tr Results.Col.Language}" Binding="{Binding LanguageLabel}" Width="110" />
             <DataGridTextColumn Header="{loc:Tr Results.Col.FindingCount}" Binding="{Binding FindingCount}" Width="100" />
-            <DataGridTextColumn Header="{loc:Tr Results.AiSummary}" Binding="{Binding Summary}" Width="2*" />
-            <DataGridTextColumn Header="{loc:Tr Results.Col.Path}" Binding="{Binding Path}" Width="2*" />
+            <DataGridTextColumn Header="{loc:Tr Results.AiSummary}" Binding="{Binding Summary}" Width="2*" MinWidth="120" />
+            <DataGridTextColumn Header="{loc:Tr Results.Col.Path}" Binding="{Binding Path}" Width="2*" MinWidth="120" />
           </DataGrid.Columns>
         </DataGrid>
       </Grid>
